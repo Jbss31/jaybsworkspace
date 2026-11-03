@@ -1,0 +1,20 @@
+JAYBS WORKSPACE - jeden program .exe (hub: Visualizer + Beat Renamer)
+
+JAK WGRAĆ NA GITHUB (bez Node.js u siebie)
+1. Wgraj zawartość tego folderu do repozytorium: main.js, preload.js, host.js, package.json,
+   foldery hub, shared, modules, scripts. package.json ma leżeć w głównym katalogu repozytorium
+   (nie w podfolderze), inaczej build zgłosi błąd "ENOENT package.json".
+2. Plik workflow: w repozytorium kliknij Add file -> Create new file, wpisz nazwę
+   .github/workflows/build.yml i wklej zawartość pliku github-workflow/build.yml z tej paczki.
+   (Folder .github jest ukryty w Eksploratorze, dlatego tworzymy go w przeglądarce.)
+3. Zakładka Actions -> "Build EXE" -> Run workflow. Po kilku minutach pobierz z Artifacts: Jaybs-Workspace
+   (w środku jest jeden plik .exe).
+
+STEROWANIE
+F8 motyw (wspólny dla całego programu) · F11 pełny ekran · w Visualizerze: F1 ludzik, F4 zapis presetu,
+F5 losowanie, Tab ukrywa interfejs, Spacja play/pauza.
+
+UWAGI
+- Visualizer działa w tle, gdy wrócisz do huba (muzyka gra dalej).
+- Czcionki pobiera krok "Download free fonts" (Google Fonts, licencja OFL). Gdy się nie uda, program
+  działa z czcionkami systemowymi.

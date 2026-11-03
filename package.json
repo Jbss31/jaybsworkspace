@@ -1,0 +1,19 @@
+{
+  "name": "jaybs-workspace",
+  "version": "1.0.0",
+  "description": "Jaybs Workspace - hub z Audio Visualizerem i Beat Renamerem",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "fonts": "node scripts/get-fonts.js",
+    "dist": "electron-builder --win portable --publish never"
+  },
+  "devDependencies": { "electron": "^33.0.0", "electron-builder": "^25.0.0" },
+  "build": {
+    "appId": "local.jaybs.workspace",
+    "productName": "Jaybs Workspace",
+    "artifactName": "Jaybs-Workspace.exe",
+    "files": ["main.js", "preload.js", "host.js", "hub/**/*", "shared/**/*", "modules/**/*"],
+    "win": { "target": ["portable"] }
+  }
+}
