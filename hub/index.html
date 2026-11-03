@@ -25,7 +25,15 @@ legend{color:var(--pacc);padding:0 8px;background:var(--pg);border-radius:var(--
 #views iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg);display:none}
 #views iframe.on{display:block}
 #home.hide,#views.hide{display:none}
-#foot{padding:3px 10px;margin:0 6px 6px;color:var(--lcd);background:var(--lcdbg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#foot{display:flex;gap:8px;align-items:stretch;margin:0 6px 6px;padding:4px;min-width:0}
+#mini{display:flex;gap:6px;align-items:center;flex:0 1 460px;min-width:0}
+#mini button{padding:2px 9px;flex:none}
+#mlcd{flex:1;min-width:0;background:var(--lcdbg);color:var(--lcd);padding:3px 8px;text-shadow:0 0 6px var(--lcd);cursor:default;overflow:hidden;line-height:1.35}
+#mlcd .t{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mlcd .s{display:block;font-size:11px;color:var(--lacc);text-shadow:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mlcd.go{cursor:pointer}
+#hint{flex:1;min-width:0;align-self:center;color:var(--lcd);background:var(--lcdbg);padding:3px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:900px){#hint{display:none}}
 body[data-view=visualizer]{grid-template-rows:minmax(0,1fr)}body[data-view=visualizer] #title,body[data-view=visualizer] #tabs,body[data-view=visualizer] #foot,body[data-view=visualizer] #home{display:none}body[data-view=visualizer] #views{margin:0}
 body.fs{grid-template-rows:minmax(0,1fr)}body.fs #title,body.fs #tabs,body.fs #foot,body.fs #home{display:none}body.fs #views{margin:0}
 body[data-theme="7"]::after,body[data-theme="10"]::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:20;background:repeating-linear-gradient(transparent 0 2px,#0003 2px 3px)}
@@ -56,7 +64,13 @@ body[data-theme="10"]{text-shadow:0 0 5px #ff9a0055}
   <button class="open" data-open="loudness">OTWÓRZ ▶</button></fieldset>
 </div>
 <div id="views" class="hide"></div>
-<div id="foot" class="inset">Jaybs Workspace 1.0 · F2 wróć do huba · F8 motyw · F11 pełny ekran · moduły działają w tle, gdy wrócisz do huba</div>
+<div id="foot" class="bevel">
+ <div id="mini" role="group" aria-label="Aktualnie odtwarzane">
+  <button id="mbtn" disabled aria-label="Odtwórz lub wstrzymaj">▶</button><button id="mstop" disabled aria-label="Wstrzymaj" title="Wstrzymaj">■</button>
+  <div id="mlcd" class="inset" role="status" aria-live="polite"><span class="t">Nic nie gra</span><span class="s">Żaden moduł nie odtwarza muzyki</span></div>
+ </div>
+ <div id="hint" class="inset">F2 wróć do huba · F8 motyw · F11 pełny ekran · moduły działają w tle, gdy wrócisz do huba</div>
+</div>
 <script src="../shared/themes.js"></script>
 <script>
 "use strict";
@@ -94,7 +108,8 @@ addEventListener("message",async e=>{
   const d=e.data;if(!d||typeof d!=="object")return;
   const src=Object.keys(frames).find(k=>frames[k].contentWindow===e.source);
   if(!src)return; // tylko nasze moduly
-  if(d.type==="jaybs-back")show("hub");
+  if(d.type==="jaybs-now")onNow(src,d);
+  else if(d.type==="jaybs-back")show("hub");
   else if(d.type==="jaybs-key"){if(d.key==="F8")nextTheme();else if(d.key==="F2")show("hub")}
   else if(d.type==="jaybs-theme-set")applyTheme(d.i,e.source);
   else if(d.type==="jaybs-ready")e.source.postMessage({type:"jaybs-theme",i:theme},"*");
@@ -111,6 +126,35 @@ if(window.jaybs&&window.jaybs.onFullscreen)window.jaybs.onFullscreen(on=>{
   if(on&&cur==="hub")show(frames.visualizer?"visualizer":"hub");
   if(frames.visualizer)frames.visualizer.contentWindow.postMessage({type:"jaybs-fs",on},"*");
 });
+// ---------- mini-odtwarzacz i wyłączność odtwarzania ----------
+const NAMES={visualizer:"Visualizer",renamer:"Beat Renamer",loudness:"Loudness Meter"};
+const now={};let active=null;
+const mt=s=>{s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+function sendCmd(mod,cmd){const f=frames[mod];if(f&&f.contentWindow)f.contentWindow.postMessage({type:"jaybs-cmd",cmd},"*")}
+function renderMini(){
+  const n=active&&now[active];const lcd=$("mlcd");
+  if(!n||!n.title){lcd.className="inset";lcd.innerHTML='<span class="t">Nic nie gra</span><span class="s">Żaden moduł nie odtwarza muzyki</span>';$("mbtn").disabled=true;$("mstop").disabled=true;$("mbtn").textContent="▶";return}
+  const pl=n.state==="playing";
+  lcd.className="inset go";lcd.title="Przejdź do: "+NAMES[active];
+  lcd.textContent="";const a=document.createElement("span"),b=document.createElement("span");a.className="t";b.className="s";
+  a.textContent=(pl?"▶ ":"⏸ ")+n.title;b.textContent=NAMES[active]+" · "+(pl?"gra":"wstrzymano")+(n.dur?" · "+mt(n.pos)+" / "+mt(n.dur):"");
+  lcd.appendChild(a);lcd.appendChild(b);
+  $("mbtn").disabled=false;$("mstop").disabled=!pl;$("mbtn").textContent=pl?"⏸":"▶";
+}
+$("mbtn").onclick=()=>{if(active)sendCmd(active,"toggle")};
+$("mstop").onclick=()=>{if(active)sendCmd(active,"pause")};
+$("mlcd").onclick=()=>{if(active&&now[active]&&now[active].title)show(active)};
+function onNow(mod,d){
+  const st=["playing","paused","stopped"].includes(d.state)?d.state:"stopped";
+  now[mod]={state:st,title:String(d.title||"").slice(0,300),pos:+d.pos||0,dur:+d.dur||0};
+  if(st==="playing"){
+    for(const k in now)if(k!==mod&&now[k].state==="playing"){sendCmd(k,"pause");now[k].state="paused"}
+    active=mod;
+  }else if(active===mod&&st==="stopped"&&!now[mod].title){const o=Object.keys(now).find(k=>k!==mod&&now[k].title);active=o||mod}
+  else if(!active)active=mod;
+  renderMini();
+}
+renderMini();
 let t0=0;try{t0=+localStorage.jaybs_ws_theme||0}catch{}
 applyTheme(t0);
 </script></body></html>

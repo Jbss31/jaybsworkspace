@@ -881,5 +881,17 @@ window.addEventListener('dragover', e => e.preventDefault());
 window.addEventListener('drop', e => e.preventDefault());
 refresh();
 </script>
+<script>
+(function(){
+ if(window.parent===window)return;
+ const M="renamer";let last=0;
+ const info=()=>{const t=cur&&cur.file?cur.file.name:"";return{title:t,state:(!au.paused&&!au.ended&&au.src)?"playing":(t&&au.currentTime>0?"paused":"stopped")}};
+ function post(force){const n=performance.now();if(!force&&n-last<900)return;last=n;const i=info();parent.postMessage({type:"jaybs-now",module:M,state:i.state,title:i.title,pos:au.currentTime||0,dur:isFinite(au.duration)?au.duration:0},"*")}
+ ["play","pause","ended","loadedmetadata","seeked"].forEach(e=>au.addEventListener(e,()=>post(true)));
+ au.addEventListener("timeupdate",()=>post(false));
+ addEventListener("message",e=>{const d=e.data;if(!d||e.source!==parent||d.type!=="jaybs-cmd")return;
+  if(d.cmd==="pause")au.pause();else if(d.cmd==="toggle"){if(cur&&!$("#ppl").disabled)$("#ppl").click()}});
+})();
+</script>
 </body>
 </html>

@@ -62,6 +62,13 @@ td.r{text-align:right}th:nth-child(n+2):nth-child(-n+7){text-align:right}
  <strong>Upuść pliki audio (WAV, MP3, FLAC, M4A, OGG)</strong><span>pomiar całego utworu · pliki zostają na tym komputerze · WAV mierzony bez zmiany próbkowania</span>
  <input id="file" type="file" multiple accept="audio/*,.wav,.mp3,.flac,.m4a,.aac,.ogg,.opus,.aif,.aiff" hidden>
 </div>
+<div id="pl" class="bar bevel" role="group" aria-label="Odtwarzacz">
+ <button id="pPlay" disabled aria-label="Odtwórz lub wstrzymaj">▶</button><button id="pStop" disabled aria-label="Stop">■</button>
+ <input id="pSeek" type="range" min="0" max="1000" value="0" disabled aria-label="Przewijanie" style="flex:1;min-width:120px;accent-color:var(--pacc)">
+ <span id="pTime" style="min-width:104px;text-align:right;background:var(--lcdbg);color:var(--lcd);padding:2px 6px">0:00 / 0:00</span>
+ <label>Głośność <input id="pVol" type="range" min="0" max="100" value="80" aria-label="Głośność" style="width:90px;accent-color:var(--pacc)"></label>
+ <span id="pName" style="flex-basis:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--lcdbg);color:var(--lcd);padding:2px 6px">Zaznacz plik z listy, aby go odtworzyć. Podczas odtwarzania odczyty podążają za pozycją (analiza na żywo).</span>
+</div>
 <div id="status" class="inset" role="status" aria-live="polite">Wybierz plik albo włącz pomiar na żywo.</div>
 <div id="cells" class="bevel">
  <div class="cell inset"><div class="l" id="lM">MOMENTARY</div><div class="v" id="vM">-∞<small>LUFS</small></div><div class="s" id="sM">okno 400 ms</div></div>
@@ -85,7 +92,7 @@ td.r{text-align:right}th:nth-child(n+2):nth-child(-n+7){text-align:right}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const {Meter,parseWav}=window.JLoud;
+const {Meter,parseWav,integratedOf,lraOf}=window.JLoud;
 const EMB=window.parent!==window;
 const TARGETS=[{n:"Spotify",l:-14,tp:-1},{n:"YouTube",l:-14,tp:-1},{n:"Apple Music",l:-16,tp:-1},{n:"Tidal",l:-14,tp:-1},{n:"EBU R128 (TV / radio)",l:-23,tp:-1},{n:"Klub / głośny master (orient.)",l:-9,tp:-1}];
 TARGETS.forEach((t,i)=>{const o=document.createElement("option");o.value=i;o.textContent=`${t.n}  ${t.l} LUFS`;$("tsel").appendChild(o)});
@@ -133,7 +140,7 @@ function sniffRate(ab){
 }
 const tick=()=>new Promise(r=>setTimeout(r,0));
 async function measure(file){
-  const row={id:++uid,name:file.name,state:"czytanie…",meter:null,sum:null,note:""};files.push(row);renderRows();
+  const row={id:++uid,file,name:file.name,state:"czytanie…",meter:null,sum:null,note:""};files.push(row);renderRows();
   try{
     const d=await decodeAny(file);row.note=d.note;row.lossy=!!d.lossy;
     const n=d.chs[0].length;if(!n)throw new Error("Pusty plik");
@@ -163,7 +170,7 @@ $("file").onchange=e=>{addFiles(e.target.files);e.target.value=""};
 // ---------- na żywo ----------
 const WK=`class T extends AudioWorkletProcessor{constructor(){super();this.n=0;this.a=new Float32Array(2048);this.b=new Float32Array(2048)}process(i){const x=i[0];if(!x||!x.length)return true;const L=x[0],R=x[1]||x[0];for(let k=0;k<L.length;k++){this.a[this.n]=L[k];this.b[this.n]=R[k];if(++this.n===2048){this.port.postMessage([this.a,this.b]);this.a=new Float32Array(2048);this.b=new Float32Array(2048);this.n=0}}return true}}registerProcessor("jl-tap",T)`;
 async function startLive(kind){
-  stopLive();status(kind==="sys"?"Łączenie z dźwiękiem systemowym…":"Łączenie z wejściem audio…");
+  stopLive();if(auRow)au.pause();status(kind==="sys"?"Łączenie z dźwiękiem systemowym…":"Łączenie z wejściem audio…");
   let stream,ctx;
   try{
     const ac={echoCancellation:false,noiseSuppression:false,autoGainControl:false};
@@ -231,12 +238,13 @@ function renderRows(){
     else{add(fmtT(s.seconds),"r");add(fmt(s.I),"r");add(fmt0(s.LRA)+" LU","r");{const t=add(fmt(s.TP)+(f.lossy?"*":""),"r");if(f.lossy)t.title="MP3: True Peak z dekodera przeglądarki może być zaniżony. Użyj WAV do kontroli masteru."}add(isFinite(s.PLR)?fmt0(s.PLR)+" dB":"—","r");
       const d=TARGETS[target].l-s.I;add(isFinite(d)?(d>0?"+":"")+d.toFixed(1)+" dB":"—","r")}
     const x=document.createElement("td");const b=document.createElement("button");b.textContent="✕";b.title="Usuń z listy";b.setAttribute("aria-label","Usuń "+f.name+" z listy");
-    b.onclick=ev=>{ev.stopPropagation();files.splice(i,1);if(sel===i)sel=files.length?Math.min(i,files.length-1):-1;else if(sel>i)sel--;renderRows();draw()};
+    b.onclick=ev=>{ev.stopPropagation();if(auRow===f)dropAudio();if(f.url){URL.revokeObjectURL(f.url);f.url=null}files.splice(i,1);if(sel===i)sel=files.length?Math.min(i,files.length-1):-1;else if(sel>i)sel--;renderRows();draw()};
     x.appendChild(b);tr.appendChild(x);
-    const pick=()=>{if(!f.sum)return;if(live)stopLive();sel=i;frozen=null;renderRows();draw()};
+    const pick=()=>{if(!f.sum)return;if(live)stopLive();if(auRow&&auRow!==f)dropAudio();sel=i;frozen=null;renderRows();draw()};
     tr.onclick=pick;tr.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick()}};
     tb.appendChild(tr);
   });
+  if(typeof playerUI==="function"&&typeof au!=="undefined")playerUI();
 }
 
 // ---------- rysowanie ----------
@@ -245,24 +253,29 @@ function fit(cv){const d=Math.min(2,window.devicePixelRatio||1),w=Math.max(10,cv
 function view(){
   if(live){const m=live.meter,n=performance.now();
     if(n-cache.t>500||cache.m!==m){cache={t:n,m,I:m.integrated(),LRA:m.lra(),TP:m.truePeak(),SP:m.samplePeak()}}
-    return{live:true,m,I:cache.I,LRA:cache.LRA,TP:cache.TP,SP:cache.SP,PLR:(isFinite(cache.I)&&isFinite(cache.TP))?cache.TP-cache.I:NaN,sec:m.frames/m.fs};}
-  if(sel<0&&frozen){const s=frozen.sum;return{live:false,m:frozen.m,I:s.I,LRA:s.LRA,TP:s.TP,SP:s.SP,PLR:s.PLR,sec:s.seconds}}
+    return{live:true,cur:true,mNow:m.momentary(),sNow:m.shortTerm(),maxM:m.maxM,maxS:m.maxS,m,I:cache.I,LRA:cache.LRA,TP:cache.TP,SP:cache.SP,PLR:(isFinite(cache.I)&&isFinite(cache.TP))?cache.TP-cache.I:NaN,sec:m.frames/m.fs};}
+  if(sel<0&&frozen){const s=frozen.sum;return{live:false,maxM:frozen.m.maxM,maxS:frozen.m.maxS,m:frozen.m,I:s.I,LRA:s.LRA,TP:s.TP,SP:s.SP,PLR:s.PLR,sec:s.seconds}}
   const f=files[sel];if(!f||!f.sum)return null;const s=f.sum;
-  return{live:false,m:f.meter,I:s.I,LRA:s.LRA,TP:s.TP,SP:s.SP,PLR:s.PLR,sec:s.seconds};
+  const k=followIdx();
+  if(k>=0){const m=f.meter,key=f.id+":"+Math.floor(au.currentTime*3);
+    if(cache.fk!==key){const lin=x=>x>0?20*Math.log10(x):-Infinity;let mx=-Infinity,sx=-Infinity;for(let i=0;i<=k;i++){if(m.mArr[i]>mx)mx=m.mArr[i];if(m.sArr[i]>sx)sx=m.sArr[i]}
+      const I=integratedOf(m.z400.slice(0,Math.max(0,k-2))),TP=lin(m.tpArr[k]);cache={t:cache.t,m:cache.m,fk:key,f:{I,LRA:lraOf(m.z3s.slice(0,Math.max(0,k-28))),TP,SP:lin(m.spArr[k]),PLR:(isFinite(I)&&isFinite(TP))?TP-I:NaN,maxM:mx,maxS:sx}}}
+    const c=cache.f;return{live:false,follow:true,cur:true,idx:k,mNow:m.mArr[k],sNow:m.sArr[k],maxM:c.maxM,maxS:c.maxS,m,I:c.I,LRA:c.LRA,TP:c.TP,SP:c.SP,PLR:c.PLR,sec:au.currentTime}}
+  return{live:false,maxM:f.meter.maxM,maxS:f.meter.maxS,m:f.meter,I:s.I,LRA:s.LRA,TP:s.TP,SP:s.SP,PLR:s.PLR,sec:s.seconds};
 }
 function setCell(id,val,unit){$(id).textContent=val;const s=document.createElement("small");s.textContent=unit;$(id).appendChild(s)}
 function draw(){
   const v=view(),T=TARGETS[target];
-  $("lM").textContent=!v||v.live?"MOMENTARY":"MOMENTARY MAX";$("lS").textContent=!v||v.live?"SHORT-TERM":"SHORT-TERM MAX";
+  $("lM").textContent=!v||v.cur?"MOMENTARY":"MOMENTARY MAX";$("lS").textContent=!v||v.cur?"SHORT-TERM":"SHORT-TERM MAX";
   if(!v){setCell("vM","-∞","LUFS");setCell("vS","-∞","LUFS");setCell("vI","-∞","LUFS");setCell("vR","0.0","LU");setCell("vT","-∞","dBTP");setCell("vP","—","dB");
     $("sM").textContent="okno 400 ms";$("sS").textContent="okno 3 s";$("sT").textContent="peak próbek: -∞ dBFS";$("cTP").classList.remove("warn");advice(-Infinity,-Infinity)}
   else{
     const m=v.m;
-    if(v.live){setCell("vM",fmt(m.momentary()),"LUFS");setCell("vS",fmt(m.shortTerm()),"LUFS");$("sM").textContent="maks. "+fmt(m.maxM);$("sS").textContent="maks. "+fmt(m.maxS)}
-    else{setCell("vM",fmt(m.maxM),"LUFS");setCell("vS",fmt(m.maxS),"LUFS");$("sM").textContent="okno 400 ms";$("sS").textContent="okno 3 s"}
+    if(v.cur){setCell("vM",fmt(v.mNow),"LUFS");setCell("vS",fmt(v.sNow),"LUFS");$("sM").textContent="maks. "+fmt(v.maxM);$("sS").textContent="maks. "+fmt(v.maxS)}
+    else{setCell("vM",fmt(v.maxM),"LUFS");setCell("vS",fmt(v.maxS),"LUFS");$("sM").textContent="okno 400 ms";$("sS").textContent="okno 3 s"}
     setCell("vI",fmt(v.I),"LUFS");setCell("vR",fmt0(v.LRA),"LU");setCell("vT",fmt(v.TP),"dBTP");setCell("vP",isFinite(v.PLR)?fmt0(v.PLR):"—","dB");
     $("sT").textContent="peak próbek: "+fmt(v.SP)+" dBFS";$("cTP").classList.toggle("warn",v.TP>T.tp);
-    $("sI").textContent=(v.live?"od startu/resetu, ":"cały utwór, ")+"czas "+fmtT(v.sec);
+    $("sI").textContent=v.follow?"do pozycji "+fmtT(v.sec):(v.live?"od startu/resetu, czas ":"cały utwór, czas ")+fmtT(v.sec);
     advice(v.I,v.TP);
   }
   drawBars(v);drawGraph(v);
@@ -270,11 +283,11 @@ function draw(){
 function drawBars(v){
   const {c,w,h}=fit($("bars"));c.fillStyle=css("--lcdbg");c.fillRect(0,0,w,h);
   const lo=-60,hi=0,L=66,R=64,x=d=>L+(Math.min(hi,Math.max(lo,d))-lo)/(hi-lo)*(w-L-R),T=TARGETS[target];
-  const rows=[["M",v?(v.live?v.m.momentary():v.m.maxM):-Infinity],["S",v?(v.live?v.m.shortTerm():v.m.maxS):-Infinity],["I",v?v.I:-Infinity]];
+  const rows=[["M",v?(v.cur?v.mNow:v.maxM):-Infinity],["S",v?(v.cur?v.sNow:v.maxS):-Infinity],["I",v?v.I:-Infinity]];
   c.font="11px "+css("--font").split(",")[0].replace(/"/g,"")+",monospace";c.textBaseline="middle";
   const rh=(h-18)/3;
   rows.forEach(([n,val],k)=>{const y=6+k*rh+rh/2,bh=rh*.55;
-    c.fillStyle=css("--lacc");c.globalAlpha=.9;c.fillText(n==="M"?(v&&!v.live?"M max":"M"):n==="S"?(v&&!v.live?"S max":"S"):"I",6,y);c.globalAlpha=1;
+    c.fillStyle=css("--lacc");c.globalAlpha=.9;c.fillText(n==="M"?(v&&!v.cur?"M max":"M"):n==="S"?(v&&!v.cur?"S max":"S"):"I",6,y);c.globalAlpha=1;
     c.fillStyle=css("--lo");c.globalAlpha=.6;c.fillRect(L,y-bh/2,w-L-R,bh);c.globalAlpha=1;
     if(isFinite(val)){const lim=x(T.l+1);c.fillStyle=css("--lcd");c.fillRect(L,y-bh/2,Math.min(x(val),lim)-L,bh);if(x(val)>lim){c.fillStyle=css("--bad");c.fillRect(lim,y-bh/2,x(val)-lim,bh)}}
     c.fillStyle=css("--lcd");c.textAlign="left";c.fillText(fmt(val),w-R+8,y);
@@ -305,16 +318,46 @@ function drawGraph(v){
   const line=(arr,col,lw)=>{c.strokeStyle=col;c.lineWidth=lw;c.beginPath();let pen=false;const stride=Math.max(1,Math.floor((i1-i0)/(pw*1.5)));
     for(let i=i0;i<i1;i+=stride){const d=arr[i];if(!isFinite(d)){pen=false;continue}const x=X(i),y=yv(d);if(!pen){c.moveTo(x,y);pen=true}else c.lineTo(x,y)}c.stroke()};
   line(m.mArr,css("--lcd"),1);c.globalAlpha=.9;line(m.sArr,css("--lacc"),2.2);c.globalAlpha=1;c.lineWidth=1;
+  if(v.follow){const x=X(v.idx);c.strokeStyle=css("--lacc");c.lineWidth=2;c.beginPath();c.moveTo(x,py);c.lineTo(x,py+ph);c.stroke();c.lineWidth=1}
   if(hover!=null){const i=Math.round(i0+(hover-px)/pw*span);if(i>=i0&&i<i1){const x=X(i);c.strokeStyle=css("--lcd");c.globalAlpha=.6;c.beginPath();c.moveTo(x,py);c.lineTo(x,py+ph);c.stroke();c.globalAlpha=1;
     $("tip").textContent=`${fmtT(i/10)}   M ${fmt(m.mArr[i])}   S ${fmt(m.sArr[i])} LUFS`}}
 }
 $("graph").addEventListener("mousemove",e=>{hover=e.offsetX;draw()});
+$("graph").addEventListener("click",e=>{const f=files[sel];if(live||!f||!f.sum||!f.file)return;const w=$("graph").clientWidth,g=graphGeom(w),fr=(e.offsetX-g.L)/(w-g.L-g.R);if(fr<0||fr>1)return;ensureAudio();const go=()=>{au.currentTime=fr*f.sum.seconds;draw()};au.readyState>0?go():au.addEventListener("loadedmetadata",go,{once:true})});
 $("graph").addEventListener("mouseleave",()=>{hover=null;$("tip").textContent="Wykres: gruba linia = short-term, cienka = momentary, przerywana = cel.";draw()});
 addEventListener("resize",draw);
 if(window.ResizeObserver)new ResizeObserver(draw).observe(document.body);
 // odświeżanie na żywo ~12 fps
-setInterval(()=>{if(live&&!document.hidden)draw()},80);
-renderRows();
+setInterval(()=>{if((live||(auRow&&!au.paused))&&!document.hidden)draw()},80);
+// ---------- odtwarzacz (analiza na żywo podczas odsłuchu) ----------
+const au=new Audio();au.preload="auto";let auRow=null,lastPost=0;
+au.volume=.8;
+function ensureAudio(){const f=files[sel];if(!f||!f.sum||!f.file)return false;if(auRow!==f){au.pause();auRow=f;if(!f.url)f.url=URL.createObjectURL(f.file);au.src=f.url}return true}
+function dropAudio(){au.pause();au.removeAttribute("src");try{au.load()}catch{}auRow=null;playerUI();notify()}
+function followIdx(){const f=files[sel];if(!auRow||f!==auRow||!f.meter||!au.src)return-1;if(au.paused&&au.currentTime===0)return-1;return Math.min(f.meter.mArr.length-1,Math.floor(au.currentTime*10))}
+function playerUI(){
+  const f=files[sel],can=!!(f&&f.sum&&f.file)&&!live,playing=!!auRow&&!au.paused;
+  $("pPlay").disabled=!can;$("pStop").disabled=!can||!auRow;$("pSeek").disabled=!can||!auRow;
+  $("pPlay").textContent=playing?"⏸":"▶";
+  const d=isFinite(au.duration)&&au.duration>0?au.duration:(f&&f.sum?f.sum.seconds:0);
+  $("pTime").textContent=fmtT(auRow?au.currentTime:0)+" / "+fmtT(d);
+  if(document.activeElement!==$("pSeek"))$("pSeek").value=d&&auRow?Math.round(au.currentTime/d*1000):0;
+  $("pName").textContent=playing?"▶ "+auRow.name:auRow&&au.currentTime>0?"⏸ "+auRow.name:f&&f.sum?"Gotowe do odtworzenia: "+f.name:"Zaznacz plik z listy, aby go odtworzyć. Podczas odtwarzania odczyty podążają za pozycją (analiza na żywo).";
+}
+function notify(force){
+  if(!EMB)return;const n=performance.now();if(!force&&n-lastPost<900)return;lastPost=n;
+  const playing=!!auRow&&!au.paused;
+  parent.postMessage({type:"jaybs-now",module:"loudness",state:playing?"playing":(auRow&&au.currentTime>0?"paused":"stopped"),title:auRow?auRow.name:"",pos:au.currentTime||0,dur:isFinite(au.duration)?au.duration:0},"*");
+}
+["play","pause","ended","loadedmetadata","timeupdate","seeked"].forEach(ev=>au.addEventListener(ev,()=>{playerUI();notify(ev!=="timeupdate");draw()}));
+function togglePlay(){if(live||!ensureAudio())return;if(au.paused){au.play().catch(e=>status("Nie można odtworzyć tego pliku: "+(e&&e.message||e),true))}else au.pause()}
+$("pPlay").onclick=togglePlay;
+$("pStop").onclick=()=>{au.pause();try{au.currentTime=0}catch{}playerUI();notify(true);draw()};
+$("pSeek").oninput=e=>{if(!auRow)return;const d=au.duration;if(isFinite(d)&&d>0)au.currentTime=e.target.value/1000*d};
+$("pVol").oninput=e=>{au.volume=e.target.value/100};
+addEventListener("keydown",e=>{if(e.code==="Space"&&(e.target===document.body||e.target===document.documentElement)){e.preventDefault();togglePlay()}});
+addEventListener("message",e=>{const d=e.data;if(!d||e.source!==parent)return;if(d.type==="jaybs-cmd"){if(d.cmd==="pause")au.pause();else if(d.cmd==="toggle")togglePlay()}});
+renderRows();playerUI();
 if(EMB){addEventListener("keydown",e=>{if(e.key==="F2"||e.key==="F8"){e.preventDefault();parent.postMessage({type:"jaybs-key",key:e.key},"*")}});parent.postMessage({type:"jaybs-ready",module:"loudness"},"*")}else applyTheme(0);
 draw();
 </script></body></html>

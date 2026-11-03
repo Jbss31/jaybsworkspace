@@ -71,6 +71,7 @@
       this.e = [];        // energie podblokow 100 ms
       this.z400 = [];     // bloki 400 ms (do bramkowania)
       this.z3s = [];      // okna 3 s (do LRA)
+      this.tpArr = []; this.spArr = []; // narastajacy True Peak / Peak (liniowo) na koniec kazdego podbloku
       this.mArr = []; this.sArr = []; // glosnosc chwilowa i krotkookresowa co 100 ms (LUFS)
       this.maxM = -Infinity; this.maxS = -Infinity;
       this.tp = tpFilter(fs);
@@ -118,7 +119,7 @@
       let m = -Infinity, st = -Infinity;
       if (j >= 3) { const z = (E[j] + E[j - 1] + E[j - 2] + E[j - 3]) / 4; this.z400.push(z); m = lu(z); if (m > this.maxM) this.maxM = m; }
       if (j >= 29) { let z = 0; for (let k = 0; k < 30; k++) z += E[j - k]; z /= 30; this.z3s.push(z); st = lu(z); if (st > this.maxS) this.maxS = st; }
-      this.mArr.push(m); this.sArr.push(st);
+      this.mArr.push(m); this.sArr.push(st); this.tpArr.push(this.tpMax); this.spArr.push(this.spMax);
     }
     momentary() { return this.mArr.length ? this.mArr[this.mArr.length - 1] : -Infinity; }
     shortTerm() { return this.sArr.length ? this.sArr[this.sArr.length - 1] : -Infinity; }

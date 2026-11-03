@@ -567,4 +567,16 @@ requestAnimationFrame(frame);
 // Klawisze
 addEventListener("keydown",e=>{if(e.key=="Tab"){e.preventDefault();toggleUI()}
 if(e.code=="Space"&&e.target==document.body){e.preventDefault();$("play").click()}});
-</script></body></html>
+</script><script>
+(function(){
+ if(window.parent===window)return;
+ const M="visualizer";let last=0;
+ const info=()=>{const t=(typeof cur==="number"&&cur>=0&&pl[cur])?pl[cur].n:"";return{title:t,state:(!au.paused&&!au.ended&&au.src)?"playing":(t&&au.currentTime>0?"paused":"stopped")}};
+ function post(force){const n=performance.now();if(!force&&n-last<900)return;last=n;const i=info();parent.postMessage({type:"jaybs-now",module:M,state:i.state,title:i.title,pos:au.currentTime||0,dur:isFinite(au.duration)?au.duration:0},"*")}
+ ["play","pause","ended","loadedmetadata","seeked"].forEach(e=>au.addEventListener(e,()=>post(true)));
+ au.addEventListener("timeupdate",()=>post(false));
+ addEventListener("message",e=>{const d=e.data;if(!d||e.source!==parent||d.type!=="jaybs-cmd")return;
+  if(d.cmd==="pause")au.pause();else if(d.cmd==="toggle"){if(typeof cur==="number"&&cur>=0)$("play").click()}});
+})();
+</script>
+</body></html>
