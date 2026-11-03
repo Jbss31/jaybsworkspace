@@ -1,6 +1,9 @@
 "use strict";
-const { contextBridge, ipcRenderer } = require("electron");
+const { contextBridge, ipcRenderer, webUtils } = require("electron");
 contextBridge.exposeInMainWorld("jaybs", {
   host: (name, args) => ipcRenderer.invoke("host", String(name), Array.isArray(args) ? args : []),
+  conv: (name, args) => ipcRenderer.invoke("conv", String(name), Array.isArray(args) ? args : []),
+  pathsFor: files => [...(files || [])].map(f => { try { return webUtils.getPathForFile(f) || ""; } catch { return ""; } }),
+  onConv: cb => ipcRenderer.on("conv-event", (_e, d) => cb(d)),
   onFullscreen: cb => ipcRenderer.on("fs", (_e, on) => cb(!!on))
 });

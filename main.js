@@ -1,7 +1,9 @@
 "use strict";
-const { app, BrowserWindow, Menu, session, desktopCapturer, dialog, ipcMain } = require("electron");
+const { app, BrowserWindow, Menu, session, desktopCapturer, dialog, ipcMain, shell } = require("electron");
+const fs = require("fs");
 const path = require("path");
 const { createHost } = require("./host");
+const { createEngine, AUDIO_EXT } = require("./converter/engine");
 
 let win;
 const host = createHost({
@@ -22,6 +24,56 @@ ipcMain.handle("host", async (e, name, args) => {
   if (!ALLOWED.has(name) || !Array.isArray(args)) return { ok: false, err: "Nieznana funkcja" };
   try { return { ok: true, value: await host[name](...args) }; }
   catch (err) { return { ok: false, err: String(err && err.message || err) }; }
+});
+
+// ---------- konwerter audio (ffmpeg) ----------
+function resolveFfmpeg() {
+  try {
+    let p = require("ffmpeg-static");
+    if (p) { p = p.replace(/app\.asar([\\/])/, "app.asar.unpacked$1"); if (fs.existsSync(p)) return p; }
+  } catch (e) { /* brak pakietu: probujemy ffmpeg z PATH */ }
+  return process.env.JAYBS_FFMPEG || "ffmpeg";
+}
+let engine = null;
+const getEngine = () => engine || (engine = createEngine({ ffmpegPath: resolveFfmpeg() }));
+const madeOutputs = new Set(); // sciezki plikow utworzonych przez konwerter (tylko te mozna pokazac w folderze)
+ipcMain.handle("conv", async (e, name, args) => {
+  if (e.senderFrame !== win.webContents.mainFrame) return { ok: false, err: "Odrzucono" };
+  if (!Array.isArray(args)) return { ok: false, err: "Niepoprawne argumenty" };
+  try {
+    const eng = getEngine();
+    switch (name) {
+      case "caps": return { ok: true, value: await eng.capabilities() };
+      case "probe": {
+        const list = Array.isArray(args[0]) ? args[0].slice(0, 500) : [];
+        const out = [];
+        for (const p of list) out.push(typeof p === "string" && AUDIO_EXT.test(p) ? Object.assign({ path: p }, await eng.probe(p)) : { path: String(p), ok: false, error: "To nie jest obsługiwany plik audio." });
+        return { ok: true, value: out };
+      }
+      case "plan": return { ok: true, value: await eng.plan(args[0] || {}, args[1] || {}) };
+      case "start": {
+        const job = args[0] || {};
+        const r = await eng.start(job, ev => { try { win.webContents.send("conv-event", ev); } catch {} });
+        if (r && r.ok && r.out) madeOutputs.add(r.out);
+        return { ok: true, value: r };
+      }
+      case "cancel": return { ok: true, value: eng.cancel(args[0]) };
+      case "pickFiles": {
+        const r = await dialog.showOpenDialog(win, { title: "Wybierz pliki audio", properties: ["openFile", "multiSelections"], filters: [{ name: "Pliki audio", extensions: ["wav", "mp3", "flac", "m4a", "aac", "ogg", "oga", "opus", "aif", "aiff", "wma", "ape", "wv", "mp4", "mka", "webm"] }, { name: "Wszystkie pliki", extensions: ["*"] }] });
+        return { ok: true, value: r.canceled ? [] : r.filePaths };
+      }
+      case "pickDir": {
+        const r = await dialog.showOpenDialog(win, { title: "Wybierz folder docelowy", properties: ["openDirectory", "createDirectory"] });
+        return { ok: true, value: r.canceled ? null : r.filePaths[0] };
+      }
+      case "reveal": {
+        const p = String(args[0] || "");
+        if (madeOutputs.has(p) && fs.existsSync(p)) { shell.showItemInFolder(p); return { ok: true, value: true }; }
+        return { ok: true, value: false };
+      }
+      default: return { ok: false, err: "Nieznana funkcja" };
+    }
+  } catch (err) { return { ok: false, err: String(err && err.message || err) }; }
 });
 
 app.whenReady().then(() => {

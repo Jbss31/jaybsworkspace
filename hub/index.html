@@ -46,6 +46,7 @@ body[data-theme="10"]{text-shadow:0 0 5px #ff9a0055}
  <button id="t-visualizer" role="tab" data-v="visualizer">VISUALIZER</button>
  <button id="t-renamer" role="tab" data-v="renamer">BEAT RENAMER</button>
  <button id="t-loudness" role="tab" data-v="loudness">LOUDNESS</button>
+ <button id="t-converter" role="tab" data-v="converter">CONVERTER</button>
  <span class="sp"></span>
  <label for="theme">Motyw (F8)&nbsp;</label><select id="theme"></select>
 </div>
@@ -62,6 +63,10 @@ body[data-theme="10"]{text-shadow:0 0 5px #ff9a0055}
   <div class="lcd inset"><b>LUFS METER</b>Miernik głośności do masteringu wg ITU-R BS.1770 / EBU R128: pliki albo dźwięk systemowy na żywo.
    <ul><li>Momentary, Short-term, Integrated</li><li>LRA, True Peak, PLR</li><li>cele: Spotify, YouTube, Apple, klub</li></ul></div>
   <button class="open" data-open="loudness">OTWÓRZ ▶</button></fieldset>
+ <fieldset class="bevel"><legend>AUDIO CONVERTER</legend>
+  <div class="lcd inset"><b>AUDIO CONVERTER</b>Konwersja plików audio z najwyższą jakością: silnik ffmpeg, resampling klasy SoX, dithering, normalizacja LUFS.
+   <ul><li>WAV, AIFF, FLAC, ALAC, MP3, AAC, OGG, Opus</li><li>tagi i okładki, weryfikacja bezstratności</li><li>kolejka wsadowa</li></ul></div>
+  <button class="open" data-open="converter">OTWÓRZ ▶</button></fieldset>
 </div>
 <div id="views" class="hide"></div>
 <div id="foot" class="bevel">
@@ -75,7 +80,7 @@ body[data-theme="10"]{text-shadow:0 0 5px #ff9a0055}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const T=window.JTHEMES, MODS={visualizer:"../modules/visualizer/index.html",renamer:"../modules/renamer/index.html",loudness:"../modules/loudness/index.html"};
+const T=window.JTHEMES, MODS={visualizer:"../modules/visualizer/index.html",renamer:"../modules/renamer/index.html",loudness:"../modules/loudness/index.html",converter:"../modules/converter/index.html"};
 const frames={}; let cur="hub", last="visualizer", theme=0;
 const RPC=new Set(["chooseFolder","fileStart","fileChunk","fileEnd","chooseZip","zipStart","zipAdd","zipChunk","zipFinish"]);
 T.names.forEach((n,i)=>{const o=document.createElement("option");o.value=i;o.textContent=n;$("theme").appendChild(o)});
@@ -113,6 +118,16 @@ addEventListener("message",async e=>{
   else if(d.type==="jaybs-key"){if(d.key==="F8")nextTheme();else if(d.key==="F2")show("hub")}
   else if(d.type==="jaybs-theme-set")applyTheme(d.i,e.source);
   else if(d.type==="jaybs-ready")e.source.postMessage({type:"jaybs-theme",i:theme},"*");
+  else if(d.type==="jaybs-conv"){
+    const reply=o=>e.source.postMessage(Object.assign({type:"jaybs-rpc-result",id:d.id},o),"*");
+    const OK=["caps","probe","plan","start","cancel","pickFiles","pickDir","reveal","pathsFor"];
+    if(src!=="converter"||!OK.includes(d.name)||!Array.isArray(d.args))return reply({ok:false,err:"Odrzucono"});
+    if(!window.jaybs||!window.jaybs.conv)return reply({ok:false,err:"Konwerter działa tylko w programie Jaybs Workspace."});
+    try{
+      if(d.name==="pathsFor"){reply({ok:true,value:window.jaybs.pathsFor(d.args[0])});return}
+      const r=await window.jaybs.conv(d.name,d.args);r.ok?reply({ok:true,value:r.value}):reply({ok:false,err:r.err})
+    }catch(err){reply({ok:false,err:String(err&&err.message||err)})}
+  }
   else if(d.type==="jaybs-rpc"){
     const reply=(o)=>e.source.postMessage(Object.assign({type:"jaybs-rpc-result",id:d.id},o),"*");
     if(src!=="renamer"||!RPC.has(d.name)||!Array.isArray(d.args))return reply({ok:false,err:"Odrzucono"});
@@ -121,13 +136,14 @@ addEventListener("message",async e=>{
     catch(err){reply({ok:false,err:String(err&&err.message||err)})}
   }
 });
+if(window.jaybs&&window.jaybs.onConv)window.jaybs.onConv(ev=>{const f=frames.converter;if(f&&f.contentWindow)f.contentWindow.postMessage({type:"jaybs-conv-event",ev},"*")});
 if(window.jaybs&&window.jaybs.onFullscreen)window.jaybs.onFullscreen(on=>{
   document.body.classList.toggle("fs",on);
   if(on&&cur==="hub")show(frames.visualizer?"visualizer":"hub");
   if(frames.visualizer)frames.visualizer.contentWindow.postMessage({type:"jaybs-fs",on},"*");
 });
 // ---------- mini-odtwarzacz i wyłączność odtwarzania ----------
-const NAMES={visualizer:"Visualizer",renamer:"Beat Renamer",loudness:"Loudness Meter"};
+const NAMES={visualizer:"Visualizer",renamer:"Beat Renamer",loudness:"Loudness Meter",converter:"Audio Converter"};
 const now={};let active=null;
 const mt=s=>{s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 function sendCmd(mod,cmd){const f=frames[mod];if(f&&f.contentWindow)f.contentWindow.postMessage({type:"jaybs-cmd",cmd},"*")}
