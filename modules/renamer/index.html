@@ -5,42 +5,43 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>@jaybs – zmiana nazw bitów</title>
 <style>
-:root{--bg:#17181c;--pg:#26282f;--hi:#4a4e5a;--lo:#0c0d10;--lcd:#9dff5e;--lcdbg:#0a1608;--acc:#ff9d2e;--tx:#c9ccd6;--tbar:#444;--tbt:#fff;--r:0px;--font:"Lucida Console","Courier New",monospace;--bad:#ff6b6b}
+:root{--bg:#17181c;--pg:#26282f;--hi:#4a4e5a;--lo:#0c0d10;--lcd:#9dff5e;--lcdbg:#0a1608;--acc:#ff9d2e;--tx:#c9ccd6;--tbar:#444;--tbt:#fff;--r:0px;--font:"Lucida Console","Courier New",monospace;--bad:#ff6b6b;--pacc:#ff9d2e;--lacc:#ff9d2e}
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;background:var(--bg);color:var(--tx);font:12px/1.45 var(--font)}
 body{padding:8px}
 main{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
 .bevel{background:var(--pg);border-radius:var(--r);border:2px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
 .inset{border:2px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
-#title{padding:4px 10px;background:var(--tbar);color:var(--tbt);letter-spacing:3px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#title{text-shadow:0 1px 2px #000a;padding:4px 10px;background:var(--tbar);color:var(--tbt);letter-spacing:3px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 p.sub{margin:0;padding:6px 8px;background:var(--lcdbg);color:var(--lcd);text-shadow:0 0 6px var(--lcd)}
-p.sub code{color:var(--acc)}
+p.sub code{color:var(--lacc)}
 #drop{padding:26px 12px;text-align:center;cursor:pointer;background:var(--lcdbg);color:var(--lcd);border:2px dashed var(--hi);border-radius:var(--r)}
-#drop.over,#drop:focus-visible{border-color:var(--acc);outline:none;color:var(--acc)}
+#drop.over,#drop:focus-visible{border-color:var(--lacc);outline:none;color:var(--lacc)}
 #drop strong{display:block;font-size:15px;letter-spacing:1px}
-#drop span{opacity:.75}
+#drop span{opacity:.95}
 .opts{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px}
 .opts label{display:flex;gap:6px;align-items:center}
 select,input{font:inherit;color:var(--lcd);background:var(--lcdbg);border:2px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);border-radius:var(--r);padding:3px 6px}
 select{color:var(--tx);background:var(--pg);border-color:var(--hi) var(--lo) var(--lo) var(--hi);cursor:pointer}
+option,optgroup{background:var(--lcdbg);color:var(--lcd)}
 select:focus-visible,input:focus-visible,button:focus-visible{outline:1px dashed var(--acc);outline-offset:1px}
 button{font:inherit;color:var(--tx);background:var(--pg);border-radius:var(--r);border:2px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);padding:4px 10px;cursor:pointer}
-button:active:not(:disabled){border-color:var(--lo) var(--hi) var(--hi) var(--lo);color:var(--acc)}
-button.pri{color:var(--acc);font-weight:bold}
+button:active:not(:disabled){border-color:var(--lo) var(--hi) var(--hi) var(--lo);color:var(--pacc)}
+button.pri{color:var(--pacc);font-weight:bold}
 button:disabled{opacity:.4;cursor:not-allowed}
 .sp{flex:1}
 .wrap{overflow:auto;max-height:46vh;background:var(--lcdbg)}
 table{border-collapse:collapse;width:100%;min-width:960px;color:var(--lcd)}
 th,td{padding:4px 8px;text-align:left;border-bottom:1px solid var(--lo);vertical-align:middle}
-th{position:sticky;top:0;z-index:1;font-weight:bold;color:var(--acc);background:var(--lcdbg);letter-spacing:1px}
+th{position:sticky;top:0;z-index:1;font-weight:bold;color:var(--lacc);background:var(--lcdbg);letter-spacing:1px}
 tr:last-child td{border-bottom:0}
-td.orig{max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.7}
+td.orig{max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.9}
 input.bpm{width:68px}input.author{width:120px}input.title{width:150px}
 td.out{font-size:12px;word-break:break-all}
-td.st{opacity:.8;white-space:nowrap}
+td.st{opacity:.9;white-space:nowrap}
 td.st.err{color:var(--bad);opacity:1}
 .small{padding:1px 6px}
-#empty{padding:22px;text-align:center;color:var(--lcd);opacity:.7}
+#empty{padding:22px;text-align:center;color:var(--lcd);opacity:.9}
 #msg{min-height:1.5em;padding:0 4px;color:var(--lcd)}
 #msg.err{color:var(--bad)}
 .player{position:sticky;bottom:0;display:grid;grid-template-columns:34px minmax(0,1fr) 190px;grid-auto-rows:min-content;gap:8px 12px;align-items:center;padding:8px 10px;z-index:2}
@@ -51,15 +52,15 @@ td.st.err{color:var(--bad);opacity:1}
 #ptime{width:116px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--lcd);background:var(--lcdbg);padding:2px 6px}
 button.play{width:34px;padding:3px 0;text-align:center}
 .pitch{grid-column:1/-1;display:grid;grid-template-columns:44px minmax(120px,1fr) 128px 76px 34px;gap:8px 12px;align-items:center;border-top:2px groove var(--hi);padding-top:8px}
-.pitch .lbl{font-weight:bold;color:var(--acc)}
+.pitch .lbl{font-weight:bold;color:var(--pacc)}
 #pval{width:128px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:bold;color:var(--lcd);background:var(--lcdbg);padding:2px}
 #pfine{width:76px;padding:2px 4px}
 .hints{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr) 190px;gap:8px 12px;align-items:center;min-height:20px}
 .hints .khint{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pbusy{text-align:right}
 .player input[type=checkbox]{padding:0;width:14px;height:14px;accent-color:var(--acc);cursor:pointer}
-.khint{opacity:.85}
-.note{margin:0;padding:0 4px 8px;opacity:.7}
+.khint{opacity:.95}
+.note{margin:0;padding:0 4px 8px;opacity:.9}
 @media(max-width:700px){.player{grid-template-columns:34px minmax(0,1fr)}.pitch{grid-template-columns:44px minmax(80px,1fr) 100px}}
 </style>
 </head>
@@ -601,6 +602,9 @@ function hostCall(name){
 function applyTheme(i){
   const T = window.JTHEMES; if (!T || !T.values[i]) return;
   T.vars.forEach((v, k) => document.documentElement.style.setProperty(v, T.values[i][k]));
+  const bg = T.values[i][T.vars.indexOf('--lcdbg')].match(/#([0-9a-f]{6})/i);
+  const lum = bg ? (parseInt(bg[1].substr(0,2),16)*0.299 + parseInt(bg[1].substr(2,2),16)*0.587 + parseInt(bg[1].substr(4,2),16)*0.114) / 255 : 0;
+  document.documentElement.style.setProperty('--bad', lum > 0.45 ? '#8a0000' : '#ff6b6b');
   document.body.dataset.theme = i;
 }
 if (EMB) { addEventListener('keydown', e => { if (e.key === 'F2' || e.key === 'F8') { e.preventDefault(); parent.postMessage({type: 'jaybs-key', key: e.key}, '*'); } }); parent.postMessage({type: 'jaybs-ready', module: 'renamer'}, '*'); } else applyTheme(0);

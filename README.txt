@@ -14,6 +14,9 @@ STEROWANIE
 F2 powrót do huba (w Visualizerze też strzałka ◀ w pasku) · F8 motyw (wspólny dla całego programu) · F11 pełny ekran · w Visualizerze: F1 ludzik, F4 zapis presetu,
 F5 losowanie, Tab ukrywa interfejs, Spacja play/pauza.
 
+MODULY
+- Visualizer, Beat Renamer, Loudness Meter (LUFS, True Peak, LRA wg ITU-R BS.1770 / EBU R128; pliki oraz pomiar na żywo z dźwięku systemowego lub wejścia audio).
+
 UWAGI
 - Visualizer działa w tle, gdy wrócisz do huba (muzyka gra dalej).
 - Czcionki pobiera krok "Download free fonts" (Google Fonts, licencja OFL). Gdy się nie uda, program
