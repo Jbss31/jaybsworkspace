@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Jaybs Loudness Meter</title>
+<style>
+:root{--bg:#17181c;--pg:#26282f;--hi:#4a4e5a;--lo:#0c0d10;--lcd:#9dff5e;--lcdbg:#0a1608;--acc:#ff9d2e;--tx:#c9ccd6;--tbar:#444;--tbt:#fff;--r:0px;--font:"Lucida Console","Courier New",monospace;--bad:#ff6b6b;--pacc:#ff9d2e;--lacc:#ff9d2e}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--tx);font:12px/1.45 var(--font)}
+body{padding:8px}
+main{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+.bevel{background:var(--pg);border-radius:var(--r);border:2px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.inset{border:2px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+#title{text-shadow:0 1px 2px #000a;padding:4px 10px;background:var(--tbar);color:var(--tbt);letter-spacing:3px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:8px}
+.bar label{display:flex;gap:6px;align-items:center}
+.sp{flex:1}
+select,button{font:inherit;color:var(--tx);background:var(--pg);border-radius:var(--r);border:2px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);padding:4px 10px;cursor:pointer}
+option,optgroup{background:var(--lcdbg);color:var(--lcd)}
+button:active:not(:disabled),button.on{border-color:var(--lo) var(--hi) var(--hi) var(--lo);color:var(--pacc)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,select:focus-visible,tr:focus-visible,#drop:focus-visible{outline:1px dashed var(--lacc);outline-offset:1px}
+#drop{padding:14px 12px;text-align:center;cursor:pointer;background:var(--lcdbg);color:var(--lcd);border:2px dashed var(--hi);border-radius:var(--r)}
+#drop.over{border-color:var(--lacc);color:var(--lacc)}
+#drop strong{display:block;font-size:14px;letter-spacing:1px}
+#drop span{opacity:.9}
+#status{padding:0 4px;color:var(--lcd);background:var(--lcdbg);min-height:1.6em;padding:3px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#status.err{color:var(--bad)}
+#cells{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;padding:8px}
+.cell{background:var(--lcdbg);color:var(--lcd);padding:6px 10px;text-shadow:0 0 6px var(--lcd);min-width:0}
+.cell .l{font-size:11px;letter-spacing:1px;color:var(--lacc);text-shadow:none;white-space:nowrap}
+.cell .v{font-size:30px;letter-spacing:1px;line-height:1.2;white-space:nowrap}
+.cell .v small{font-size:12px;opacity:.9;margin-left:4px;letter-spacing:0}
+.cell .s{font-size:11px;opacity:.95;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cell.warn .v{color:var(--bad);text-shadow:none}
+canvas{display:block;width:100%}
+#bars{height:92px;background:var(--lcdbg)}
+#graph{height:240px;background:var(--lcdbg);cursor:crosshair}
+#tip{padding:2px 8px;min-height:1.6em;color:var(--lcd);background:var(--lcdbg)}
+#tgt{padding:8px;display:grid;gap:6px}
+#tgt .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#adv{padding:6px 8px;background:var(--lcdbg);color:var(--lcd);min-height:3.2em}
+#adv.warn{color:var(--bad)}
+.wrap{overflow:auto;max-height:240px;background:var(--lcdbg)}
+table{border-collapse:collapse;width:100%;min-width:720px;color:var(--lcd)}
+th,td{padding:4px 8px;text-align:left;border-bottom:1px solid var(--lo);white-space:nowrap}
+th{position:sticky;top:0;background:var(--lcdbg);color:var(--lacc);letter-spacing:1px}
+td.n{max-width:300px;overflow:hidden;text-overflow:ellipsis}
+tbody tr{cursor:pointer}tbody tr.sel{background:#ffffff22}
+td.r{text-align:right}th:nth-child(n+2):nth-child(-n+7){text-align:right}
+#empty{padding:14px;text-align:center;color:var(--lcd);opacity:.9}
+.note{padding:6px 8px;opacity:.9}
+</style></head><body>
+<main>
+<div id="title" class="bevel">LOUDNESS METER · LUFS · ITU-R BS.1770 / EBU R128</div>
+<div class="bar bevel">
+ <button id="bOpen">Otwórz pliki…</button>
+ <button id="bSys" aria-pressed="false">Dźwięk systemowy</button>
+ <button id="bIn" aria-pressed="false">Wejście audio</button>
+ <button id="bReset" disabled>Reset (na żywo)</button>
+ <span class="sp"></span>
+ <label for="tsel">Cel</label><select id="tsel"></select>
+</div>
+<div id="drop" class="inset" tabindex="0" role="button" aria-label="Wybierz lub upuść pliki audio">
+ <strong>Upuść pliki audio (WAV, MP3, FLAC, M4A, OGG)</strong><span>pomiar całego utworu · pliki zostają na tym komputerze · WAV mierzony bez zmiany próbkowania</span>
+ <input id="file" type="file" multiple accept="audio/*,.wav,.mp3,.flac,.m4a,.aac,.ogg,.opus,.aif,.aiff" hidden>
+</div>
+<div id="pl" class="bar bevel" role="group" aria-label="Odtwarzacz">
+ <button id="pPlay" disabled aria-label="Odtwórz lub wstrzymaj">▶</button><button id="pStop" disabled aria-label="Stop">■</button>
+ <input id="pSeek" type="range" min="0" max="1000" value="0" disabled aria-label="Przewijanie" style="flex:1;min-width:120px;accent-color:var(--pacc)">
+ <span id="pTime" style="min-width:104px;text-align:right;background:var(--lcdbg);color:var(--lcd);padding:2px 6px">0:00 / 0:00</span>
+ <label>Głośność <input id="pVol" type="range" min="0" max="100" value="80" aria-label="Głośność" style="width:90px;accent-color:var(--pacc)"></label>
+ <span id="pName" style="flex-basis:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--lcdbg);color:var(--lcd);padding:2px 6px">Zaznacz plik z listy, aby go odtworzyć. Podczas odtwarzania odczyty podążają za pozycją (analiza na żywo).</span>
+</div>
+<div id="status" class="inset" role="status" aria-live="polite">Wybierz plik albo włącz pomiar na żywo.</div>
+<div id="cells" class="bevel">
+ <div class="cell inset"><div class="l" id="lM">MOMENTARY</div><div class="v" id="vM">-∞<small>LUFS</small></div><div class="s" id="sM">okno 400 ms</div></div>
+ <div class="cell inset"><div class="l" id="lS">SHORT-TERM</div><div class="v" id="vS">-∞<small>LUFS</small></div><div class="s" id="sS">okno 3 s</div></div>
+ <div class="cell inset"><div class="l">INTEGRATED</div><div class="v" id="vI">-∞<small>LUFS</small></div><div class="s" id="sI">cały utwór, z bramkowaniem</div></div>
+ <div class="cell inset"><div class="l">LOUDNESS RANGE</div><div class="v" id="vR">0.0<small>LU</small></div><div class="s">LRA wg EBU Tech 3342</div></div>
+ <div class="cell inset" id="cTP"><div class="l">TRUE PEAK</div><div class="v" id="vT">-∞<small>dBTP</small></div><div class="s" id="sT">peak próbek: -∞ dBFS</div></div>
+ <div class="cell inset"><div class="l">PLR</div><div class="v" id="vP">—<small>dB</small></div><div class="s">true peak − integrated</div></div>
+</div>
+<canvas id="bars" class="inset" aria-label="Paski głośności"></canvas>
+<div class="inset"><canvas id="graph" aria-label="Wykres głośności w czasie"></canvas><div id="tip" aria-hidden="true">Wykres: gruba linia = short-term, cienka = momentary, przerywana = cel.</div></div>
+<div id="tgt" class="bevel"><div class="row"><b id="tname"></b></div><div id="adv" class="inset"></div></div>
+<div class="wrap inset">
+ <div id="empty">Brak plików.</div>
+ <table id="tbl" hidden><thead><tr><th>Plik</th><th>Czas</th><th>Integrated</th><th>LRA</th><th>True Peak</th><th>PLR</th><th id="thd">Do celu</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+</div>
+<p class="note bevel">Wartości celów są orientacyjne (platformy zmieniają zasady normalizacji). Pomiar zgodny z ITU-R BS.1770-4: filtr K, bramki −70 LUFS i −10 LU, LRA z bramką −20 LU, True Peak z nadpróbkowaniem. Pliki mono liczone jako jeden kanał; wejście na żywo jest zawsze stereo. Pliki skompresowane (MP3, AAC, FLAC, OGG) są dekodowane przez przeglądarkę w ich własnym próbkowaniu; do ostatecznej kontroli masteru mierz WAV.</p>
+</main>
+<script src="../../shared/themes.js"></script>
+<script src="meter.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const {Meter,parseWav,integratedOf,lraOf}=window.JLoud;
+const EMB=window.parent!==window;
+const TARGETS=[{n:"Spotify",l:-14,tp:-1},{n:"YouTube",l:-14,tp:-1},{n:"Apple Music",l:-16,tp:-1},{n:"Tidal",l:-14,tp:-1},{n:"EBU R128 (TV / radio)",l:-23,tp:-1},{n:"Klub / głośny master (orient.)",l:-9,tp:-1}];
+TARGETS.forEach((t,i)=>{const o=document.createElement("option");o.value=i;o.textContent=`${t.n}  ${t.l} LUFS`;$("tsel").appendChild(o)});
+let target=0;try{target=Math.min(TARGETS.length-1,Math.max(0,+localStorage.jaybs_lt||0))}catch{}
+$("tsel").value=target;
+const files=[];let sel=-1,live=null,frozen=null,uid=0,queue=Promise.resolve(),cache={t:0};
+
+// ---------- formatowanie ----------
+const fmt=(v,d=1)=>{if(v===-Infinity)return"-∞";if(v==null||v!==v)return"—";let r=v.toFixed(d);if(Number(r)===0)r=(0).toFixed(d);return(Number(r)>0?"+":"")+r};
+const fmt0=(v,d=1)=>{const r=fmt(v,d);return r[0]==="+"?r.slice(1):r};
+const fmtT=s=>{s=Math.round(s);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+function status(t,err){$("status").textContent=t;$("status").className="inset"+(err?" err":"")}
+
+// ---------- motyw ----------
+function applyTheme(i){
+  const T=window.JTHEMES;if(!T||!T.values[i])return;
+  T.vars.forEach((v,k)=>document.documentElement.style.setProperty(v,T.values[i][k]));
+  const bg=T.values[i][T.vars.indexOf("--lcdbg")].match(/#([0-9a-f]{6})/i);
+  const lum=bg?(parseInt(bg[1].substr(0,2),16)*.299+parseInt(bg[1].substr(2,2),16)*.587+parseInt(bg[1].substr(4,2),16)*.114)/255:0;
+  document.documentElement.style.setProperty("--bad",lum>.45?"#8a0000":"#ff6b6b");
+  document.body.dataset.theme=i;draw();
+}
+addEventListener("message",e=>{const d=e.data;if(d&&d.type==="jaybs-theme"&&e.source===parent&&Number.isInteger(d.i))applyTheme(d.i)});
+
+// ---------- pliki ----------
+async function decodeAny(file){
+  const ab=await file.arrayBuffer();
+  try{const w=parseWav(ab);return{fs:w.fs,chs:w.chs,note:""}}catch(e){}
+  const lossy=/\.mp3$/i.test(file.name);const rate=sniffRate(ab)||48000;let ac;try{ac=new OfflineAudioContext(2,1,rate)}catch{ac=new OfflineAudioContext(2,1,48000)}
+  let buf;try{buf=await ac.decodeAudioData(ab)}catch{throw new Error("Nie udało się odczytać pliku (nieobsługiwany format)")}
+  const chs=[];for(let c=0;c<buf.numberOfChannels;c++)chs.push(buf.getChannelData(c));
+  return{fs:buf.sampleRate,chs,note:buf.sampleRate+" Hz (zdekodowane)",lossy};
+}
+function sniffRate(ab){
+  try{
+    const u=new Uint8Array(ab),dv=new DataView(ab),tag=(o,t)=>{for(let i=0;i<t.length;i++)if(u[o+i]!==t.charCodeAt(i))return false;return true};
+    if(tag(0,"fLaC")){return(dv.getUint8(18)<<12|dv.getUint8(19)<<4|dv.getUint8(20)>>4)}                     // FLAC STREAMINFO
+    if(tag(0,"OggS")){for(let o=0;o<Math.min(u.length-20,4096);o++){if(u[o]===1&&tag(o+1,"vorbis"))return dv.getUint32(o+12,true);if(tag(o,"OpusHead"))return 48000}return null}
+    if(tag(4,"ftyp")){for(let i=0;i<Math.min(u.length-40,1<<24);i++){if(tag(i,"mp4a")){const r=dv.getUint16(i+28);if(r>=8000&&r<=192000)return r}}return null}   // M4A/AAC
+    let o=0;if(tag(0,"ID3")){o=10+((u[6]&127)<<21|(u[7]&127)<<14|(u[8]&127)<<7|(u[9]&127))}
+    const R=[[11025,12000,8000],[0,0,0],[22050,24000,16000],[44100,48000,32000]];
+    for(let i=o;i<Math.min(u.length-4,o+65536);i++){if(u[i]===0xFF&&(u[i+1]&0xE0)===0xE0){const ver=(u[i+1]>>3)&3,lay=(u[i+1]>>1)&3,sr=(u[i+2]>>2)&3;if(ver!==1&&lay===1&&sr!==3){return R[ver][sr]}}}   // MP3
+  }catch{}
+  return null;
+}
+const tick=()=>new Promise(r=>setTimeout(r,0));
+async function measure(file){
+  const row={id:++uid,file,name:file.name,state:"czytanie…",meter:null,sum:null,note:""};files.push(row);renderRows();
+  try{
+    const d=await decodeAny(file);row.note=d.note;row.lossy=!!d.lossy;
+    const n=d.chs[0].length;if(!n)throw new Error("Pusty plik");
+    const m=new Meter(d.fs,Math.min(d.chs.length,8)),step=d.fs;let t0=performance.now();
+    for(let o=0;o<n;o+=step){
+      m.push(d.chs.map(c=>c.subarray(o,Math.min(n,o+step))));
+      if(performance.now()-t0>40){row.state=Math.round(o/n*100)+"%";renderRows();await tick();t0=performance.now()}
+    }
+    m.flush();row.meter=m;row.sum=m.summary();row.ch=d.chs.length;row.state="";
+    if(sel<0&&!live||files.indexOf(row)===files.length-1&&!live)sel=files.indexOf(row);
+    status(`Gotowe: ${row.name}`+(row.note?` (${row.note})`:"")+(row.lossy?". Uwaga: dekoder MP3 w przeglądarce może zaniżyć True Peak (Integrated i LRA są wiarygodne). Do kontroli masteru użyj WAV.":""));
+  }catch(e){row.state="błąd";row.err=String(e&&e.message||e);status(`${row.name}: ${row.err}`,true)}
+  renderRows();draw();
+}
+function addFiles(list){
+  const arr=[...list].filter(f=>f.type.startsWith("audio/")||/\.(wav|mp3|flac|m4a|aac|ogg|oga|opus|aif|aiff|wma)$/i.test(f.name));
+  if(!arr.length){status("To nie wygląda na plik audio.",true);return}
+  if(live)stopLive();
+  arr.forEach(f=>{queue=queue.then(()=>measure(f))});
+}
+$("bOpen").onclick=()=>$("file").click();$("drop").onclick=()=>$("file").click();
+$("drop").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("file").click()}};
+$("file").onchange=e=>{addFiles(e.target.files);e.target.value=""};
+["dragenter","dragover"].forEach(ev=>addEventListener(ev,e=>{e.preventDefault();$("drop").classList.add("over")}));
+["dragleave","drop"].forEach(ev=>addEventListener(ev,e=>{e.preventDefault();$("drop").classList.remove("over");if(ev==="drop"&&e.dataTransfer&&e.dataTransfer.files.length)addFiles(e.dataTransfer.files)}));
+
+// ---------- na żywo ----------
+const WK=`class T extends AudioWorkletProcessor{constructor(){super();this.n=0;this.a=new Float32Array(2048);this.b=new Float32Array(2048)}process(i){const x=i[0];if(!x||!x.length)return true;const L=x[0],R=x[1]||x[0];for(let k=0;k<L.length;k++){this.a[this.n]=L[k];this.b[this.n]=R[k];if(++this.n===2048){this.port.postMessage([this.a,this.b]);this.a=new Float32Array(2048);this.b=new Float32Array(2048);this.n=0}}return true}}registerProcessor("jl-tap",T)`;
+async function startLive(kind){
+  stopLive();if(auRow)au.pause();status(kind==="sys"?"Łączenie z dźwiękiem systemowym…":"Łączenie z wejściem audio…");
+  let stream,ctx;
+  try{
+    const ac={echoCancellation:false,noiseSuppression:false,autoGainControl:false};
+    if(kind==="sys"){
+      stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:ac});
+      stream.getVideoTracks().forEach(t=>t.stop());
+      if(!stream.getAudioTracks().length){stream.getTracks().forEach(t=>t.stop());throw new Error("Brak ścieżki audio. W oknie wyboru zaznacz udostępnianie dźwięku.")}
+    }else stream=await navigator.mediaDevices.getUserMedia({audio:Object.assign({channelCount:2},ac)});
+    ctx=new AudioContext({latencyHint:"interactive"});await ctx.resume();
+    await ctx.audioWorklet.addModule("data:text/javascript;base64,"+btoa(WK));
+    const src=ctx.createMediaStreamSource(stream);
+    const node=new AudioWorkletNode(ctx,"jl-tap",{numberOfInputs:1,numberOfOutputs:1,channelCount:2,channelCountMode:"explicit",outputChannelCount:[2]});
+    const mute=ctx.createGain();mute.gain.value=0;src.connect(node);node.connect(mute);mute.connect(ctx.destination);
+    const meter=new Meter(ctx.sampleRate,2);
+    node.port.onmessage=e=>meter.push(e.data);
+    live={kind,stream,ctx,node,meter};
+    stream.getAudioTracks()[0].onended=()=>{if(live&&live.stream===stream){stopLive();status("Źródło dźwięku zostało zamknięte.",true)}};
+    sel=-1;frozen=null;cache={t:0};setLiveUI();renderRows();
+    status(kind==="sys"?"Mierzę dźwięk systemowy (to, co gra komputer).":"Mierzę wejście audio.");
+  }catch(e){
+    if(stream)stream.getTracks().forEach(t=>t.stop());if(ctx)ctx.close().catch(()=>{});
+    live=null;setLiveUI();
+    const m=String(e&&e.message||e);
+    status(/denied|NotAllowed|Permission/i.test(m)?"Brak zgody na przechwytywanie dźwięku.":"Nie udało się włączyć pomiaru: "+m,true);
+  }
+}
+function stopLive(){
+  if(!live)return;const l=live;live=null;
+  if(l.meter.frames>l.ctx.sampleRate)frozen={m:l.meter,sum:l.meter.summary()};
+  try{l.node.port.onmessage=null;l.stream.getTracks().forEach(t=>t.stop());l.ctx.close()}catch{}
+  setLiveUI();
+}
+function setLiveUI(){
+  $("bSys").classList.toggle("on",!!live&&live.kind==="sys");$("bIn").classList.toggle("on",!!live&&live.kind==="in");
+  $("bSys").setAttribute("aria-pressed",String(!!live&&live.kind==="sys"));$("bIn").setAttribute("aria-pressed",String(!!live&&live.kind==="in"));
+  $("bSys").textContent=live&&live.kind==="sys"?"■ Stop (system)":"Dźwięk systemowy";$("bIn").textContent=live&&live.kind==="in"?"■ Stop (wejście)":"Wejście audio";
+  $("bReset").disabled=!live;
+}
+$("bSys").onclick=()=>live&&live.kind==="sys"?(stopLive(),status("Zatrzymano pomiar na żywo.")):startLive("sys");
+$("bIn").onclick=()=>live&&live.kind==="in"?(stopLive(),status("Zatrzymano pomiar na żywo.")):startLive("in");
+$("bReset").onclick=()=>{frozen=null;if(live){live.meter=new Meter(live.ctx.sampleRate,2);live.node.port.onmessage=e=>live.meter.push(e.data);cache={t:0};status("Reset pomiaru.")}};
+
+// ---------- cel ----------
+$("tsel").onchange=e=>{target=+e.target.value;try{localStorage.jaybs_lt=target}catch{}renderRows();draw()};
+function advice(I,tp){
+  const T=TARGETS[target];$("tname").textContent=`Cel: ${T.n} · ${T.l} LUFS · True Peak maks. ${T.tp} dBTP`;
+  if(!isFinite(I)){$("adv").className="inset";$("adv").textContent="Brak danych do porównania (cisza albo za krótki sygnał).";return}
+  const d=T.l-I;let t=Math.abs(d)<0.05?`Głośność zgadza się z celem (${fmt(I)} LUFS).`:`Integrated ${fmt(I)} LUFS: aby trafić w ${T.l} LUFS, ${d>0?"podgłośnij":"ściszyć"} o ${Math.abs(d).toFixed(1)} dB.`;
+  let warn=false;
+  if(isFinite(tp)){const a=tp+d;if(a>T.tp){warn=true;t+=` Uwaga: po tej zmianie True Peak wyniesie ${fmt(a)} dBTP (limit ${T.tp}), potrzebny limiter.`}else t+=` True Peak po zmianie: ${fmt(a)} dBTP (limit ${T.tp}), w normie.`}
+  $("adv").className="inset"+(warn?" warn":"");$("adv").textContent=t;
+}
+
+// ---------- tabela ----------
+function renderRows(){
+  const tb=$("rows");tb.textContent="";
+  $("empty").hidden=files.length>0;$("tbl").hidden=!files.length;
+  $("thd").textContent="Do celu ("+TARGETS[target].l+")";
+  files.forEach((f,i)=>{
+    const tr=document.createElement("tr");tr.tabIndex=0;tr.setAttribute("role","button");if(i===sel&&!live)tr.className="sel";
+    const add=(t,c)=>{const td=document.createElement("td");td.textContent=t;if(c)td.className=c;tr.appendChild(td);return td};
+    const s=f.sum;
+    const n=add(f.name,"n");n.title=f.name+(f.note?" ("+f.note+")":"");
+    if(!s){add(f.err?f.err:f.state||"…","");for(let k=0;k<5;k++)add("");}
+    else{add(fmtT(s.seconds),"r");add(fmt(s.I),"r");add(fmt0(s.LRA)+" LU","r");{const t=add(fmt(s.TP)+(f.lossy?"*":""),"r");if(f.lossy)t.title="MP3: True Peak z dekodera przeglądarki może być zaniżony. Użyj WAV do kontroli masteru."}add(isFinite(s.PLR)?fmt0(s.PLR)+" dB":"—","r");
+      const d=TARGETS[target].l-s.I;add(isFinite(d)?(d>0?"+":"")+d.toFixed(1)+" dB":"—","r")}
+    const x=document.createElement("td");const b=document.createElement("button");b.textContent="✕";b.title="Usuń z listy";b.setAttribute("aria-label","Usuń "+f.name+" z listy");
+    b.onclick=ev=>{ev.stopPropagation();if(auRow===f)dropAudio();if(f.url){URL.revokeObjectURL(f.url);f.url=null}files.splice(i,1);if(sel===i)sel=files.length?Math.min(i,files.length-1):-1;else if(sel>i)sel--;renderRows();draw()};
+    x.appendChild(b);tr.appendChild(x);
+    const pick=()=>{if(!f.sum)return;if(live)stopLive();if(auRow&&auRow!==f)dropAudio();sel=i;frozen=null;renderRows();draw()};
+    tr.onclick=pick;tr.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick()}};
+    tb.appendChild(tr);
+  });
+  if(typeof playerUI==="function"&&typeof au!=="undefined")playerUI();
+}
+
+// ---------- rysowanie ----------
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function fit(cv){const d=Math.min(2,window.devicePixelRatio||1),w=Math.max(10,cv.clientWidth),h=Math.max(10,cv.clientHeight);if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}const c=cv.getContext("2d");c.setTransform(d,0,0,d,0,0);return{c,w,h}}
+function view(){
+  if(live){const m=live.meter,n=performance.now();
+    if(n-cache.t>500||cache.m!==m){cache={t:n,m,I:m.integrated(),LRA:m.lra(),TP:m.truePeak(),SP:m.samplePeak()}}
+    return{live:true,cur:true,mNow:m.momentary(),sNow:m.shortTerm(),maxM:m.maxM,maxS:m.maxS,m,I:cache.I,LRA:cache.LRA,TP:cache.TP,SP:cache.SP,PLR:(isFinite(cache.I)&&isFinite(cache.TP))?cache.TP-cache.I:NaN,sec:m.frames/m.fs};}
+  if(sel<0&&frozen){const s=frozen.sum;return{live:false,maxM:frozen.m.maxM,maxS:frozen.m.maxS,m:frozen.m,I:s.I,LRA:s.LRA,TP:s.TP,SP:s.SP,PLR:s.PLR,sec:s.seconds}}
+  const f=files[sel];if(!f||!f.sum)return null;const s=f.sum;
+  const k=followIdx();
+  if(k>=0){const m=f.meter,key=f.id+":"+Math.floor(au.currentTime*3);
+    if(cache.fk!==key){const lin=x=>x>0?20*Math.log10(x):-Infinity;let mx=-Infinity,sx=-Infinity;for(let i=0;i<=k;i++){if(m.mArr[i]>mx)mx=m.mArr[i];if(m.sArr[i]>sx)sx=m.sArr[i]}
+      const I=integratedOf(m.z400.slice(0,Math.max(0,k-2))),TP=lin(m.tpArr[k]);cache={t:cache.t,m:cache.m,fk:key,f:{I,LRA:lraOf(m.z3s.slice(0,Math.max(0,k-28))),TP,SP:lin(m.spArr[k]),PLR:(isFinite(I)&&isFinite(TP))?TP-I:NaN,maxM:mx,maxS:sx}}}
+    const c=cache.f;return{live:false,follow:true,cur:true,idx:k,mNow:m.mArr[k],sNow:m.sArr[k],maxM:c.maxM,maxS:c.maxS,m,I:c.I,LRA:c.LRA,TP:c.TP,SP:c.SP,PLR:c.PLR,sec:au.currentTime}}
+  return{live:false,maxM:f.meter.maxM,maxS:f.meter.maxS,m:f.meter,I:s.I,LRA:s.LRA,TP:s.TP,SP:s.SP,PLR:s.PLR,sec:s.seconds};
+}
+function setCell(id,val,unit){$(id).textContent=val;const s=document.createElement("small");s.textContent=unit;$(id).appendChild(s)}
+function draw(){
+  const v=view(),T=TARGETS[target];
+  $("lM").textContent=!v||v.cur?"MOMENTARY":"MOMENTARY MAX";$("lS").textContent=!v||v.cur?"SHORT-TERM":"SHORT-TERM MAX";
+  if(!v){setCell("vM","-∞","LUFS");setCell("vS","-∞","LUFS");setCell("vI","-∞","LUFS");setCell("vR","0.0","LU");setCell("vT","-∞","dBTP");setCell("vP","—","dB");
+    $("sM").textContent="okno 400 ms";$("sS").textContent="okno 3 s";$("sT").textContent="peak próbek: -∞ dBFS";$("cTP").classList.remove("warn");advice(-Infinity,-Infinity)}
+  else{
+    const m=v.m;
+    if(v.cur){setCell("vM",fmt(v.mNow),"LUFS");setCell("vS",fmt(v.sNow),"LUFS");$("sM").textContent="maks. "+fmt(v.maxM);$("sS").textContent="maks. "+fmt(v.maxS)}
+    else{setCell("vM",fmt(v.maxM),"LUFS");setCell("vS",fmt(v.maxS),"LUFS");$("sM").textContent="okno 400 ms";$("sS").textContent="okno 3 s"}
+    setCell("vI",fmt(v.I),"LUFS");setCell("vR",fmt0(v.LRA),"LU");setCell("vT",fmt(v.TP),"dBTP");setCell("vP",isFinite(v.PLR)?fmt0(v.PLR):"—","dB");
+    $("sT").textContent="peak próbek: "+fmt(v.SP)+" dBFS";$("cTP").classList.toggle("warn",v.TP>T.tp);
+    $("sI").textContent=v.follow?"do pozycji "+fmtT(v.sec):(v.live?"od startu/resetu, czas ":"cały utwór, czas ")+fmtT(v.sec);
+    advice(v.I,v.TP);
+  }
+  drawBars(v);drawGraph(v);
+}
+function drawBars(v){
+  const {c,w,h}=fit($("bars"));c.fillStyle=css("--lcdbg");c.fillRect(0,0,w,h);
+  const lo=-60,hi=0,L=66,R=64,x=d=>L+(Math.min(hi,Math.max(lo,d))-lo)/(hi-lo)*(w-L-R),T=TARGETS[target];
+  const rows=[["M",v?(v.cur?v.mNow:v.maxM):-Infinity],["S",v?(v.cur?v.sNow:v.maxS):-Infinity],["I",v?v.I:-Infinity]];
+  c.font="11px "+css("--font").split(",")[0].replace(/"/g,"")+",monospace";c.textBaseline="middle";
+  const rh=(h-18)/3;
+  rows.forEach(([n,val],k)=>{const y=6+k*rh+rh/2,bh=rh*.55;
+    c.fillStyle=css("--lacc");c.globalAlpha=.9;c.fillText(n==="M"?(v&&!v.cur?"M max":"M"):n==="S"?(v&&!v.cur?"S max":"S"):"I",6,y);c.globalAlpha=1;
+    c.fillStyle=css("--lo");c.globalAlpha=.6;c.fillRect(L,y-bh/2,w-L-R,bh);c.globalAlpha=1;
+    if(isFinite(val)){const lim=x(T.l+1);c.fillStyle=css("--lcd");c.fillRect(L,y-bh/2,Math.min(x(val),lim)-L,bh);if(x(val)>lim){c.fillStyle=css("--bad");c.fillRect(lim,y-bh/2,x(val)-lim,bh)}}
+    c.fillStyle=css("--lcd");c.textAlign="left";c.fillText(fmt(val),w-R+8,y);
+  });
+  // skala
+  c.strokeStyle=css("--hi");c.fillStyle=css("--lcd");c.globalAlpha=.7;c.textAlign="center";
+  for(let d=lo;d<=hi;d+=10){c.beginPath();c.moveTo(x(d),4);c.lineTo(x(d),h-14);c.globalAlpha=.25;c.stroke();c.globalAlpha=.8;c.fillText(String(d),x(d),h-6)}
+  c.globalAlpha=1;c.setLineDash([4,3]);c.strokeStyle=css("--lacc");c.beginPath();c.moveTo(x(T.l),2);c.lineTo(x(T.l),h-14);c.stroke();c.setLineDash([]);
+  c.textAlign="left";
+}
+let hover=null;
+function graphGeom(w,h){return{L:44,R:10,T:8,B:22,lo:-60,hi:0}}
+function drawGraph(v){
+  const {c,w,h}=fit($("graph")),g=graphGeom(w,h);c.fillStyle=css("--lcdbg");c.fillRect(0,0,w,h);
+  const px=g.L,py=g.T,pw=w-g.L-g.R,ph=h-g.T-g.B,yv=d=>py+(1-(Math.min(g.hi,Math.max(g.lo,d))-g.lo)/(g.hi-g.lo))*ph;
+  c.font="11px monospace";c.textBaseline="middle";c.textAlign="right";c.lineWidth=1;
+  for(let d=g.lo;d<=g.hi;d+=10){c.strokeStyle=css("--hi");c.globalAlpha=.35;c.beginPath();c.moveTo(px,yv(d)+.5);c.lineTo(px+pw,yv(d)+.5);c.stroke();c.globalAlpha=.9;c.fillStyle=css("--lcd");c.fillText(String(d),px-5,yv(d))}
+  c.globalAlpha=1;
+  const T=TARGETS[target];c.setLineDash([6,4]);c.strokeStyle=css("--lacc");c.beginPath();c.moveTo(px,yv(T.l)+.5);c.lineTo(px+pw,yv(T.l)+.5);c.stroke();c.setLineDash([]);
+  c.fillStyle=css("--lacc");c.textAlign="left";c.fillText(T.l+" LUFS",px+4,yv(T.l)-7);
+  if(!v){c.fillStyle=css("--lcd");c.globalAlpha=.6;c.textAlign="center";c.fillText("Brak danych",px+pw/2,py+ph/2);c.globalAlpha=1;return}
+  const m=v.m,n=m.mArr.length,win=3000; // na żywo: ostatnie 5 min (3000 x 100 ms)
+  let i0=0,i1=n;if(v.live&&n>win)i0=n-win;
+  const span=Math.max(1,(v.live?Math.min(n,win):n)),X=i=>px+(i-i0)/span*pw;
+  c.textAlign="center";const secs=span/10,stepS=secs>600?120:secs>240?60:secs>90?30:secs>30?10:5;
+  for(let s=0;s<=secs;s+=stepS){const x=px+s/secs*pw;c.fillStyle=css("--lcd");c.globalAlpha=.8;c.fillText(v.live&&n>win?"-"+fmtT(secs-s):fmtT(s),x,h-9)}
+  c.globalAlpha=1;
+  const line=(arr,col,lw)=>{c.strokeStyle=col;c.lineWidth=lw;c.beginPath();let pen=false;const stride=Math.max(1,Math.floor((i1-i0)/(pw*1.5)));
+    for(let i=i0;i<i1;i+=stride){const d=arr[i];if(!isFinite(d)){pen=false;continue}const x=X(i),y=yv(d);if(!pen){c.moveTo(x,y);pen=true}else c.lineTo(x,y)}c.stroke()};
+  line(m.mArr,css("--lcd"),1);c.globalAlpha=.9;line(m.sArr,css("--lacc"),2.2);c.globalAlpha=1;c.lineWidth=1;
+  if(v.follow){const x=X(v.idx);c.strokeStyle=css("--lacc");c.lineWidth=2;c.beginPath();c.moveTo(x,py);c.lineTo(x,py+ph);c.stroke();c.lineWidth=1}
+  if(hover!=null){const i=Math.round(i0+(hover-px)/pw*span);if(i>=i0&&i<i1){const x=X(i);c.strokeStyle=css("--lcd");c.globalAlpha=.6;c.beginPath();c.moveTo(x,py);c.lineTo(x,py+ph);c.stroke();c.globalAlpha=1;
+    $("tip").textContent=`${fmtT(i/10)}   M ${fmt(m.mArr[i])}   S ${fmt(m.sArr[i])} LUFS`}}
+}
+$("graph").addEventListener("mousemove",e=>{hover=e.offsetX;draw()});
+$("graph").addEventListener("click",e=>{const f=files[sel];if(live||!f||!f.sum||!f.file)return;const w=$("graph").clientWidth,g=graphGeom(w),fr=(e.offsetX-g.L)/(w-g.L-g.R);if(fr<0||fr>1)return;ensureAudio();const go=()=>{au.currentTime=fr*f.sum.seconds;draw()};au.readyState>0?go():au.addEventListener("loadedmetadata",go,{once:true})});
+$("graph").addEventListener("mouseleave",()=>{hover=null;$("tip").textContent="Wykres: gruba linia = short-term, cienka = momentary, przerywana = cel.";draw()});
+addEventListener("resize",draw);
+if(window.ResizeObserver)new ResizeObserver(draw).observe(document.body);
+// odświeżanie na żywo ~12 fps
+setInterval(()=>{if((live||(auRow&&!au.paused))&&!document.hidden)draw()},80);
+// ---------- odtwarzacz (analiza na żywo podczas odsłuchu) ----------
+const au=new Audio();au.preload="auto";let auRow=null,lastPost=0;
+au.volume=.8;
+function ensureAudio(){const f=files[sel];if(!f||!f.sum||!f.file)return false;if(auRow!==f){au.pause();auRow=f;if(!f.url)f.url=URL.createObjectURL(f.file);au.src=f.url}return true}
+function dropAudio(){au.pause();au.removeAttribute("src");try{au.load()}catch{}auRow=null;playerUI();notify()}
+function followIdx(){const f=files[sel];if(!auRow||f!==auRow||!f.meter||!au.src)return-1;if(au.paused&&au.currentTime===0)return-1;return Math.min(f.meter.mArr.length-1,Math.floor(au.currentTime*10))}
+function playerUI(){
+  const f=files[sel],can=!!(f&&f.sum&&f.file)&&!live,playing=!!auRow&&!au.paused;
+  $("pPlay").disabled=!can;$("pStop").disabled=!can||!auRow;$("pSeek").disabled=!can||!auRow;
+  $("pPlay").textContent=playing?"⏸":"▶";
+  const d=isFinite(au.duration)&&au.duration>0?au.duration:(f&&f.sum?f.sum.seconds:0);
+  $("pTime").textContent=fmtT(auRow?au.currentTime:0)+" / "+fmtT(d);
+  if(document.activeElement!==$("pSeek"))$("pSeek").value=d&&auRow?Math.round(au.currentTime/d*1000):0;
+  $("pName").textContent=playing?"▶ "+auRow.name:auRow&&au.currentTime>0?"⏸ "+auRow.name:f&&f.sum?"Gotowe do odtworzenia: "+f.name:"Zaznacz plik z listy, aby go odtworzyć. Podczas odtwarzania odczyty podążają za pozycją (analiza na żywo).";
+}
+function notify(force){
+  if(!EMB)return;const n=performance.now();if(!force&&n-lastPost<900)return;lastPost=n;
+  const playing=!!auRow&&!au.paused;
+  parent.postMessage({type:"jaybs-now",module:"loudness",state:playing?"playing":(auRow&&au.currentTime>0?"paused":"stopped"),title:auRow?auRow.name:"",pos:au.currentTime||0,dur:isFinite(au.duration)?au.duration:0},"*");
+}
+["play","pause","ended","loadedmetadata","timeupdate","seeked"].forEach(ev=>au.addEventListener(ev,()=>{playerUI();notify(ev!=="timeupdate");draw()}));
+function togglePlay(){if(live||!ensureAudio())return;if(au.paused){au.play().catch(e=>status("Nie można odtworzyć tego pliku: "+(e&&e.message||e),true))}else au.pause()}
+$("pPlay").onclick=togglePlay;
+$("pStop").onclick=()=>{au.pause();try{au.currentTime=0}catch{}playerUI();notify(true);draw()};
+$("pSeek").oninput=e=>{if(!auRow)return;const d=au.duration;if(isFinite(d)&&d>0)au.currentTime=e.target.value/1000*d};
+$("pVol").oninput=e=>{au.volume=e.target.value/100};
+addEventListener("keydown",e=>{if(e.code==="Space"&&(e.target===document.body||e.target===document.documentElement)){e.preventDefault();togglePlay()}});
+addEventListener("message",e=>{const d=e.data;if(!d||e.source!==parent)return;if(d.type==="jaybs-cmd"){if(d.cmd==="pause")au.pause();else if(d.cmd==="toggle")togglePlay()}});
+renderRows();playerUI();
+if(EMB){addEventListener("keydown",e=>{if(e.key==="F2"||e.key==="F8"){e.preventDefault();parent.postMessage({type:"jaybs-key",key:e.key},"*")}});parent.postMessage({type:"jaybs-ready",module:"loudness"},"*")}else applyTheme(0);
+draw();
+</script></body></html>

@@ -17,6 +17,9 @@ F5 losowanie, Tab ukrywa interfejs, Spacja play/pauza.
 MODULY
 - Visualizer, Beat Renamer, Loudness Meter (LUFS, True Peak, LRA wg ITU-R BS.1770 / EBU R128; pliki oraz pomiar na żywo z dźwięku systemowego lub wejścia audio).
 
+MINI-ODTWARZACZ
+W dolnym lewym rogu huba widać, co aktualnie gra i w którym module. Start muzyki w jednym module automatycznie wstrzymuje pozostałe.
+
 UWAGI
 - Visualizer działa w tle, gdy wrócisz do huba (muzyka gra dalej).
 - Czcionki pobiera krok "Download free fonts" (Google Fonts, licencja OFL). Gdy się nie uda, program
