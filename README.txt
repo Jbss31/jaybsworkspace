@@ -11,7 +11,7 @@ JAK WGRAĆ NA GITHUB (bez Node.js u siebie)
    (w środku jest jeden plik .exe).
 
 STEROWANIE
-F8 motyw (wspólny dla całego programu) · F11 pełny ekran · w Visualizerze: F1 ludzik, F4 zapis presetu,
+F2 powrót do huba (w Visualizerze też strzałka ◀ w pasku) · F8 motyw (wspólny dla całego programu) · F11 pełny ekran · w Visualizerze: F1 ludzik, F4 zapis presetu,
 F5 losowanie, Tab ukrywa interfejs, Spacja play/pauza.
 
 UWAGI

@@ -603,7 +603,7 @@ function applyTheme(i){
   T.vars.forEach((v, k) => document.documentElement.style.setProperty(v, T.values[i][k]));
   document.body.dataset.theme = i;
 }
-if (EMB) parent.postMessage({type: 'jaybs-ready', module: 'renamer'}, '*'); else applyTheme(0);
+if (EMB) { addEventListener('keydown', e => { if (e.key === 'F2' || e.key === 'F8') { e.preventDefault(); parent.postMessage({type: 'jaybs-key', key: e.key}, '*'); } }); parent.postMessage({type: 'jaybs-ready', module: 'renamer'}, '*'); } else applyTheme(0);
 async function detect(x, sr){
   const bpm = await analyzeBPM(x, sr);
   await tick();

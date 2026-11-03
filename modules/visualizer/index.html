@@ -41,7 +41,7 @@ body[data-theme="10"]{text-shadow:0 0 5px #ff9a0055}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 </style></head><body>
 <div id="left">
- <div id="title">JAYBS AUDIO VISUALIZER &nbsp;<small id="hint" style="opacity:.85"></small></div>
+ <div id="title"><button id="back" hidden title="Wróć do huba (F2)" aria-label="Wróć do huba" style="padding:0 7px;margin-right:8px;letter-spacing:0">◀</button>JAYBS AUDIO VISUALIZER &nbsp;<small id="hint" style="opacity:.85"></small></div>
  <div id="stage" class="inset"><canvas id="cv"></canvas><canvas id="cv2" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none"></canvas><div id="err" style="position:absolute;left:6px;top:6px;color:#ff6b6b;font-size:11px;z-index:5;pointer-events:none"></div><div id="mas"><canvas id="mc" width="200" height="260"></canvas><img id="mi" alt="" style="display:none;height:260px"></div></div>
  <div id="player" class="bevel">
   <div id="lcd" class="inset"><div id="time">00:00</div><div id="name">Drop audio files here</div><span id="note" style="position:absolute;right:8px;top:8px;font-size:15px"></span></div>
@@ -153,7 +153,7 @@ const TV=[["#17181c","#26282f","#4a4e5a","#0c0d10","#9dff5e","#0a1608","#ff9d2e"
 ["#0b0600","#1c1103","#8a5a12","#000000","#ffb000","#120a00","#ffb000","#f0a000","#2a1700","#ffb000","0px",'"Courier New",monospace']];
 $("theme").innerHTML=TN.map((n,i)=>`<option value="${i}">${n}</option>`).join("");
 const EMB=window.parent!==window;
-function setTheme(i,fromHub){TV[i].forEach((v,k)=>document.documentElement.style.setProperty(VN[k],v));document.body.dataset.theme=i;$("theme").value=i;$("hint").textContent=`F4 Save · F5 Randomize · F8 Theme: ${TN[i]} · F11 Fullscreen · Tab UI on/off`;if(EMB){if(!fromHub)parent.postMessage({type:"jaybs-theme-set",i},"*")}else{try{localStorage.jaybs_theme=i}catch{}}}
+function setTheme(i,fromHub){TV[i].forEach((v,k)=>document.documentElement.style.setProperty(VN[k],v));document.body.dataset.theme=i;$("theme").value=i;$("hint").textContent=`${EMB?"F2 Hub · ":""}F4 Save · F5 Randomize · F8 Theme: ${TN[i]} · F11 Fullscreen · Tab UI on/off`;if(EMB){if(!fromHub)parent.postMessage({type:"jaybs-theme-set",i},"*")}else{try{localStorage.jaybs_theme=i}catch{}}}
 addEventListener("message",e=>{const d=e.data;if(d&&d.type=="jaybs-theme"&&Number.isInteger(d.i)&&d.i>=0&&d.i<TN.length)setTheme(d.i,true);if(d&&d.type=="jaybs-fs"){document.body.classList.toggle("fs",!!d.on);document.body.classList.remove("show")}});
 $("theme").onchange=e=>setTheme(+e.target.value);
 addEventListener("keydown",e=>{if(e.key=="Escape"){closeSave();closeCfm();gdl.style.display="none"}if(e.key=="F1"){e.preventDefault();toggleMas()}if(e.key=="F4"){e.preventDefault();openSave()}if(e.key=="F5"){e.preventDefault();randAll()}if(e.key=="F8"){e.preventDefault();setTheme((+document.body.dataset.theme+1)%TN.length)}});
@@ -204,7 +204,7 @@ S.mode=pick([...$("mode").options].map(o=>o.value));S.imode=pick([...$("imode").
 const h=r(0,360),d=r(40,100);[1,2,3].forEach((i,k)=>S["c"+i]=hex(hsv2rgb((h+k*d)%360,r(.6,.95),1)));
 curP="";fillP();sync()}
 $("rand").onclick=randAll;
-if(EMB){setTheme(0,true);parent.postMessage({type:"jaybs-ready",module:"visualizer"},"*")}else{try{setTheme(+localStorage.jaybs_theme||0)}catch{setTheme(0)}}
+if(EMB){$("back").hidden=false;$("back").onclick=()=>parent.postMessage({type:"jaybs-back"},"*");addEventListener("keydown",e=>{if(e.key=="F2"){e.preventDefault();parent.postMessage({type:"jaybs-back"},"*")}});setTheme(0,true);parent.postMessage({type:"jaybs-ready",module:"visualizer"},"*")}else{try{setTheme(+localStorage.jaybs_theme||0)}catch{setTheme(0)}}
 // Audio
 const au=new Audio();let an3,f3,pf3,out,ac,an,fd,td,pl=[],cur=-1,shuf=false,rep=false;
 function init(){if(ac)return;ac=new AudioContext();const s=ac.createMediaElementSource(au);an=ac.createAnalyser();an.fftSize=2048;an.smoothingTimeConstant=.78;s.connect(an);out=ac.createGain();an.connect(out);out.connect(ac.destination);
