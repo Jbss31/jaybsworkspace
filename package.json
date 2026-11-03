@@ -1,7 +1,7 @@
 {
   "name": "jaybs-workspace",
   "version": "1.0.0",
-  "description": "Jaybs Workspace - hub z Audio Visualizerem i Beat Renamerem",
+  "description": "Jaybs Workspace - hub z Audio Visualizerem, Beat Renamerem, LUFS Meterem i Audio Converterem",
   "main": "main.js",
   "scripts": {
     "start": "electron .",

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8"><title>Jaybs Workspace</title>
+<style>
+:root{--bg:#17181c;--pg:#26282f;--hi:#4a4e5a;--lo:#0c0d10;--lcd:#9dff5e;--lcdbg:#0a1608;--acc:#ff9d2e;--tx:#c9ccd6;--tbar:#444;--tbt:#fff;--r:0px;--pacc:#ff9d2e;--lacc:#ff9d2e;--font:"Lucida Console","Courier New",monospace}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:calc(12px*var(--fs,1)) var(--font);overflow:hidden}
+body{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto}
+.bevel{background:var(--pg);border-radius:var(--r);border:2px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.inset{border:2px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+#title{text-shadow:0 1px 2px #000a;padding:4px 10px;background:var(--tbar);color:var(--tbt);letter-spacing:3px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:6px 6px 0}
+#tabs{display:flex;gap:4px;align-items:center;padding:5px 6px;margin:6px 6px 0}
+button,select{font:inherit;color:var(--tx);background:var(--pg);border-radius:var(--r);border:2px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);padding:4px 12px;cursor:pointer}
+button:active,button.on{border-color:var(--lo) var(--hi) var(--hi) var(--lo);color:var(--pacc)}
+option,optgroup{background:var(--lcdbg);color:var(--lcd)}
+button:focus-visible,select:focus-visible{outline:1px dashed var(--acc)}
+#tabs .sp{flex:1}
+#tabs button,#tabs select{height:30px;padding-top:0;padding-bottom:0;line-height:1}
+.open{height:42px;padding-top:0;padding-bottom:0}
+#mini button{height:34px}
+#mlcd{height:38px}
+#hint{height:24px;line-height:18px}
+#home{padding:6px;display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));grid-auto-rows:350px;gap:10px;overflow:auto;align-content:start;margin:6px 6px 0}
+.card{margin:0;padding:12px;min-width:0;min-height:0;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.lcd{flex:1 1 auto;min-height:0;overflow:auto;background:var(--lcdbg);color:var(--lcd);padding:12px 14px;text-shadow:var(--glow,0 0 6px var(--lcd));line-height:1.55}
+.lcd b{display:block;font-size:calc(20px*var(--fs,1));line-height:1.25;letter-spacing:2px;margin-bottom:8px}
+.lcd p{margin:0}
+.lcd ul{margin:8px 0 0;padding-left:18px}
+.open{flex:none;font-size:calc(15px*var(--fs,1));padding:8px;font-weight:bold;color:var(--pacc);letter-spacing:2px}
+#views{position:relative;min-height:0;margin:0 6px}
+#views iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg);display:none}
+#views iframe.on{display:block}
+#home.hide,#views.hide{display:none}
+#foot{display:flex;gap:8px;align-items:stretch;margin:0 6px 6px;padding:4px;min-width:0}
+#mini{display:flex;gap:6px;align-items:center;flex:0 1 460px;min-width:0}
+#mini button{padding:2px 9px;flex:none}
+#mlcd{flex:1;min-width:0;background:var(--lcdbg);color:var(--lcd);padding:3px 8px;text-shadow:var(--glow,0 0 6px var(--lcd));cursor:default;overflow:hidden;line-height:1.35}
+#mlcd .t{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mlcd .s{display:block;font-size:11px;color:var(--lacc);text-shadow:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mlcd.go{cursor:pointer}
+#hint{flex:1;min-width:0;align-self:center;color:var(--lcd);background:var(--lcdbg);padding:3px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:900px){#hint{display:none}}
+body[data-view=visualizer]{grid-template-rows:minmax(0,1fr)}body[data-view=visualizer] #title,body[data-view=visualizer] #tabs,body[data-view=visualizer] #foot,body[data-view=visualizer] #home{display:none}body[data-view=visualizer] #views{margin:0}
+body.fs{grid-template-rows:minmax(0,1fr)}body.fs #title,body.fs #tabs,body.fs #foot,body.fs #home{display:none}body.fs #views{margin:0}
+body[data-theme="7"]::after,body[data-theme="10"]::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:20;background:repeating-linear-gradient(transparent 0 2px,#0003 2px 3px)}
+body[data-theme="10"]{text-shadow:0 0 5px #ff9a0055}
+
+</style></head><body>
+<div id="title" class="bevel">JAYBS WORKSPACE</div>
+<div id="tabs" class="bevel" role="tablist" aria-label="Moduły">
+ <button id="t-hub" class="on" role="tab" data-v="hub">HUB</button>
+ <button id="t-visualizer" role="tab" data-v="visualizer">AUDIO VISUALIZER</button>
+ <button id="t-renamer" role="tab" data-v="renamer">BEAT RENAMER</button>
+ <button id="t-loudness" role="tab" data-v="loudness">LUFS METER</button>
+ <button id="t-converter" role="tab" data-v="converter">AUDIO CONVERTER</button>
+ <span class="sp"></span>
+ <label for="theme">Motyw (F8)&nbsp;</label><select id="theme"></select>
+</div>
+<div id="home">
+ <section class="card bevel"><div class="lcd inset"><b>AUDIO VISUALIZER</b><p>Wizualizacje w stylu Winampa, odtwarzacz, presety, tekst, BPM i klucz na żywo, dźwięk systemowy, eksport wideo.</p>
+   <ul><li>27+ trybów</li><li>własne zdjęcia i maskotka</li><li>eksport wideo pod YouTube i social media</li></ul></div>
+  <button class="open" data-open="visualizer">OTWÓRZ ▶</button></section>
+ <section class="card bevel"><div class="lcd inset"><b>BEAT RENAMER</b><p>Wrzuć bity, program wykryje BPM i klucz i ułoży nazwy plików. Odsłuch z podglądem pitchu, zapis do folderu lub ZIP.</p>
+   <ul><li>BPM i klucz automatycznie</li><li>edycja nazw i tytułów</li><li>pliki zostają na tym komputerze</li></ul></div>
+  <button class="open" data-open="renamer">OTWÓRZ ▶</button></section>
+ <section class="card bevel"><div class="lcd inset"><b>LUFS METER</b><p>Miernik głośności do masteringu wg ITU-R BS.1770 / EBU R128: pliki albo dźwięk systemowy na żywo.</p>
+   <ul><li>Momentary, Short-term, Integrated</li><li>LRA, True Peak, PLR</li><li>cele: Spotify, YouTube, Apple, klub</li></ul></div>
+  <button class="open" data-open="loudness">OTWÓRZ ▶</button></section>
+ <section class="card bevel"><div class="lcd inset"><b>AUDIO CONVERTER</b><p>Konwersja plików audio z najwyższą jakością: silnik ffmpeg, resampling klasy SoX, dithering, normalizacja LUFS.</p>
+   <ul><li>WAV, AIFF, FLAC, ALAC, MP3, AAC, OGG, Opus</li><li>zachowanie tagów i okładek, weryfikacja bezstratności</li><li>kolejka wsadowa</li></ul></div>
+  <button class="open" data-open="converter">OTWÓRZ ▶</button></section>
+</div>
+<div id="views" class="hide"></div>
+<div id="foot" class="bevel">
+ <div id="mini" role="group" aria-label="Aktualnie odtwarzane">
+  <button id="mbtn" disabled aria-label="Odtwórz lub wstrzymaj">▶</button><button id="mstop" disabled aria-label="Wstrzymaj" title="Wstrzymaj">■</button>
+  <div id="mlcd" class="inset" role="status" aria-live="polite"><span class="t">Nic nie gra</span><span class="s">Żaden moduł nie odtwarza muzyki</span></div>
+ </div>
+ <div id="hint" class="inset">F2 wróć do huba · F8 motyw · F11 pełny ekran · moduły działają w tle, gdy wrócisz do huba</div>
+</div>
+<script src="../shared/themes.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const T=window.JTHEMES, MODS={visualizer:"../modules/visualizer/index.html",renamer:"../modules/renamer/index.html",loudness:"../modules/loudness/index.html",converter:"../modules/converter/index.html"};
+const frames={}; let cur="hub", last="visualizer", theme=0;
+const RPC=new Set(["chooseFolder","fileStart","fileChunk","fileEnd","chooseZip","zipStart","zipAdd","zipChunk","zipFinish"]);
+T.names.forEach((n,i)=>{const o=document.createElement("option");o.value=i;o.textContent=n;$("theme").appendChild(o)});
+function applyTheme(i,from){
+  if(!Number.isInteger(i)||i<0||i>=T.names.length)return;
+  theme=i;T.vars.forEach((v,k)=>document.documentElement.style.setProperty(v,T.values[i][k]));
+  document.body.dataset.theme=i;$("theme").value=i;
+  try{localStorage.jaybs_ws_theme=i}catch{}
+  for(const k in frames)if(frames[k].contentWindow!==from)frames[k].contentWindow.postMessage({type:"jaybs-theme",i},"*");
+}
+function show(v){
+  cur=v;document.body.dataset.view=v;if(v!=="hub")last=v;
+  for(const b of document.querySelectorAll("#tabs button"))b.classList.toggle("on",b.dataset.v===v);
+  const hub=v==="hub";$("home").classList.toggle("hide",!hub);$("views").classList.toggle("hide",hub);
+  if(!hub){
+    if(!frames[v]){const f=document.createElement("iframe");f.src=MODS[v];f.title=v;f.setAttribute("allow","display-capture *; microphone *; autoplay *; fullscreen *");
+      f.addEventListener("load",()=>f.contentWindow.postMessage({type:"jaybs-theme",i:theme},"*"));
+      $("views").appendChild(f);frames[v]=f}
+    for(const k in frames)frames[k].classList.toggle("on",k===v);
+    frames[v].focus();
+  }
+}
+document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>show(b.dataset.v));
+document.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>show(b.dataset.open));
+$("theme").onchange=e=>applyTheme(+e.target.value);
+const nextTheme=()=>applyTheme((theme+1)%T.names.length);
+const toggleHub=()=>show(cur==="hub"?last:"hub");
+addEventListener("keydown",e=>{if(e.key=="F8"){e.preventDefault();nextTheme()}if(e.key=="F2"){e.preventDefault();toggleHub()}});
+addEventListener("message",async e=>{
+  const d=e.data;if(!d||typeof d!=="object")return;
+  const src=Object.keys(frames).find(k=>frames[k].contentWindow===e.source);
+  if(!src)return; // tylko nasze moduly
+  if(d.type==="jaybs-now")onNow(src,d);
+  else if(d.type==="jaybs-back")show("hub");
+  else if(d.type==="jaybs-key"){if(d.key==="F8")nextTheme();else if(d.key==="F2")show("hub")}
+  else if(d.type==="jaybs-theme-set")applyTheme(d.i,e.source);
+  else if(d.type==="jaybs-ready")e.source.postMessage({type:"jaybs-theme",i:theme},"*");
+  else if(d.type==="jaybs-conv"){
+    const reply=o=>e.source.postMessage(Object.assign({type:"jaybs-rpc-result",id:d.id},o),"*");
+    const OK=["caps","probe","plan","start","cancel","pickFiles","pickDir","reveal","pathsFor"];
+    if(src!=="converter"||!OK.includes(d.name)||!Array.isArray(d.args))return reply({ok:false,err:"Odrzucono"});
+    if(!window.jaybs||!window.jaybs.conv)return reply({ok:false,err:"Konwerter działa tylko w programie Jaybs Workspace."});
+    try{
+      if(d.name==="pathsFor"){reply({ok:true,value:window.jaybs.pathsFor(d.args[0])});return}
+      const r=await window.jaybs.conv(d.name,d.args);r.ok?reply({ok:true,value:r.value}):reply({ok:false,err:r.err})
+    }catch(err){reply({ok:false,err:String(err&&err.message||err)})}
+  }
+  else if(d.type==="jaybs-vid"){
+    const reply=o=>e.source.postMessage(Object.assign({type:"jaybs-vid-result",id:d.id},o),"*");
+    const OK=["caps","pickSave","begin","audio","start","frame","finish","cancel","reveal"];
+    if(src!=="visualizer"||!OK.includes(d.name)||!Array.isArray(d.args))return reply({ok:false,err:"Odrzucono"});
+    if(!window.jaybs||!window.jaybs.vid)return reply({ok:false,err:"Eksport wideo działa tylko w programie Jaybs Workspace."});
+    try{const r=await window.jaybs.vid(d.name,d.args);r.ok?reply({ok:true,value:r.value}):reply({ok:false,err:r.err})}
+    catch(err){reply({ok:false,err:String(err&&err.message||err)})}
+  }
+  else if(d.type==="jaybs-rpc"){
+    const reply=(o)=>e.source.postMessage(Object.assign({type:"jaybs-rpc-result",id:d.id},o),"*");
+    if(src!=="renamer"||!RPC.has(d.name)||!Array.isArray(d.args))return reply({ok:false,err:"Odrzucono"});
+    if(!window.jaybs)return reply({ok:false,err:"Zapis plików działa tylko w programie Jaybs Workspace"});
+    try{const r=await window.jaybs.host(d.name,d.args);r.ok?reply({ok:true,value:r.value}):reply({ok:false,err:r.err})}
+    catch(err){reply({ok:false,err:String(err&&err.message||err)})}
+  }
+});
+if(window.jaybs&&window.jaybs.onConv)window.jaybs.onConv(ev=>{const f=frames.converter;if(f&&f.contentWindow)f.contentWindow.postMessage({type:"jaybs-conv-event",ev},"*")});
+if(window.jaybs&&window.jaybs.onFullscreen)window.jaybs.onFullscreen(on=>{
+  document.body.classList.toggle("fs",on);
+  if(on&&cur==="hub")show(frames.visualizer?"visualizer":"hub");
+  if(frames.visualizer)frames.visualizer.contentWindow.postMessage({type:"jaybs-fs",on},"*");
+});
+// ---------- mini-odtwarzacz i wyłączność odtwarzania ----------
+const NAMES={visualizer:"Audio Visualizer",renamer:"Beat Renamer",loudness:"LUFS Meter",converter:"Audio Converter"};
+const now={};let active=null;
+const mt=s=>{s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+function sendCmd(mod,cmd){const f=frames[mod];if(f&&f.contentWindow)f.contentWindow.postMessage({type:"jaybs-cmd",cmd},"*")}
+function renderMini(){
+  const n=active&&now[active];const lcd=$("mlcd");
+  if(!n||!n.title){lcd.className="inset";lcd.innerHTML='<span class="t">Nic nie gra</span><span class="s">Żaden moduł nie odtwarza muzyki</span>';$("mbtn").disabled=true;$("mstop").disabled=true;$("mbtn").textContent="▶";return}
+  const pl=n.state==="playing";
+  lcd.className="inset go";lcd.title="Przejdź do: "+NAMES[active];
+  lcd.textContent="";const a=document.createElement("span"),b=document.createElement("span");a.className="t";b.className="s";
+  a.textContent=(pl?"▶ ":"⏸ ")+n.title;b.textContent=NAMES[active]+" · "+(pl?"gra":"wstrzymano")+(n.dur?" · "+mt(n.pos)+" / "+mt(n.dur):"");
+  lcd.appendChild(a);lcd.appendChild(b);
+  $("mbtn").disabled=false;$("mstop").disabled=!pl;$("mbtn").textContent=pl?"⏸":"▶";
+}
+$("mbtn").onclick=()=>{if(active)sendCmd(active,"toggle")};
+$("mstop").onclick=()=>{if(active)sendCmd(active,"pause")};
+$("mlcd").onclick=()=>{if(active&&now[active]&&now[active].title)show(active)};
+function onNow(mod,d){
+  const st=["playing","paused","stopped"].includes(d.state)?d.state:"stopped";
+  now[mod]={state:st,title:String(d.title||"").slice(0,300),pos:+d.pos||0,dur:+d.dur||0};
+  if(st==="playing"){
+    for(const k in now)if(k!==mod&&now[k].state==="playing"){sendCmd(k,"pause");now[k].state="paused"}
+    active=mod;
+  }else if(active===mod&&st==="stopped"&&!now[mod].title){const o=Object.keys(now).find(k=>k!==mod&&now[k].title);active=o||mod}
+  else if(!active)active=mod;
+  renderMini();
+}
+renderMini();
+let t0=0;try{t0=+localStorage.jaybs_ws_theme||0}catch{}
+applyTheme(t0);
+</script></body></html>

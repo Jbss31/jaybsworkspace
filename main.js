@@ -4,6 +4,7 @@ const fs = require("fs");
 const path = require("path");
 const { createHost } = require("./host");
 const { createEngine, AUDIO_EXT } = require("./converter/engine");
+const { createVideoExporter } = require("./converter/video");
 
 let win;
 const host = createHost({
@@ -76,6 +77,46 @@ ipcMain.handle("conv", async (e, name, args) => {
   } catch (err) { return { ok: false, err: String(err && err.message || err) }; }
 });
 
+// ---------- eksport wideo z Visualizera ----------
+let vexp = null;
+const getVideo = () => vexp || (vexp = createVideoExporter({ ffmpegPath: resolveFfmpeg() }));
+const savePaths = new Set(); // sciezki wybrane przez uzytkownika w oknie zapisu (tylko do nich wolno zapisywac)
+const vidSessions = new Set();
+ipcMain.handle("vid", async (e, name, args) => {
+  if (e.senderFrame !== win.webContents.mainFrame) return { ok: false, err: "Odrzucono" };
+  if (!Array.isArray(args)) return { ok: false, err: "Niepoprawne argumenty" };
+  try {
+    const v = getVideo();
+    switch (name) {
+      case "caps": return { ok: true, value: await v.capabilities() };
+      case "pickSave": {
+        const def = String(args[0] || "visualizer.mp4").replace(/[\\/:*?"<>|]+/g, "_").slice(0, 120);
+        const r = await dialog.showSaveDialog(win, { title: "Zapisz wideo", defaultPath: path.join(app.getPath("videos"), def), filters: [{ name: "Wideo MP4", extensions: ["mp4"] }] });
+        if (r.canceled || !r.filePath) return { ok: true, value: null };
+        let p = r.filePath; if (!/\.mp4$/i.test(p)) p += ".mp4";
+        savePaths.add(p);
+        return { ok: true, value: p };
+      }
+      case "begin": {
+        const o = args[0] || {};
+        if (!savePaths.has(o.out)) return { ok: false, err: "Ścieżka pliku nie została wybrana w oknie zapisu." };
+        const r = await v.begin(o); vidSessions.add(r.id); return { ok: true, value: r };
+      }
+      case "audio": return { ok: true, value: await v.audio(args[0], args[1]) };
+      case "start": return { ok: true, value: await v.start(args[0]) };
+      case "frame": return { ok: true, value: await v.frame(args[0], args[1]) };
+      case "finish": { const r = await v.finish(args[0]); vidSessions.delete(args[0]); if (r && r.ok) madeOutputs.add(r.out); return { ok: true, value: r }; }
+      case "cancel": vidSessions.delete(args[0]); return { ok: true, value: await v.cancel(args[0]) };
+      case "reveal": {
+        const p = String(args[0] || "");
+        if (madeOutputs.has(p) && fs.existsSync(p)) { shell.showItemInFolder(p); return { ok: true, value: true }; }
+        return { ok: true, value: false };
+      }
+      default: return { ok: false, err: "Nieznana funkcja" };
+    }
+  } catch (err) { return { ok: false, err: String(err && err.message || err) }; }
+});
+
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
   // Dzwiek systemowy (loopback) dla przycisku "System audio" w Visualizerze
@@ -95,3 +136,4 @@ app.whenReady().then(() => {
   win.on("leave-full-screen", () => win.webContents.send("fs", false));
 });
 app.on("window-all-closed", () => app.quit());
+app.on("before-quit", () => { if (vexp) for (const id of [...vidSessions]) { try { vexp.cancel(id); } catch {} } });
