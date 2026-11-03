@@ -3,7 +3,7 @@
 <style>
 :root{--bg:#17181c;--pg:#26282f;--hi:#4a4e5a;--lo:#0c0d10;--lcd:#9dff5e;--lcdbg:#0a1608;--acc:#ff9d2e;--tx:#c9ccd6;--tbar:#444;--tbt:#fff;--r:0px;--pacc:#ff9d2e;--lacc:#ff9d2e;--font:"Lucida Console","Courier New",monospace}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:12px var(--font);overflow:hidden}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:calc(12px*var(--fs,1)) var(--font);overflow:hidden}
 body{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto}
 .bevel{background:var(--pg);border-radius:var(--r);border:2px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
 .inset{border:2px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
@@ -14,13 +14,18 @@ button:active,button.on{border-color:var(--lo) var(--hi) var(--hi) var(--lo);col
 option,optgroup{background:var(--lcdbg);color:var(--lcd)}
 button:focus-visible,select:focus-visible{outline:1px dashed var(--acc)}
 #tabs .sp{flex:1}
-#home{padding:6px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;overflow:auto;align-content:start}
-fieldset{margin:0;padding:12px;border:2px groove var(--hi);min-width:0;display:flex;flex-direction:column;gap:10px}
-legend{color:var(--pacc);padding:0 8px;background:var(--pg);border-radius:var(--r);font-weight:bold;letter-spacing:2px}
-.lcd{background:var(--lcdbg);color:var(--lcd);padding:10px 12px;text-shadow:0 0 6px var(--lcd);min-height:190px;line-height:1.6}
-.lcd b{display:block;font-size:20px;letter-spacing:2px;margin-bottom:6px}
-.lcd ul{margin:6px 0 0;padding-left:18px}
-.open{font-size:15px;padding:8px;font-weight:bold;color:var(--pacc);letter-spacing:2px}
+#tabs button,#tabs select{height:30px;padding-top:0;padding-bottom:0;line-height:1}
+.open{height:42px;padding-top:0;padding-bottom:0}
+#mini button{height:34px}
+#mlcd{height:38px}
+#hint{height:24px;line-height:18px}
+#home{padding:6px;display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));grid-auto-rows:350px;gap:10px;overflow:auto;align-content:start;margin:6px 6px 0}
+.card{margin:0;padding:12px;min-width:0;min-height:0;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.lcd{flex:1 1 auto;min-height:0;overflow:auto;background:var(--lcdbg);color:var(--lcd);padding:12px 14px;text-shadow:var(--glow,0 0 6px var(--lcd));line-height:1.55}
+.lcd b{display:block;font-size:calc(20px*var(--fs,1));line-height:1.25;letter-spacing:2px;margin-bottom:8px}
+.lcd p{margin:0}
+.lcd ul{margin:8px 0 0;padding-left:18px}
+.open{flex:none;font-size:calc(15px*var(--fs,1));padding:8px;font-weight:bold;color:var(--pacc);letter-spacing:2px}
 #views{position:relative;min-height:0;margin:0 6px}
 #views iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg);display:none}
 #views iframe.on{display:block}
@@ -28,7 +33,7 @@ legend{color:var(--pacc);padding:0 8px;background:var(--pg);border-radius:var(--
 #foot{display:flex;gap:8px;align-items:stretch;margin:0 6px 6px;padding:4px;min-width:0}
 #mini{display:flex;gap:6px;align-items:center;flex:0 1 460px;min-width:0}
 #mini button{padding:2px 9px;flex:none}
-#mlcd{flex:1;min-width:0;background:var(--lcdbg);color:var(--lcd);padding:3px 8px;text-shadow:0 0 6px var(--lcd);cursor:default;overflow:hidden;line-height:1.35}
+#mlcd{flex:1;min-width:0;background:var(--lcdbg);color:var(--lcd);padding:3px 8px;text-shadow:var(--glow,0 0 6px var(--lcd));cursor:default;overflow:hidden;line-height:1.35}
 #mlcd .t{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #mlcd .s{display:block;font-size:11px;color:var(--lacc);text-shadow:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #mlcd.go{cursor:pointer}
@@ -43,30 +48,26 @@ body[data-theme="10"]{text-shadow:0 0 5px #ff9a0055}
 <div id="title" class="bevel">JAYBS WORKSPACE</div>
 <div id="tabs" class="bevel" role="tablist" aria-label="Moduły">
  <button id="t-hub" class="on" role="tab" data-v="hub">HUB</button>
- <button id="t-visualizer" role="tab" data-v="visualizer">VISUALIZER</button>
+ <button id="t-visualizer" role="tab" data-v="visualizer">AUDIO VISUALIZER</button>
  <button id="t-renamer" role="tab" data-v="renamer">BEAT RENAMER</button>
- <button id="t-loudness" role="tab" data-v="loudness">LOUDNESS</button>
- <button id="t-converter" role="tab" data-v="converter">CONVERTER</button>
+ <button id="t-loudness" role="tab" data-v="loudness">LUFS METER</button>
+ <button id="t-converter" role="tab" data-v="converter">AUDIO CONVERTER</button>
  <span class="sp"></span>
  <label for="theme">Motyw (F8)&nbsp;</label><select id="theme"></select>
 </div>
 <div id="home">
- <fieldset class="bevel"><legend>VISUALIZER</legend>
-  <div class="lcd inset"><b>JAYBS AUDIO VISUALIZER</b>Wizualizacje w stylu Winampa, odtwarzacz, presety, tekst, BPM i klucz na żywo, dźwięk systemowy.
-   <ul><li>27+ trybów</li><li>własne zdjęcia i maskotka</li><li>F5 losowanie · F4 zapis presetu</li></ul></div>
-  <button class="open" data-open="visualizer">OTWÓRZ ▶</button></fieldset>
- <fieldset class="bevel"><legend>BEAT RENAMER</legend>
-  <div class="lcd inset"><b>@JAYBS BEAT RENAMER</b>Wrzuć bity, program wykryje BPM i klucz i ułoży nazwy plików. Odsłuch z podglądem pitchu, zapis do folderu lub ZIP.
+ <section class="card bevel"><div class="lcd inset"><b>AUDIO VISUALIZER</b><p>Wizualizacje w stylu Winampa, odtwarzacz, presety, tekst, BPM i klucz na żywo, dźwięk systemowy, eksport wideo.</p>
+   <ul><li>27+ trybów</li><li>własne zdjęcia i maskotka</li><li>eksport wideo pod YouTube i social media</li></ul></div>
+  <button class="open" data-open="visualizer">OTWÓRZ ▶</button></section>
+ <section class="card bevel"><div class="lcd inset"><b>BEAT RENAMER</b><p>Wrzuć bity, program wykryje BPM i klucz i ułoży nazwy plików. Odsłuch z podglądem pitchu, zapis do folderu lub ZIP.</p>
    <ul><li>BPM i klucz automatycznie</li><li>edycja nazw i tytułów</li><li>pliki zostają na tym komputerze</li></ul></div>
-  <button class="open" data-open="renamer">OTWÓRZ ▶</button></fieldset>
- <fieldset class="bevel"><legend>LOUDNESS METER</legend>
-  <div class="lcd inset"><b>LUFS METER</b>Miernik głośności do masteringu wg ITU-R BS.1770 / EBU R128: pliki albo dźwięk systemowy na żywo.
+  <button class="open" data-open="renamer">OTWÓRZ ▶</button></section>
+ <section class="card bevel"><div class="lcd inset"><b>LUFS METER</b><p>Miernik głośności do masteringu wg ITU-R BS.1770 / EBU R128: pliki albo dźwięk systemowy na żywo.</p>
    <ul><li>Momentary, Short-term, Integrated</li><li>LRA, True Peak, PLR</li><li>cele: Spotify, YouTube, Apple, klub</li></ul></div>
-  <button class="open" data-open="loudness">OTWÓRZ ▶</button></fieldset>
- <fieldset class="bevel"><legend>AUDIO CONVERTER</legend>
-  <div class="lcd inset"><b>AUDIO CONVERTER</b>Konwersja plików audio z najwyższą jakością: silnik ffmpeg, resampling klasy SoX, dithering, normalizacja LUFS.
-   <ul><li>WAV, AIFF, FLAC, ALAC, MP3, AAC, OGG, Opus</li><li>tagi i okładki, weryfikacja bezstratności</li><li>kolejka wsadowa</li></ul></div>
-  <button class="open" data-open="converter">OTWÓRZ ▶</button></fieldset>
+  <button class="open" data-open="loudness">OTWÓRZ ▶</button></section>
+ <section class="card bevel"><div class="lcd inset"><b>AUDIO CONVERTER</b><p>Konwersja plików audio z najwyższą jakością: silnik ffmpeg, resampling klasy SoX, dithering, normalizacja LUFS.</p>
+   <ul><li>WAV, AIFF, FLAC, ALAC, MP3, AAC, OGG, Opus</li><li>zachowanie tagów i okładek, weryfikacja bezstratności</li><li>kolejka wsadowa</li></ul></div>
+  <button class="open" data-open="converter">OTWÓRZ ▶</button></section>
 </div>
 <div id="views" class="hide"></div>
 <div id="foot" class="bevel">
@@ -128,6 +129,14 @@ addEventListener("message",async e=>{
       const r=await window.jaybs.conv(d.name,d.args);r.ok?reply({ok:true,value:r.value}):reply({ok:false,err:r.err})
     }catch(err){reply({ok:false,err:String(err&&err.message||err)})}
   }
+  else if(d.type==="jaybs-vid"){
+    const reply=o=>e.source.postMessage(Object.assign({type:"jaybs-vid-result",id:d.id},o),"*");
+    const OK=["caps","pickSave","begin","audio","start","frame","finish","cancel","reveal"];
+    if(src!=="visualizer"||!OK.includes(d.name)||!Array.isArray(d.args))return reply({ok:false,err:"Odrzucono"});
+    if(!window.jaybs||!window.jaybs.vid)return reply({ok:false,err:"Eksport wideo działa tylko w programie Jaybs Workspace."});
+    try{const r=await window.jaybs.vid(d.name,d.args);r.ok?reply({ok:true,value:r.value}):reply({ok:false,err:r.err})}
+    catch(err){reply({ok:false,err:String(err&&err.message||err)})}
+  }
   else if(d.type==="jaybs-rpc"){
     const reply=(o)=>e.source.postMessage(Object.assign({type:"jaybs-rpc-result",id:d.id},o),"*");
     if(src!=="renamer"||!RPC.has(d.name)||!Array.isArray(d.args))return reply({ok:false,err:"Odrzucono"});
@@ -143,7 +152,7 @@ if(window.jaybs&&window.jaybs.onFullscreen)window.jaybs.onFullscreen(on=>{
   if(frames.visualizer)frames.visualizer.contentWindow.postMessage({type:"jaybs-fs",on},"*");
 });
 // ---------- mini-odtwarzacz i wyłączność odtwarzania ----------
-const NAMES={visualizer:"Visualizer",renamer:"Beat Renamer",loudness:"Loudness Meter",converter:"Audio Converter"};
+const NAMES={visualizer:"Audio Visualizer",renamer:"Beat Renamer",loudness:"LUFS Meter",converter:"Audio Converter"};
 const now={};let active=null;
 const mt=s=>{s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 function sendCmd(mod,cmd){const f=frames[mod];if(f&&f.contentWindow)f.contentWindow.postMessage({type:"jaybs-cmd",cmd},"*")}

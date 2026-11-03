@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>@jaybs – zmiana nazw bitów</title>
+<title>Beat Renamer</title>
 <style>
 :root{--bg:#17181c;--pg:#26282f;--hi:#4a4e5a;--lo:#0c0d10;--lcd:#9dff5e;--lcdbg:#0a1608;--acc:#ff9d2e;--tx:#c9ccd6;--tbar:#444;--tbt:#fff;--r:0px;--font:"Lucida Console","Courier New",monospace;--bad:#ff6b6b;--pacc:#ff9d2e;--lacc:#ff9d2e}
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%;background:var(--bg);color:var(--tx);font:12px/1.45 var(--font)}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--tx);font:calc(12px*var(--fs,1))/1.45 var(--font)}
 body{padding:8px}
 main{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
 .bevel{background:var(--pg);border-radius:var(--r);border:2px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
 .inset{border:2px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
 #title{text-shadow:0 1px 2px #000a;padding:4px 10px;background:var(--tbar);color:var(--tbt);letter-spacing:3px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-p.sub{margin:0;padding:6px 8px;background:var(--lcdbg);color:var(--lcd);text-shadow:0 0 6px var(--lcd)}
+p.sub{margin:0;padding:6px 8px;background:var(--lcdbg);color:var(--lcd);text-shadow:var(--glow,0 0 6px var(--lcd))}
 p.sub code{color:var(--lacc)}
 #drop{padding:26px 12px;text-align:center;cursor:pointer;background:var(--lcdbg);color:var(--lcd);border:2px dashed var(--hi);border-radius:var(--r)}
 #drop.over,#drop:focus-visible{border-color:var(--lacc);outline:none;color:var(--lacc)}
@@ -45,7 +45,7 @@ td.st.err{color:var(--bad);opacity:1}
 #msg{min-height:1.5em;padding:0 4px;color:var(--lcd)}
 #msg.err{color:var(--bad)}
 .player{position:sticky;bottom:0;display:grid;grid-template-columns:34px minmax(0,1fr) 190px;grid-auto-rows:min-content;gap:8px 12px;align-items:center;padding:8px 10px;z-index:2}
-.player .now{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 6px;background:var(--lcdbg);color:var(--lcd);text-shadow:0 0 6px var(--lcd)}
+.player .now{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 6px;background:var(--lcdbg);color:var(--lcd);text-shadow:var(--glow,0 0 6px var(--lcd))}
 .player label{display:flex;gap:6px;align-items:center;white-space:nowrap}
 .player input[type=range]{width:100%;min-width:0;height:16px;margin:0;padding:0;border:0;background:transparent;accent-color:var(--acc);cursor:pointer}
 .player input[type=range]:disabled{cursor:not-allowed;opacity:.5}

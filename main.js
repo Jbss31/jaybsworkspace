@@ -4,7 +4,6 @@ const fs = require("fs");
 const path = require("path");
 const { createHost } = require("./host");
 const { createEngine, AUDIO_EXT } = require("./converter/engine");
-const { createVideoExporter } = require("./converter/video");
 
 let win;
 const host = createHost({
@@ -79,7 +78,12 @@ ipcMain.handle("conv", async (e, name, args) => {
 
 // ---------- eksport wideo z Visualizera ----------
 let vexp = null;
-const getVideo = () => vexp || (vexp = createVideoExporter({ ffmpegPath: resolveFfmpeg() }));
+const getVideo = () => {
+  if (vexp) return vexp;
+  let mod;
+  try { mod = require("./converter/video"); } catch (e) { throw new Error("Brakuje pliku converter/video.js w programie. Wgraj go do repozytorium i zbuduj program ponownie."); }
+  return (vexp = mod.createVideoExporter({ ffmpegPath: resolveFfmpeg() }));
+};
 const savePaths = new Set(); // sciezki wybrane przez uzytkownika w oknie zapisu (tylko do nich wolno zapisywac)
 const vidSessions = new Set();
 ipcMain.handle("vid", async (e, name, args) => {

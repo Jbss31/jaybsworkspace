@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Jaybs Audio Converter</title>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Audio Converter</title>
 <style>
 :root{--bg:#17181c;--pg:#26282f;--hi:#4a4e5a;--lo:#0c0d10;--lcd:#9dff5e;--lcdbg:#0a1608;--acc:#ff9d2e;--tx:#c9ccd6;--tbar:#444;--tbt:#fff;--r:0px;--font:"Lucida Console","Courier New",monospace;--bad:#ff6b6b;--pacc:#ff9d2e;--lacc:#ff9d2e}
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%;background:var(--bg);color:var(--tx);font:12px/1.45 var(--font)}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--tx);font:calc(12px*var(--fs,1))/1.45 var(--font)}
 body{padding:8px}
 main{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
 .bevel{background:var(--pg);border-radius:var(--r);border:2px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
@@ -31,17 +31,16 @@ legend{color:var(--pacc);padding:0 6px;background:var(--pg);font-weight:bold;let
 .f select,.f input[type=number]{width:100%;min-width:0}
 label.chk{display:flex;gap:6px;align-items:center;cursor:pointer}
 input[type=checkbox]{accent-color:var(--pacc);width:14px;height:14px;padding:0}
-#plan{padding:6px 10px;background:var(--lcdbg);color:var(--lcd);text-shadow:0 0 6px var(--lcd);min-height:3.4em}
+#plan{padding:6px 10px;background:var(--lcdbg);color:var(--lcd);text-shadow:var(--glow,0 0 6px var(--lcd));min-height:3.4em}
 #plan b{color:var(--lacc);text-shadow:none}
 #plan .w{color:var(--bad);text-shadow:none;display:block}
 #plan .n{opacity:.9;display:block;text-shadow:none}
 .wrap{overflow:auto;max-height:340px;background:var(--lcdbg)}
-table{border-collapse:collapse;width:100%;min-width:900px;color:var(--lcd)}
+table{border-collapse:collapse;width:100%;min-width:640px;color:var(--lcd)}
 th,td{padding:4px 8px;text-align:left;border-bottom:1px solid var(--lo);vertical-align:middle}
 th{position:sticky;top:0;z-index:1;background:var(--lcdbg);color:var(--lacc);letter-spacing:1px;white-space:nowrap}
 td.n{max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 td.src{font-size:11px;white-space:nowrap}
-td input[type=text]{width:140px;padding:1px 5px}
 td.st{min-width:230px}
 .pb{height:8px;background:var(--lo);margin-bottom:2px}.pb i{display:block;height:100%;background:var(--lcd);width:0}
 .st .t{display:block;white-space:normal;word-break:break-word}
@@ -89,7 +88,7 @@ td.st{min-width:230px}
 <div id="plan" class="inset" aria-live="polite">Dodaj pliki, aby zobaczyć plan konwersji.</div>
 <div class="wrap inset">
  <div id="empty">Brak plików.</div>
- <table id="tbl" hidden><thead><tr><th>Plik</th><th>Źródło</th><th>Tytuł</th><th>Artysta</th><th>Status</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+ <table id="tbl" hidden><thead><tr><th>Plik</th><th>Źródło</th><th>Status</th><th></th></tr></thead><tbody id="rows"></tbody></table>
 </div>
 <div id="sum" class="inset" role="status" aria-live="polite"></div>
 <p class="note bevel">Resampling: SoX Resampler (soxr, precyzja 28 bit) przy zmianie próbkowania; dithering tylko przy zejściu do 16 bit. Konwersja ze źródeł stratnych (MP3, AAC) do WAV/FLAC nie poprawia jakości. Przy zmianie głośności bez limitera możliwe jest przesterowanie, dlatego domyślnie wzmocnienie jest ograniczane do -1 dBTP.</p>
@@ -226,8 +225,6 @@ function renderRows(){
     const add=(el,c)=>{const td=document.createElement("td");if(c)td.className=c;if(typeof el==="string")td.textContent=el;else td.appendChild(el);tr.appendChild(td);return td};
     const n=add(it.name,"n");n.title=it.path;
     add(srcText(it.info),"src");
-    const mk=(k,lab)=>{const inp=document.createElement("input");inp.type="text";inp.maxLength=200;inp.value=it.edit[k]||"";inp.setAttribute("aria-label",lab+" "+it.name);inp.disabled=running||!(it.info&&it.info.ok);inp.oninput=()=>{it.edit[k]=inp.value};return inp};
-    add(mk("title","Tytuł"));add(mk("artist","Artysta"));
     const st=add("","st"+(it.state==="err"?" err":""));
     if(it.state==="run"||it.state==="done"){const pb=document.createElement("div");pb.className="pb";const bar=document.createElement("i");bar.style.width=Math.round((it.pct||0)*100)+"%";pb.appendChild(bar);st.appendChild(pb)}
     const t=document.createElement("span");t.className="t";t.textContent=it.msg||"";if(it.tip)t.title=it.tip;st.appendChild(t);
@@ -250,14 +247,14 @@ async function addPaths(paths){
   const good=fresh.filter(p=>AUDIO_EXT.test(p));
   if(fresh.length-good.length)setSum(`Pominięto ${fresh.length-good.length} plik(ów), które nie są audio.`);
   if(!good.length)return;
-  const placeholders=good.map(p=>({id:++uid,path:p,name:p.split(/[\\/]/).pop(),info:null,edit:{},state:"probe",msg:"odczyt…",pct:0}));
+  const placeholders=good.map(p=>({id:++uid,path:p,name:p.split(/[\\/]/).pop(),info:null,state:"probe",msg:"odczyt…",pct:0}));
   items.push(...placeholders);renderRows();syncUI();
   try{
     const infos=await rpc("probe",good);
     placeholders.forEach((it,k)=>{
       const info=infos[k];it.info=info;
       if(!info||!info.ok){it.state="err";it.msg=(info&&info.error)||"Nieobsługiwany plik.";return}
-      it.state="queued";it.msg="oczekuje";it.edit={title:info.tags.title||"",artist:info.tags.artist||""};it.orig={title:info.tags.title||"",artist:info.tags.artist||""};
+      it.state="queued";it.msg="oczekuje";
     });
   }catch(e){placeholders.forEach(it=>{it.state="err";it.msg="Błąd odczytu: "+e.message})}
   renderRows();syncUI();schedulePlan();
@@ -285,13 +282,10 @@ async function convertAll(){
   for(const it of todo){
     if(stopFlag){it.state="cancel";it.msg="anulowano";continue}
     it.state="run";it.pct=0;it.msg="start…";
-    const tags={};
-    if(it.edit.title!==it.orig.title)tags.title=it.edit.title;
-    if(it.edit.artist!==it.orig.artist)tags.artist=it.edit.artist;
     const jobId="c"+it.id+"_"+Date.now().toString(36);
     curJob={jobId,item:it,norm:!!S.norm};renderRows();
     try{
-      const r=await rpc("start",Object.assign({},S,{id:jobId,input:it.path,outDir:outDir||null,tags}));
+      const r=await rpc("start",Object.assign({},S,{id:jobId,input:it.path,outDir:outDir||null}));
       if(r.cancelled){it.state="cancel";it.msg="anulowano";it.pct=0}
       else if(!r.ok){it.state="err";it.msg=r.error||"Błąd konwersji"}
       else{
