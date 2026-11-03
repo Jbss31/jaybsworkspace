@@ -1,4 +1,4 @@
-JAYBS WORKSPACE - jeden program .exe (hub: Audio Visualizer, Beat Renamer, LUFS Meter, Audio Converter)
+JAYBS WORKSPACE - jeden program .exe (hub: Audio Visualizer, Video Editor, Beat Renamer, LUFS Meter, Audio Converter)
 
 JAK WGRAĆ NA GITHUB (bez Node.js u siebie)
 1. Wgraj zawartość tego folderu do repozytorium: main.js, preload.js, host.js, package.json,
@@ -36,6 +36,15 @@ MODULY
   Eksport wideo ma przy włączonym edytorze pole "Timeline": film powstaje dokładnie według osi czasu. Na razie bez wczytywania plików wideo
   (mov/mp4) jako klipów - to kolejna aktualizacja. Podgląd przy dużej liczbie efektów może zwolnić - wtedy zmniejsz "Render quality" w zakładce Advanced
   (eksport do MP4 i tak liczy się klatka po klatce, więc wynik nie zależy od płynności podglądu).
+- Video Editor (napis "JAYBS VIDEO EDITOR" u góry): edytor wideo na własne pliki MP4/MOV/MKV/AVI/WEBM i inne (+ audio i obrazy).
+  Nowy projekt z presetem (16:9, 9:16, 1:1, 4:5... i 24/30/60 kl./s, zmienne później). Wiele ścieżek wideo i audio, swobodne układanie klipów.
+  Klip: przycinanie, podział (nożyk "B"), tempo 0,25-4x, odwrócenie, klatka stop, odłączanie audio, głośność/wyciszenie/fade'y,
+  transformacje (pozycja, skala, obrót, krycie, kadrowanie) z keyframes, korekcja koloru, efekty klipu, napisy, kolory, klipy efektów,
+  przejścia (kilkanaście rodzajów), znaczniki, I/O, Snap. Klip "Visualizer" (przycisk "Visualizer"): wbudowane widmo audio
+  (słupki, lustrzane, fala, koło, kropki) liczone z wybranego pliku audio - to samo w podglądzie i w eksporcie.
+  Eksport MP4 (H.264 + AAC): rozdzielczość, fps, jakość. Projekt zapisuje się jako plik .jaybsv (bez mediów) - po otwarciu
+  przeciągnij te same pliki, a zostaną dopasowane po nazwie. Autozapis co 15 s. Formaty, których przeglądarka nie odtwarza,
+  są automatycznie konwertowane do kopii roboczej (VP9, maks. 1920 px) - eksport też bierze wtedy tę kopię.
 - Audio Converter: wbudowany ffmpeg. Formaty: WAV (16/24/32f), AIFF, FLAC, ALAC, MP3 (320/V0/V2 i inne), AAC/M4A, OGG, Opus.
   Resampling soxr (precyzja 28 bit), dithering (TPDF, TPDF-HP, Shibata) tylko przy zejściu do 16 bit, normalizacja LUFS
   z ostrzeżeniem o True Peak (bez limitera), tagi i okładka zachowywane z pliku, kolejka wsadowa, folder wyjściowy,
@@ -50,6 +59,7 @@ W dolnym lewym rogu huba widać, co aktualnie gra i w którym module. Start muzy
 
 UWAGI
 - Visualizer działa w tle, gdy wrócisz do huba (muzyka gra dalej).
+- Video Editor: głośność z keyframes nie jest uwzględniana w eksportowanym dźwięku (stała głośność + fade'y). Warstwa Visualizer to prostszy, wbudowany wizualizer, nie pełny moduł Audio Visualizer.
 - Czcionki pobiera krok "Download free fonts" (Google Fonts, licencja OFL). Gdy się nie uda, program
   działa z czcionkami systemowymi.
 

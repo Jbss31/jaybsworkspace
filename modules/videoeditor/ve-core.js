@@ -1,0 +1,399 @@
+/* Jaybs Video Editor - rdzen: model projektu, operacje na klipach, historia, keyframes, zapis/odczyt. */
+(function(){
+"use strict";
+const FX=window.VEFX;
+const VE=window.VE={proj:null,assets:new Map(),sel:new Set(),tm:0,hist:[],hi:-1,dirty:false,snap:true,onChange:null,beats:[]};
+const clamp=FX.clamp;
+let seq=0;const uid=()=>"c"+(++seq).toString(36)+Math.random().toString(36).slice(2,6);
+VE.uid=uid;
+const EPS=.0005;
+VE.EPS=EPS;
+
+/* ---------- presety projektu ---------- */
+const PRESETS=[
+ ["YouTube 16:9 · 1080p",1920,1080],["YouTube 16:9 · 720p",1280,720],["YouTube 16:9 · 1440p",2560,1440],["YouTube 16:9 · 4K",3840,2160],
+ ["Shorts / TikTok / Reels 9:16 · 1080×1920",1080,1920],["Shorts / TikTok / Reels 9:16 · 720×1280",720,1280],
+ ["Kwadrat 1:1 · 1080",1080,1080],["Instagram / Facebook 4:5 · 1080×1350",1080,1350],["Kino 21:9 · 2560×1080",2560,1080],["4:3 · 1440×1080",1440,1080]];
+VE.PRESETS=PRESETS;
+VE.FPS=[24,25,30,48,50,60];
+
+function newProject(w,h,fps,name){
+ return{v:1,name:name||"Bez nazwy",w:w||1920,h:h||1080,fps:fps||30,bg:"#000000",
+  tracks:[{id:"tv3",k:"v",n:"V3",mute:false,lock:false,hide:false},{id:"tv2",k:"v",n:"V2",mute:false,lock:false,hide:false},{id:"tv1",k:"v",n:"V1",mute:false,lock:false,hide:false},
+          {id:"ta1",k:"a",n:"A1",mute:false,lock:false,hide:false},{id:"ta2",k:"a",n:"A2",mute:false,lock:false,hide:false}],
+  clips:[],trans:[],marks:[],ioIn:null,ioOut:null,assets:[]};
+}
+VE.newProject=newProject;
+
+/* ---------- pomocnicze ---------- */
+const P=()=>VE.proj;
+const trk=id=>P().tracks.find(t=>t.id===id);
+const clipById=id=>P().clips.find(c=>c.id===id);
+const endOf=c=>c.s+c.d;
+const minD=()=>Math.max(1/(P().fps||30),.04);
+const isVisual=c=>c.k!=="audio";
+const trackClips=id=>P().clips.filter(c=>c.tr===id).sort((a,b)=>a.s-b.s);
+const asset=c=>c.a?VE.assets.get(c.a):null;
+const srcLimit=c=>{ // dlugosc zrodla; Infinity dla klipow bez ograniczenia
+ if(c.k!=="video"&&c.k!=="audio")return Infinity;if(c.freeze)return Infinity;const a=asset(c);return a&&a.dur>0?a.dur:Infinity};
+Object.assign(VE,{trk,clipById,endOf,minD,isVisual,trackClips,asset,srcLimit});
+VE.projDur=()=>{let m=0;for(const c of P().clips)m=Math.max(m,endOf(c));return m};
+
+function overlaps(trId,s,d,ignore){
+ for(const c of P().clips){if(c.tr!==trId||(ignore&&ignore.has(c.id)))continue;if(s<endOf(c)-EPS&&s+d>c.s+EPS)return c}
+ return null;
+}
+VE.overlaps=overlaps;
+
+/* ---------- klipy ---------- */
+const TF0=()=>({x:.5,y:.5,sc:1,rot:0,alpha:1,cl:0,ct:0,cr:0,cb:0,fit:"fit"});
+const CC0=()=>({bri:0,con:0,sat:0,hue:0,tmp:0});
+VE.TF0=TF0;VE.CC0=CC0;
+function mkClip(k,tr,s,d,extra){
+ const c={id:uid(),k,tr,s,d,a:"",in:0,speed:1,rev:false,freeze:false,vol:1,mute:false,fi:0,fo:0,aud:false,tf:TF0(),kf:{},cc:CC0(),fx:[],grp:"",name:""};
+ return Object.assign(c,extra||{});
+}
+function mkText(tr,s,d){return mkClip("text",tr,s,d,{name:"Tekst",txt:"TWÓJ TEKST",font:"Impact",size:.12,x:.5,y:.5,rot:0,alpha:1,col:"#ffffff",col2:"#00ffc8",style:"shadow",anim:"fade",pulse:0})}
+function mkFxClip(tr,s,d,type){const D=FX.FXD[type],p={};(D.ps||[]).forEach(a=>p[a[0]]=a[5]);if(D.sel)p[D.sel[0]]=type==="fade"?1:0;return mkClip("fx",tr,s,d,{name:D.l,type,amt:D.amt,col:D.col||"#ffffff",p})}
+function mkSolid(tr,s,d,col){return mkClip("solid",tr,s,d,{name:"Kolor",col:col||"#202020"})}
+Object.assign(VE,{mkClip,mkText,mkFxClip,mkSolid});
+
+/* ---------- keyframes ---------- */
+const KFD={
+ media:[["x","Pozycja X",-1,2,.002],["y","Pozycja Y",-1,2,.002],["sc","Skala",.02,8,.005],["rot","Obrót",-720,720,.5],["alpha","Krycie",0,1,.01]],
+ text:[["alpha","Krycie",0,1,.01],["size","Rozmiar",.02,.6,.005],["x","X",0,1,.005],["y","Y",0,1,.005],["rot","Obrót",-180,180,1]],
+ fx:[["amt","Siła",0,1,.01]],audio:[]};
+VE.KFD=KFD;
+const kindGroup=c=>c.k==="text"?"text":c.k==="fx"?"fx":c.k==="audio"?"audio":"media";
+VE.kindGroup=kindGroup;
+function baseVal(c,key){
+ if(c.k==="text"||c.k==="fx")return c.k==="fx"&&key==="amt"?c.amt:c[key];
+ const t=c.tf;return key==="sc"?t.sc:key==="x"?t.x:key==="y"?t.y:key==="rot"?t.rot:t.alpha;
+}
+function setBase(c,key,v){
+ if(c.k==="text"){c[key]=v;return}if(c.k==="fx"){c.amt=v;return}
+ const t=c.tf;if(key==="sc")t.sc=v;else if(key==="x")t.x=v;else if(key==="y")t.y=v;else if(key==="rot")t.rot=v;else t.alpha=v;
+}
+VE.baseVal=baseVal;VE.setBase=setBase;
+VE.val=(c,key,tm)=>FX.iv(c,key,baseVal(c,key),tm);
+function kfIndexAt(c,key,rel){const a=c.kf[key];if(!a)return -1;return a.findIndex(q=>Math.abs(q.t-rel)<1/(P().fps*2))}
+VE.kfIndexAt=kfIndexAt;
+VE.kfToggle=(c,key,tm)=>{
+ const rel=clamp(tm-c.s,0,c.d),a=c.kf[key]||(c.kf[key]=[]),i=kfIndexAt(c,key,rel);
+ if(i>=0){a.splice(i,1);if(!a.length)delete c.kf[key];return false}
+ a.push({t:rel,v:VE.val(c,key,tm),e:"s"});a.sort((x,y)=>x.t-y.t);return true;
+};
+// ustawienie wartosci parametru: z keyframes -> klucz na kursorze, bez -> wartosc bazowa
+VE.setParam=(c,key,v,tm)=>{
+ const a=c.kf[key];
+ if(a&&a.length){const rel=clamp(tm-c.s,0,c.d),i=kfIndexAt(c,key,rel);if(i>=0)a[i].v=v;else{a.push({t:rel,v,e:"s"});a.sort((x,y)=>x.t-y.t)}}
+ else setBase(c,key,v);
+};
+
+/* ---------- czas zrodla ---------- */
+// czas zrodla dla chwili tm na osi (moze wychodzic poza klip - przejscia - wtedy ekstrapolacja z ucieciem do pliku)
+VE.srcTime=(c,tm)=>{
+ const a=asset(c);let ts;
+ if(c.freeze)ts=c.in;
+ else if(c.rev)ts=c.in+(c.d-(tm-c.s))*c.speed;
+ else ts=c.in+(tm-c.s)*c.speed;
+ const mx=a&&a.dur>0?Math.max(0,a.dur-(a.fps>0?.5/a.fps:.02)):Infinity;
+ return clamp(ts,0,mx);
+};
+
+/* ---------- grupy (powiazane wideo+audio) ---------- */
+VE.expand=ids=>{
+ const out=new Set(ids),gs=new Set();
+ for(const id of ids){const c=clipById(id);if(c&&c.grp)gs.add(c.grp)}
+ if(gs.size)for(const c of P().clips)if(c.grp&&gs.has(c.grp))out.add(c.id);
+ return out;
+};
+
+/* ---------- przejscia ---------- */
+VE.transBetween=(a,b)=>P().trans.find(t=>t.a===a.id&&t.b===b.id);
+const canTrans=c=>c.k!=="audio"&&c.k!=="fx";
+VE.canTrans=canTrans;
+VE.nextAdj=c=>{if(!canTrans(c))return null;const L=trackClips(c.tr);for(const x of L)if(x!==c&&Math.abs(x.s-endOf(c))<.02&&canTrans(x))return x;return null};
+VE.prevAdj=c=>{if(!canTrans(c))return null;const L=trackClips(c.tr);for(const x of L)if(x!==c&&Math.abs(endOf(x)-c.s)<.02&&canTrans(x))return x;return null};
+function fixTrans(){
+ const p=P(),ids=new Map(p.clips.map(c=>[c.id,c]));
+ const seen=new Set();
+ p.trans=p.trans.filter(t=>{
+  const a=ids.get(t.a),b=ids.get(t.b);
+  if(!a||!b||a.tr!==b.tr||!canTrans(a)||!canTrans(b)||Math.abs(endOf(a)-b.s)>.02)return false;
+  const key=t.a+">"+t.b;if(seen.has(key))return false;seen.add(key);
+  t.d=clamp(+t.d||1,.1,6);return true;
+ });
+ // suma polowek przejsc na jednym klipie nie moze przekroczyc jego dlugosci; przejscie nie dluzsze niz sasiedzi
+ for(const t of p.trans){const a=ids.get(t.a),b=ids.get(t.b);t.d=Math.min(t.d,2*Math.min(a.d,b.d))}
+ for(const c of p.clips){
+  const ts=p.trans.filter(t=>t.a===c.id||t.b===c.id);if(ts.length<2)continue;
+  const sum=ts.reduce((s,t)=>s+t.d/2,0);if(sum>c.d){const k=c.d/sum;ts.forEach(t=>t.d*=k)}
+ }
+ p.trans=p.trans.filter(t=>t.d>=.1);
+}
+VE.fixTrans=fixTrans;
+// pozycje okna przejscia: [c-d/2, c+d/2]
+VE.transWindow=t=>{const b=clipById(t.b);const c=b?b.s:0;return[c-t.d/2,c+t.d/2]};
+
+/* ---------- ciecie ---------- */
+function cloneKfSplit(c,right,rel){
+ for(const k in c.kf){const a=c.kf[k];if(!a||!a.length)continue;
+  const v=FX.kfEval(a,rel,0);
+  const L=a.filter(p=>p.t<rel-1e-6).map(p=>({...p})),R=a.filter(p=>p.t>rel+1e-6).map(p=>({...p,t:p.t-rel}));
+  L.push({t:rel,v,e:"s"});R.unshift({t:0,v,e:"s"});c.kf[k]=L;right.kf[k]=R}
+}
+function splitOne(c,tm){
+ const rel=tm-c.s;if(!(rel>minD()-EPS&&c.d-rel>minD()-EPS))return null;
+ const r=JSON.parse(JSON.stringify(c));r.id=uid();r.s=tm;r.d=c.d-rel;r.kf={};
+ if(c.k==="viz"){r.in=c.in+rel*c.speed}
+ else if(c.k==="video"||c.k==="audio"){
+  if(c.freeze){}
+  else if(c.rev){const L=rel;c.in=c.in+(c.d-L)*c.speed;/* lewa czesc = pozniejszy fragment zrodla */}
+  else r.in=c.in+rel*c.speed;
+ }
+ cloneKfSplit(c,r,rel);
+ c.d=rel;
+ r.fi=0;c.fo=0;r.name=c.name;
+ return r;
+}
+VE.splitAt=(ids,tm)=>{
+ const out=[];const gm=new Map();
+ const set=VE.expand(ids);
+ for(const id of set){
+  const c=clipById(id);if(!c||!(tm>c.s&&tm<endOf(c)))continue;
+  const oldD=c.d,oldTr=c.tr;
+  const r=splitOne(c,tm);if(!r)continue;
+  // przejscia: te, ktore konczyly sie na c, teraz koncza sie na r
+  for(const t of P().trans){if(t.a===c.id)t.a=r.id}
+  if(c.grp){if(!gm.has(c.grp))gm.set(c.grp,uid());r.grp=gm.get(c.grp)}
+  P().clips.push(r);out.push(r);
+ }
+ if(out.length)fixTrans();
+ return out;
+};
+
+/* ---------- przycinanie krawedzi ---------- */
+function maxExtendStart(c){ // ile mozna cofnac poczatek (w sekundach osi)
+ if(c.k!=="video"&&c.k!=="audio"||c.freeze)return Infinity;
+ if(!c.rev)return c.in/c.speed;
+ const L=srcLimit(c);return isFinite(L)?Math.max(0,(L-(c.in+c.d*c.speed))/c.speed):Infinity;
+}
+function maxExtendEnd(c){
+ if(c.k!=="video"&&c.k!=="audio"||c.freeze)return Infinity;
+ if(c.rev)return c.in/c.speed;
+ const L=srcLimit(c);return isFinite(L)?Math.max(0,(L-(c.in+c.d*c.speed))/c.speed):Infinity;
+}
+VE.maxExtendStart=maxExtendStart;VE.maxExtendEnd=maxExtendEnd;
+// zmiana poczatku klipu na ns (koniec stoi w miejscu)
+VE.trimStart=(c,ns)=>{
+ const e=endOf(c),lo=c.s-maxExtendStart(c);
+ ns=clamp(ns,Math.max(0,lo),e-minD());const delta=ns-c.s;if(Math.abs(delta)<1e-9)return false;
+ if(c.k==="video"||c.k==="audio"){if(!c.rev&&!c.freeze)c.in+=delta*c.speed}
+ for(const k in c.kf)for(const q of c.kf[k])q.t-=delta;
+ c.s=ns;c.d=e-ns;return true;
+};
+VE.trimEnd=(c,ne)=>{
+ const hi=endOf(c)+maxExtendEnd(c);
+ ne=clamp(ne,c.s+minD(),hi);const nd=ne-c.s,delta=nd-c.d;if(Math.abs(delta)<1e-9)return false;
+ if((c.k==="video"||c.k==="audio")&&c.rev&&!c.freeze)c.in-=delta*c.speed;
+ c.d=nd;return true;
+};
+
+/* ---------- usuwanie ---------- */
+VE.deleteClips=(ids,ripple)=>{
+ const set=VE.expand(ids),del=[...set].map(clipById).filter(Boolean);if(!del.length)return false;
+ const p=P();
+ if(ripple){
+  const byTr=new Map();for(const c of del){(byTr.get(c.tr)||byTr.set(c.tr,[]).get(c.tr)).push(c)}
+  for(const [tr,L] of byTr){
+   L.sort((a,b)=>b.s-a.s);
+   for(const c of L){const cut=c.d,at=endOf(c);for(const x of p.clips){if(x.tr===tr&&!set.has(x.id)&&x.s>=at-EPS)x.s-=cut}}
+  }
+ }
+ p.clips=p.clips.filter(c=>!set.has(c.id));
+ fixTrans();
+ for(const id of set)VE.sel.delete(id);
+ return true;
+};
+
+/* ---------- szybkosc / odwracanie / zatrzymanie klatki ---------- */
+VE.setSpeed=(c,sp)=>{
+ sp=clamp(sp,.25,4);if(c.k!=="video"&&c.k!=="audio")return false;if(c.freeze)return false;
+ const srcLen=c.d*c.speed;let nd=srcLen/sp;nd=Math.max(minD(),nd);
+ // nie wchodz na sasiada
+ const nxt=P().clips.filter(x=>x.tr===c.tr&&x!==c&&x.s>=endOf(c)-EPS).sort((a,b)=>a.s-b.s)[0];
+ if(nxt&&c.s+nd>nxt.s+EPS){nd=nxt.s-c.s;if(nd<minD())return false;sp=srcLen/nd;sp=clamp(sp,.25,4);nd=srcLen/sp;if(c.s+nd>nxt.s+EPS)return false}
+ const k=nd/c.d;for(const key in c.kf)for(const q of c.kf[key])q.t*=k;
+ c.speed=sp;c.d=nd;return true;
+};
+VE.freezeFrame=(c,tm)=>{ // wstawia klatke stopu o dlugosci 2 s w miejscu kursora (dzieli klip)
+ if(c.k!=="video"||tm<=c.s+minD()||tm>=endOf(c)-minD())return null;
+ const ts=VE.srcTime(c,tm);
+ const fr=mkClip("video",c.tr,tm,2,{a:c.a,in:ts,freeze:true,name:"Klatka stop",tf:JSON.parse(JSON.stringify(c.tf)),cc:{...c.cc},fx:JSON.parse(JSON.stringify(c.fx)),mute:true});
+ return fr;
+};
+
+/* ---------- historia ---------- */
+const strip=()=>JSON.stringify(P());
+VE.histReset=()=>{VE.hist=[strip()];VE.hi=0;VE.hkey="";VE.htime=0;VE.dirty=false};
+VE.commit=key=>{
+ const j=strip(),now=performance.now();if(j===VE.hist[VE.hi]){return}
+ if(key&&key[0]==="~"&&key===VE.hkey&&now-VE.htime<900&&VE.hi>0)VE.hist[VE.hi]=j;
+ else{VE.hist.length=VE.hi+1;VE.hist.push(j);if(VE.hist.length>200)VE.hist.shift();VE.hi=VE.hist.length-1}
+ VE.hkey=key||"";VE.htime=now;VE.dirty=true;VE.autoAt=now;VE.onChange&&VE.onChange();
+};
+function loadSnap(j){VE.proj=JSON.parse(j);for(const id of [...VE.sel])if(!clipById(id))VE.sel.delete(id);VE.hkey="";VE.onChange&&VE.onChange(true)}
+VE.undo=()=>{if(VE.hi>0){VE.hi--;loadSnap(VE.hist[VE.hi]);return true}return false};
+VE.redo=()=>{if(VE.hi<VE.hist.length-1){VE.hi++;loadSnap(VE.hist[VE.hi]);return true}return false};
+
+/* ---------- przyciaganie ---------- */
+VE.snapPoints=(exclude)=>{
+ const pts=[0,VE.tm];
+ for(const c of P().clips){if(exclude&&exclude.has(c.id))continue;pts.push(c.s,endOf(c))}
+ for(const m of P().marks)pts.push(m.t);
+ return pts;
+};
+
+/* ---------- beaty na osi ---------- */
+VE.rebuildBeats=()=>{
+ const out=[];
+ for(const c of P().clips){
+  if(c.mute||(c.k!=="audio"&&!(c.k==="video"&&c.aud)))continue;
+  const a=asset(c);if(!a||!a.an||!a.an.hits||c.rev||c.freeze)continue;
+  const lo=c.in,hi=c.in+c.d*c.speed;
+  for(const h of a.an.hits)if(h>=lo&&h<hi)out.push(c.s+(h-c.in)/c.speed);
+ }
+ out.sort((x,y)=>x-y);VE.beats=out;FX.beats=out;
+};
+// siatka bitu (BPM) dla klipu
+VE.gridTimes=(c)=>{
+ const a=asset(c);if(!a||!a.an||!a.an.gridP)return[];const an=a.an,r=[];let k=0;
+ const lo=c.in,hi=c.in+c.d*c.speed;
+ for(let t=an.gridT0;t<hi;t+=an.gridP,k++)if(t>=lo&&!c.rev)r.push({t:c.s+(t-c.in)/c.speed,bar:(k%4)===an.barPh});
+ return r;
+};
+
+/* ---------- elementy audio klipow do eksportu ---------- */
+// zwraca liste klipow audio (z wartosciami wzgledem zakresu eksportu [r0,r1])
+VE.audioItems=(r0,r1)=>{
+ const out=[],p=P();
+ const anySolo=false;
+ for(const c of p.clips){
+  if(c.k!=="audio"&&!(c.k==="video"&&c.aud))continue;
+  const tr=trk(c.tr);if(!tr||tr.mute)continue;if(c.mute||c.vol<=0)continue;
+  const a=asset(c);if(!a||!a.path||!a.hasA)continue;
+  const s=Math.max(c.s,r0),e=Math.min(endOf(c),r1);if(e-s<.005)continue;
+  const it={path:a.path,in:0,d:e-s,at:s-r0,speed:c.speed,vol:clamp(c.vol,0,4),fi:0,fo:0,rev:!!c.rev};
+  // zrodlo odpowiadajace odcinkowi [s,e] klipu
+  if(!c.rev)it.in=c.in+(s-c.s)*c.speed;else it.in=c.in+(endOf(c)-e)*c.speed;
+  it.in=Math.max(0,it.in);
+  // fade: tylko jesli krawedz klipu jest w zakresie
+  const fi=Math.min(c.fi,c.d),fo=Math.min(c.fo,c.d);
+  if(fi>0){const end=c.s+fi;it.fi=clamp(end-s,0,e-s)}
+  if(fo>0){const st=endOf(c)-fo;it.fo=clamp(e-st,0,e-s)}
+  out.push(it);
+ }
+ return out;
+};
+
+/* ---------- sanitize (projekt moze pochodzic z nieznanego pliku) ---------- */
+const numIn=(v,d,lo,hi)=>{v=+v;return isFinite(v)&&typeof v!=="boolean"?clamp(v,lo,hi):d};
+const isHex=v=>typeof v==="string"&&/^#[0-9a-fA-F]{6}$/.test(v);
+const KINDS=["video","audio","image","text","fx","solid","viz"];
+const FIT=["fit","fill","stretch"];
+const STYLES=["plain","neon","shadow","outline","retro"],ANIMS=["none","fade","pop","rise","zoom","spin","type"];
+const safeId=(old,used)=>{let id=typeof old==="string"&&/^[\w-]{1,24}$/.test(old)&&!used.has(old)?old:uid();used.add(id);return id};
+function cleanKf(kf,kind){
+ const out={};if(!kf||typeof kf!=="object")return out;
+ for(const d of KFD[kind]||[]){
+  const a=Object.prototype.hasOwnProperty.call(kf,d[0])?kf[d[0]]:null;if(!Array.isArray(a))continue;
+  const r=a.slice(0,500).filter(q=>q&&isFinite(+q.t)&&isFinite(+q.v)).map(q=>({t:clamp(+q.t,0,86400),v:clamp(+q.v,d[2],d[3]),e:q.e==="l"||q.e==="h"?q.e:"s"})).sort((x,y)=>x.t-y.t);
+  if(r.length)out[d[0]]=r;
+ }
+ return out;
+}
+VE.sanitize=function(o){
+ if(!o||typeof o!=="object"||!o.project||typeof o.project!=="object"||o.type!=="jaybs-video-editor")throw new Error("To nie jest projekt Jaybs Video Editor.");
+ const p=o.project;
+ const out=newProject(numIn(p.w,1920,128,3840)|0,numIn(p.h,1080,128,3840)|0,VE.FPS.includes(+p.fps)?+p.fps:30,String(p.name||"Bez nazwy").slice(0,60));
+ out.w-=out.w%2;out.h-=out.h%2;if(out.w*out.h>3840*2160){out.w=1920;out.h=1080}
+ out.bg=isHex(p.bg)?p.bg:"#000000";
+ const used=new Set();
+ if(Array.isArray(p.tracks)&&p.tracks.length){
+  out.tracks=[];const tm=new Map();
+  for(const t of p.tracks.slice(0,24)){
+   if(!t||(t.k!=="v"&&t.k!=="a"))continue;const id=safeId(t.id,used);tm.set(t.id,id);
+   out.tracks.push({id,k:t.k,n:String(t.n||"").slice(0,12)||(t.k==="v"?"V":"A"),mute:!!t.mute,lock:!!t.lock,hide:!!t.hide});
+  }
+  if(!out.tracks.some(t=>t.k==="v"))out.tracks.unshift({id:uid(),k:"v",n:"V1",mute:false,lock:false,hide:false});
+  if(!out.tracks.some(t=>t.k==="a"))out.tracks.push({id:uid(),k:"a",n:"A1",mute:false,lock:false,hide:false});
+  out._tm=tm;
+ }
+ const tmap=out._tm||new Map();delete out._tm;
+ // zasoby (tylko metadane, plik trzeba wskazac ponownie)
+ const aids=new Set();
+ if(Array.isArray(p.assets))for(const a of p.assets.slice(0,500)){
+  if(!a||typeof a.id!=="string"||!/^[\w-]{1,24}$/.test(a.id)||a.id.startsWith("__")||aids.has(a.id))continue;
+  aids.add(a.id);
+  out.assets.push({id:a.id,name:String(a.name||"plik").slice(0,200),kind:["video","audio","image"].includes(a.kind)?a.kind:"video",dur:numIn(a.dur,0,0,360000),w:numIn(a.w,0,0,20000)|0,h:numIn(a.h,0,0,20000)|0,fps:numIn(a.fps,0,0,1000),hasA:!!a.hasA,hasV:!!a.hasV,size:numIn(a.size,0,0,1e13),path:typeof a.path==="string"?a.path.slice(0,1000):""});
+ }
+ const cids=new Map(),gmap=new Map();
+ if(Array.isArray(p.clips))for(const c of p.clips.slice(0,5000)){
+  if(!c||!KINDS.includes(c.k)||!tmap.has(c.tr)&&!out.tracks.some(t=>t.id===c.tr))continue;
+  const trId=tmap.get(c.tr)||c.tr,tr=out.tracks.find(t=>t.id===trId);if(!tr)continue;
+  if((c.k==="audio")!==(tr.k==="a"))continue;
+  if((c.k==="video"||c.k==="audio"||c.k==="image")&&!aids.has(c.a))continue;
+  const id=safeId(c.id,used);cids.set(c.id,id);
+  const d=numIn(c.d,1,.04,86400);
+  const n=mkClip(c.k,trId,numIn(c.s,0,0,86400),d);n.id=id;
+  n.name=String(c.name||"").slice(0,60);
+  if(c.k==="video"||c.k==="audio"||c.k==="image")n.a=c.a;
+  n.in=numIn(c.in,0,0,360000);n.speed=numIn(c.speed,1,.25,4);n.rev=!!c.rev;n.freeze=!!c.freeze;
+  n.vol=numIn(c.vol,1,0,4);n.mute=!!c.mute;n.fi=numIn(c.fi,0,0,600);n.fo=numIn(c.fo,0,0,600);n.aud=!!c.aud;
+  if(c.tf&&typeof c.tf==="object"){const t=n.tf;t.x=numIn(c.tf.x,.5,-2,3);t.y=numIn(c.tf.y,.5,-2,3);t.sc=numIn(c.tf.sc,1,.02,8);t.rot=numIn(c.tf.rot,0,-720,720);t.alpha=numIn(c.tf.alpha,1,0,1);
+   for(const k of["cl","ct","cr","cb"])t[k]=numIn(c.tf[k],0,0,.9);if(t.cl+t.cr>.95){t.cl=t.cr=0}if(t.ct+t.cb>.95){t.ct=t.cb=0}t.fit=FIT.includes(c.tf.fit)?c.tf.fit:"fit"}
+  if(c.cc&&typeof c.cc==="object"){const q=n.cc;q.bri=numIn(c.cc.bri,0,-100,100);q.con=numIn(c.cc.con,0,-100,100);q.sat=numIn(c.cc.sat,0,-100,100);q.hue=numIn(c.cc.hue,0,-180,180);q.tmp=numIn(c.cc.tmp,0,-100,100)}
+  if(Array.isArray(c.fx))for(const f of c.fx.slice(0,12)){
+   if(!f||typeof f.type!=="string"||!Object.prototype.hasOwnProperty.call(FX.FXD,f.type)||f.type==="fade")continue;
+   const D=FX.FXD[f.type],pp={};(D.ps||[]).forEach(a=>{pp[a[0]]=numIn(f.p&&f.p[a[0]],a[5],a[2],a[3])});if(D.sel)pp[D.sel[0]]=Math.round(numIn(f.p&&f.p[D.sel[0]],0,0,D.sel[2].length-1));
+   n.fx.push({type:f.type,amt:numIn(f.amt,D.amt,0,1),col:isHex(f.col)?f.col:(D.col||"#ffffff"),p:pp});
+  }
+  if(c.k==="text"){
+   Object.assign(n,{txt:String(c.txt||"").slice(0,300),font:String(c.font||"Impact").replace(/["\\;{}<>]/g,"").slice(0,60)||"Impact",size:numIn(c.size,.12,.02,.6),x:numIn(c.x,.5,0,1),y:numIn(c.y,.5,0,1),rot:numIn(c.rot,0,-180,180),alpha:numIn(c.alpha,1,0,1),col:isHex(c.col)?c.col:"#ffffff",col2:isHex(c.col2)?c.col2:"#00ffc8",style:STYLES.includes(c.style)?c.style:"plain",anim:ANIMS.includes(c.anim)?c.anim:"none",pulse:numIn(c.pulse,0,0,1)});
+  }else if(c.k==="fx"){
+   const ty=typeof c.type==="string"&&Object.prototype.hasOwnProperty.call(FX.FXD,c.type)?c.type:"grade",D=FX.FXD[ty],pp={};
+   (D.ps||[]).forEach(a=>{pp[a[0]]=numIn(c.p&&c.p[a[0]],a[5],a[2],a[3])});if(D.sel)pp[D.sel[0]]=Math.round(numIn(c.p&&c.p[D.sel[0]],0,0,D.sel[2].length-1));
+   Object.assign(n,{type:ty,amt:numIn(c.amt,D.amt,0,1),col:isHex(c.col)?c.col:(D.col||"#ffffff"),p:pp});
+  }else if(c.k==="solid"){n.col=isHex(c.col)?c.col:"#202020"}
+  else if(c.k==="viz"){n.viz=cleanViz(c.viz)}
+  n.kf=cleanKf(c.kf,kindGroup(n));
+  if(typeof c.grp==="string"&&c.grp){if(!gmap.has(c.grp))gmap.set(c.grp,uid());n.grp=gmap.get(c.grp)}
+  out.clips.push(n);
+ }
+ // klipy nie moga sie nakladac na jednej sciezce: pozniejszy jest przesuwany za wczesniejszy
+ for(const tr of out.tracks){let end=0;for(const c of out.clips.filter(x=>x.tr===tr.id).sort((a,b)=>a.s-b.s)){if(c.s<end-EPS){if(c.grp)continue;c.s=end}end=Math.max(end,c.s+c.d)}}
+ if(Array.isArray(p.trans))for(const t of p.trans.slice(0,5000)){
+  if(!t||!cids.has(t.a)||!cids.has(t.b))continue;
+  out.trans.push({id:safeId(t.id,used),a:cids.get(t.a),b:cids.get(t.b),type:FX.TRN_ALL.some(x=>x[0]===t.type)?t.type:"fade",d:numIn(t.d,1,.1,6)});
+ }
+ if(Array.isArray(p.marks))out.marks=p.marks.slice(0,5000).filter(m=>m&&isFinite(+m.t)&&+m.t>=0&&+m.t<=86400).map(m=>({id:safeId(m.id,used),t:+m.t,n:String(m.n||"").slice(0,40)})).sort((a,b)=>a.t-b.t);
+ out.ioIn=p.ioIn==null?null:numIn(p.ioIn,0,0,86400);out.ioOut=p.ioOut==null?null:numIn(p.ioOut,0,0,86400);
+ if(out.ioIn!=null&&out.ioOut!=null&&out.ioOut<=out.ioIn){out.ioIn=out.ioOut=null}
+ const keep=VE.proj;VE.proj=out;try{fixTrans()}finally{VE.proj=keep}
+ return out;
+};
+function cleanViz(v){
+ const o={mode:"bars",c1:"#00ffc8",c2:"#ff3df0",inten:1,a:"",blend:"screen"};
+ if(v&&typeof v==="object"){
+  if(["bars","mirror","wave","circle","dots"].includes(v.mode))o.mode=v.mode;
+  if(isHex(v.c1))o.c1=v.c1;if(isHex(v.c2))o.c2=v.c2;o.inten=numIn(v.inten,1,.2,3);
+  if(typeof v.a==="string"&&/^[\w-]{1,24}$/.test(v.a)&&!v.a.startsWith("__"))o.a=v.a;
+  if(["screen","lighter","source-over"].includes(v.blend))o.blend=v.blend;
+ }
+ return o;
+}
+VE.cleanViz=cleanViz;
+
+VE.wrap=()=>({type:"jaybs-video-editor",v:1,project:Object.assign({},P(),{assets:[...VE.assets.values()].filter(a=>P().clips.some(c=>c.a===a.id||(c.viz&&c.viz.a===a.id))).map(a=>({id:a.id,name:a.name,kind:a.kind,dur:a.dur,w:a.w,h:a.h,fps:a.fps,hasA:!!a.hasA,hasV:!!a.hasV,size:a.size||0,path:a.path||""}))})});
+})();

@@ -25,7 +25,7 @@ function run(cmd, args, timeoutMs) {
   });
 }
 
-function createVideoExporter({ ffmpegPath }) {
+function createVideoExporter({ ffmpegPath, isMedia }) {
   let caps = null;
   const sessions = new Map();
   let seq = 0;
@@ -59,11 +59,25 @@ function createVideoExporter({ ffmpegPath }) {
     if (!ABR_OK.includes(o.abr)) throw new Error("Niepoprawny bitrate dźwięku.");
     if (!int(o.frames, 1, 60 * 60 * 120)) throw new Error("Niepoprawna liczba klatek.");
     if (!(typeof o.start === "number" && isFinite(o.start) && o.start >= 0 && o.start < 86400)) throw new Error("Niepoprawny początek klipu.");
+    if (o.mix != null) validateMix(o);
     if (typeof o.out !== "string" || !path.isAbsolute(o.out) || !/\.mp4$/i.test(o.out)) throw new Error("Niepoprawna ścieżka pliku wyjściowego.");
     const dir = path.dirname(o.out);
     let st; try { st = fs.statSync(dir); } catch { throw new Error("Folder docelowy nie istnieje."); }
     if (!st.isDirectory()) throw new Error("Folder docelowy nie jest folderem.");
     try { fs.accessSync(dir, fs.constants.W_OK); } catch { throw new Error("Brak uprawnień do zapisu w folderze docelowym."); }
+  }
+
+  // Miks dzwieku z wielu plikow (Video Editor): lista klipow audio zweryfikowana liczba po liczbie.
+  function validateMix(o) {
+    const m = o.mix, num = (x, lo, hi) => typeof x === "number" && isFinite(x) && x >= lo && x <= hi;
+    if (!m || typeof m !== "object" || !Array.isArray(m.items) || m.items.length > 400) throw new Error("Niepoprawny miks dźwięku.");
+    if (!isMedia) throw new Error("Miks dźwięku jest niedostępny.");
+    m.items.forEach(it => {
+      if (!it || typeof it !== "object") throw new Error("Niepoprawny klip dźwiękowy.");
+      if (typeof it.path !== "string" || !path.isAbsolute(it.path) || !isMedia(it.path)) throw new Error("Plik dźwiękowy nie został wczytany do edytora.");
+      if (!num(it.in, 0, 360000) || !num(it.d, 0.01, 86400) || !num(it.at, 0, 86400) || !num(it.speed, 0.25, 4) || !num(it.vol, 0, 4) || !num(it.fi, 0, 86400) || !num(it.fo, 0, 86400)) throw new Error("Niepoprawne parametry klipu dźwiękowego.");
+      if (typeof it.rev !== "boolean") throw new Error("Niepoprawne parametry klipu dźwiękowego.");
+    });
   }
 
   async function begin(o) {
@@ -75,7 +89,8 @@ function createVideoExporter({ ffmpegPath }) {
     const s = { id, o: { w: o.w, h: o.h, fps: o.fps, q: o.q, abr: o.abr, frames: o.frames, start: o.start, out: o.out },
       dir, audio: path.join(dir, "audio.bin"), audioBytes: 0, child: null, tmp: path.join(path.dirname(o.out), "." + path.basename(o.out) + ".jaybs-" + id + ".part"),
       written: 0, err: "", fail: null, closed: false, closeCode: null, cancelled: false, frameBytes: o.w * o.h * 4, waiters: [] };
-    fs.writeFileSync(s.audio, Buffer.alloc(0));
+    if (o.mix) s.mix = { items: o.mix.items.map(it => ({ path: it.path, in: it.in, d: it.d, at: it.at, speed: it.speed, vol: it.vol, fi: it.fi, fo: it.fo, rev: it.rev })) };
+    else fs.writeFileSync(s.audio, Buffer.alloc(0));
     sessions.set(id, s);
     return { id };
   }
@@ -84,6 +99,7 @@ function createVideoExporter({ ffmpegPath }) {
 
   function audio(id, chunk) {
     const s = get(id);
+    if (s.mix) throw new Error("Ta sesja miksuje dźwięk z plików.");
     if (s.child) throw new Error("Dźwięk trzeba wysłać przed startem.");
     const b = Buffer.from(chunk);
     if (s.audioBytes + b.length > MAX_AUDIO_BYTES) throw new Error("Plik audio jest za duży.");
@@ -92,13 +108,48 @@ function createVideoExporter({ ffmpegPath }) {
     return s.audioBytes;
   }
 
+  function tempoChain(sp) {
+    const f = []; let x = sp;
+    while (x > 2.0000001) { f.push("atempo=2"); x /= 2; }
+    while (x < 0.5 - 1e-7) { f.push("atempo=0.5"); x /= 0.5; }
+    if (Math.abs(x - 1) > 1e-6) f.push("atempo=" + x.toFixed(6));
+    return f;
+  }
+  const n6 = x => (+x).toFixed(6);
+  function mixGraph(s) {
+    const items = s.mix.items, dur = s.o.frames / s.o.fps, paths = [...new Set(items.map(i => i.path))];
+    const parts = [], labels = [];
+    items.forEach((it, k) => {
+      const idx = 2 + paths.indexOf(it.path), srcLen = it.d * it.speed;
+      const f = [`atrim=start=${n6(it.in)}:end=${n6(it.in + srcLen)}`, "asetpts=PTS-STARTPTS"];
+      if (it.rev) f.push("areverse");
+      f.push(...tempoChain(it.speed));
+      f.push("aresample=48000", "aformat=sample_fmts=fltp:channel_layouts=stereo");
+      if (Math.abs(it.vol - 1) > 1e-6) f.push("volume=" + n6(it.vol));
+      const fi = Math.min(it.fi, it.d), fo = Math.min(it.fo, it.d);
+      if (fi > 0.001) f.push(`afade=t=in:st=0:d=${n6(fi)}`);
+      if (fo > 0.001) f.push(`afade=t=out:st=${n6(Math.max(0, it.d - fo))}:d=${n6(fo)}`);
+      const ms = Math.max(0, Math.round(it.at * 1000));
+      if (ms > 0) f.push(`adelay=${ms}|${ms}`);
+      parts.push(`[${idx}:a:0]${f.join(",")}[c${k}]`); labels.push(`[c${k}]`);
+    });
+    parts.push(`[1:a:0]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[sil]`);
+    const all = ["[sil]", ...labels];
+    parts.push(`${all.join("")}amix=inputs=${all.length}:normalize=0:duration=first:dropout_transition=0,alimiter=limit=0.97:level=0,atrim=0:${n6(dur)},asetpts=PTS-STARTPTS[aout]`);
+    return { graph: parts.join(";"), paths };
+  }
+
   function buildArgs(s, enc) {
     const o = s.o, q = QUALITY[o.q];
     const a = ["-hide_banner", "-y", "-loglevel", "error",
-      "-f", "rawvideo", "-pix_fmt", "rgba", "-s", `${o.w}x${o.h}`, "-framerate", String(o.fps), "-i", "pipe:0",
-      "-ss", o.start.toFixed(6), "-t", (o.frames / o.fps).toFixed(6), "-i", s.audio,
-      "-map", "0:v:0", "-map", "1:a:0",
-      "-vf", "scale=flags=bicubic+accurate_rnd+full_chroma_int:out_color_matrix=bt709:out_range=tv,format=yuv420p"];
+      "-f", "rawvideo", "-pix_fmt", "rgba", "-s", `${o.w}x${o.h}`, "-framerate", String(o.fps), "-i", "pipe:0"];
+    if (s.mix) {
+      const m = mixGraph(s);
+      a.push("-f", "lavfi", "-t", n6(o.frames / o.fps), "-i", "anullsrc=r=48000:cl=stereo");
+      for (const p of m.paths) a.push("-i", p);
+      a.push("-filter_complex", m.graph, "-map", "0:v:0", "-map", "[aout]");
+    } else a.push("-ss", o.start.toFixed(6), "-t", (o.frames / o.fps).toFixed(6), "-i", s.audio, "-map", "0:v:0", "-map", "1:a:0");
+    a.push("-vf", "scale=flags=bicubic+accurate_rnd+full_chroma_int:out_color_matrix=bt709:out_range=tv,format=yuv420p");
     if (enc === "libx264") a.push("-c:v", "libx264", "-preset", q.preset, "-crf", String(q.crf), "-profile:v", "high");
     else { const kbps = Math.max(2000, Math.round(o.w * o.h * o.fps * q.bpp * 1.4 / 1000)); a.push("-c:v", enc, "-b:v", kbps + "k"); }
     a.push("-g", String(o.fps * 2), "-bf", "2",
@@ -112,7 +163,7 @@ function createVideoExporter({ ffmpegPath }) {
   async function start(id) {
     const s = get(id);
     if (s.child) throw new Error("Eksport już wystartował.");
-    if (s.audioBytes < 16) throw new Error("Brak danych audio.");
+    if (!s.mix && s.audioBytes < 16) throw new Error("Brak danych audio.");
     const c = await capabilities();
     const child = spawn(ffmpegPath, buildArgs(s, c.encoder), { windowsHide: true, stdio: ["pipe", "ignore", "pipe"] });
     s.child = child;
@@ -179,7 +230,7 @@ function createVideoExporter({ ffmpegPath }) {
     return true;
   }
 
-  return { capabilities, begin, audio, start, frame, finish, cancel, QUALITY, FPS_OK, ABR_OK, _args: buildArgs };
+  return { capabilities, begin, audio, start, frame, finish, cancel, QUALITY, FPS_OK, ABR_OK, _args: buildArgs, _mixGraph: mixGraph };
 }
 
 module.exports = { createVideoExporter, QUALITY };

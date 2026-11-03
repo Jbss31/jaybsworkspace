@@ -77,13 +77,18 @@ ipcMain.handle("conv", async (e, name, args) => {
 });
 
 // ---------- eksport wideo z Visualizera ----------
-let vexp = null;
+let vexp = null, vmedia = null;
 const getVideo = () => {
   if (vexp) return vexp;
   let mod;
   try { mod = require("./converter/video"); } catch (e) { throw new Error("Brakuje pliku converter/video.js w programie. Wgraj go do repozytorium i zbuduj program ponownie."); }
-  return (vexp = mod.createVideoExporter({ ffmpegPath: resolveFfmpeg() }));
+  const ff = resolveFfmpeg();
+  let med = null;
+  try { med = require("./converter/media").createMedia({ ffmpegPath: ff }); } catch (e) { /* Video Editor wymaga media.js; Visualizer dziala bez niego */ }
+  vmedia = med;
+  return (vexp = mod.createVideoExporter({ ffmpegPath: ff, isMedia: med ? med.isRegistered : null }));
 };
+const getMedia = () => { getVideo(); if (!vmedia) throw new Error("Brakuje pliku converter/media.js w programie. Wgraj go do repozytorium i zbuduj program ponownie."); return vmedia; };
 const savePaths = new Set(); // sciezki wybrane przez uzytkownika w oknie zapisu (tylko do nich wolno zapisywac)
 const vidSessions = new Set();
 ipcMain.handle("vid", async (e, name, args) => {
@@ -106,6 +111,13 @@ ipcMain.handle("vid", async (e, name, args) => {
         if (!savePaths.has(o.out)) return { ok: false, err: "Ścieżka pliku nie została wybrana w oknie zapisu." };
         const r = await v.begin(o); vidSessions.add(r.id); return { ok: true, value: r };
       }
+      case "register": return { ok: true, value: getMedia().register(args[0]) };
+      case "probe": return { ok: true, value: await getMedia().probe(String(args[0])) };
+      case "peaks": return { ok: true, value: await getMedia().peaks(String(args[0])) };
+      case "compatStart": return { ok: true, value: await getMedia().compatStart(String(args[0])) };
+      case "compatStatus": return { ok: true, value: getMedia().compatStatus(args[0]) };
+      case "compatRead": return { ok: true, value: getMedia().compatRead(args[0], args[1], args[2]) };
+      case "compatFree": return { ok: true, value: getMedia().compatFree(args[0]) };
       case "audio": return { ok: true, value: await v.audio(args[0], args[1]) };
       case "start": return { ok: true, value: await v.start(args[0]) };
       case "frame": return { ok: true, value: await v.frame(args[0], args[1]) };
@@ -140,4 +152,4 @@ app.whenReady().then(() => {
   win.on("leave-full-screen", () => win.webContents.send("fs", false));
 });
 app.on("window-all-closed", () => app.quit());
-app.on("before-quit", () => { if (vexp) for (const id of [...vidSessions]) { try { vexp.cancel(id); } catch {} } });
+app.on("before-quit", () => { try { if (vmedia) vmedia.dispose(); } catch {} if (vexp) for (const id of [...vidSessions]) { try { vexp.cancel(id); } catch {} } });

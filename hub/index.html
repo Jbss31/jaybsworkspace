@@ -39,7 +39,7 @@ button:focus-visible,select:focus-visible{outline:1px dashed var(--acc)}
 #mlcd.go{cursor:pointer}
 #hint{flex:1;min-width:0;align-self:center;color:var(--lcd);background:var(--lcdbg);padding:3px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:900px){#hint{display:none}}
-body[data-view=visualizer]{grid-template-rows:minmax(0,1fr)}body[data-view=visualizer] #title,body[data-view=visualizer] #tabs,body[data-view=visualizer] #foot,body[data-view=visualizer] #home{display:none}body[data-view=visualizer] #views{margin:0}
+body[data-view=visualizer],body[data-view=videoeditor]{grid-template-rows:minmax(0,1fr)}body[data-view=visualizer] #title,body[data-view=visualizer] #tabs,body[data-view=visualizer] #foot,body[data-view=visualizer] #home,body[data-view=videoeditor] #title,body[data-view=videoeditor] #tabs,body[data-view=videoeditor] #foot,body[data-view=videoeditor] #home{display:none}body[data-view=visualizer] #views,body[data-view=videoeditor] #views{margin:0}
 body.fs{grid-template-rows:minmax(0,1fr)}body.fs #title,body.fs #tabs,body.fs #foot,body.fs #home{display:none}body.fs #views{margin:0}
 body[data-theme="7"]::after,body[data-theme="10"]::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:20;background:repeating-linear-gradient(transparent 0 2px,#0003 2px 3px)}
 body[data-theme="10"]{text-shadow:0 0 5px #ff9a0055}
@@ -49,6 +49,7 @@ body[data-theme="10"]{text-shadow:0 0 5px #ff9a0055}
 <div id="tabs" class="bevel" role="tablist" aria-label="Moduły">
  <button id="t-hub" class="on" role="tab" data-v="hub">HUB</button>
  <button id="t-visualizer" role="tab" data-v="visualizer">AUDIO VISUALIZER</button>
+ <button id="t-videoeditor" role="tab" data-v="videoeditor">VIDEO EDITOR</button>
  <button id="t-renamer" role="tab" data-v="renamer">BEAT RENAMER</button>
  <button id="t-loudness" role="tab" data-v="loudness">LUFS METER</button>
  <button id="t-converter" role="tab" data-v="converter">AUDIO CONVERTER</button>
@@ -59,6 +60,9 @@ body[data-theme="10"]{text-shadow:0 0 5px #ff9a0055}
  <section class="card bevel"><div class="lcd inset"><b>AUDIO VISUALIZER</b><p>Wizualizacje w stylu Winampa, odtwarzacz, presety, tekst, BPM i klucz na żywo, dźwięk systemowy, eksport wideo.</p>
    <ul><li>27+ trybów</li><li>własne zdjęcia i maskotka</li><li>eksport wideo pod YouTube i social media</li></ul></div>
   <button class="open" data-open="visualizer">OTWÓRZ ▶</button></section>
+ <section class="card bevel"><div class="lcd inset"><b>VIDEO EDITOR</b><p>Edytor wideo z wieloma ścieżkami: własne pliki MP4, MOV i inne, dźwięk, napisy, efekty, przejścia i warstwa Visualizera.</p>
+   <ul><li>przycinanie, tempo 0,25–4×, korekcja koloru</li><li>keyframes: pozycja, skala, obrót, krycie</li><li>eksport MP4 pod YouTube i social media</li></ul></div>
+  <button class="open" data-open="videoeditor">OTWÓRZ ▶</button></section>
  <section class="card bevel"><div class="lcd inset"><b>BEAT RENAMER</b><p>Wrzuć bity, program wykryje BPM i klucz i ułoży nazwy plików. Odsłuch z podglądem pitchu, zapis do folderu lub ZIP.</p>
    <ul><li>BPM i klucz automatycznie</li><li>edycja nazw i tytułów</li><li>pliki zostają na tym komputerze</li></ul></div>
   <button class="open" data-open="renamer">OTWÓRZ ▶</button></section>
@@ -81,7 +85,7 @@ body[data-theme="10"]{text-shadow:0 0 5px #ff9a0055}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const T=window.JTHEMES, MODS={visualizer:"../modules/visualizer/index.html",renamer:"../modules/renamer/index.html",loudness:"../modules/loudness/index.html",converter:"../modules/converter/index.html"};
+const T=window.JTHEMES, MODS={visualizer:"../modules/visualizer/index.html",videoeditor:"../modules/videoeditor/index.html",renamer:"../modules/renamer/index.html",loudness:"../modules/loudness/index.html",converter:"../modules/converter/index.html"};
 const frames={}; let cur="hub", last="visualizer", theme=0;
 const RPC=new Set(["chooseFolder","fileStart","fileChunk","fileEnd","chooseZip","zipStart","zipAdd","zipChunk","zipFinish"]);
 T.names.forEach((n,i)=>{const o=document.createElement("option");o.value=i;o.textContent=n;$("theme").appendChild(o)});
@@ -131,10 +135,14 @@ addEventListener("message",async e=>{
   }
   else if(d.type==="jaybs-vid"){
     const reply=o=>e.source.postMessage(Object.assign({type:"jaybs-vid-result",id:d.id},o),"*");
-    const OK=["caps","pickSave","begin","audio","start","frame","finish","cancel","reveal"];
-    if(src!=="visualizer"||!OK.includes(d.name)||!Array.isArray(d.args))return reply({ok:false,err:"Odrzucono"});
+    const OKV=["caps","pickSave","begin","audio","start","frame","finish","cancel","reveal"];
+    const OKE=["caps","pickSave","begin","start","frame","finish","cancel","reveal","register","probe","peaks","compatStart","compatStatus","compatRead","compatFree","pathsFor"];
+    const OK=src==="visualizer"?OKV:src==="videoeditor"?OKE:[];
+    if(!OK.includes(d.name)||!Array.isArray(d.args))return reply({ok:false,err:"Odrzucono"});
     if(!window.jaybs||!window.jaybs.vid)return reply({ok:false,err:"Eksport wideo działa tylko w programie Jaybs Workspace."});
-    try{const r=await window.jaybs.vid(d.name,d.args);r.ok?reply({ok:true,value:r.value}):reply({ok:false,err:r.err})}
+    try{
+      if(d.name==="pathsFor"){const fl=d.args[0];if(!Array.isArray(fl)||fl.length>500||!fl.every(f=>f instanceof File))return reply({ok:false,err:"Odrzucono"});reply({ok:true,value:window.jaybs.pathsFor(fl)});return}
+      const r=await window.jaybs.vid(d.name,d.args);r.ok?reply({ok:true,value:r.value}):reply({ok:false,err:r.err})}
     catch(err){reply({ok:false,err:String(err&&err.message||err)})}
   }
   else if(d.type==="jaybs-rpc"){
@@ -152,7 +160,7 @@ if(window.jaybs&&window.jaybs.onFullscreen)window.jaybs.onFullscreen(on=>{
   if(frames.visualizer)frames.visualizer.contentWindow.postMessage({type:"jaybs-fs",on},"*");
 });
 // ---------- mini-odtwarzacz i wyłączność odtwarzania ----------
-const NAMES={visualizer:"Audio Visualizer",renamer:"Beat Renamer",loudness:"LUFS Meter",converter:"Audio Converter"};
+const NAMES={visualizer:"Audio Visualizer",videoeditor:"Video Editor",renamer:"Beat Renamer",loudness:"LUFS Meter",converter:"Audio Converter"};
 const now={};let active=null;
 const mt=s=>{s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 function sendCmd(mod,cmd){const f=frames[mod];if(f&&f.contentWindow)f.contentWindow.postMessage({type:"jaybs-cmd",cmd},"*")}
