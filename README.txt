@@ -22,9 +22,23 @@ MODULY
   30 lub 60 kl./s, trzy poziomy jakości, zakres od-do (można wziąć bieżącą pozycję odtwarzania), podgląd na żywo podczas renderu,
   pasek postępu z czasem do końca i anulowanie (po anulowaniu nie zostaje żaden plik). Dźwięk w klipie to oryginał wybranego fragmentu utworu.
   Eksport działa tylko dla wczytanego pliku audio (nie dla dźwięku systemowego ani mikrofonu).
+- Audio Visualizer, przycisk "Edit" (✂): edytor osi czasu w stylu DaVinci Resolve, w klimacie programu i aktualnego motywu.
+  Ścieżki: VISUAL (klipy wizualizacji, każdy ma własny tryb/kolory/ustawienia), TEXT, IMAGE, FX oraz AUDIO (waveform + znaczniki beatów).
+  Klawisz B tnie klip w miejscu kursora, cięcie można przeciągać. Na cięciu dodajesz przejście (23 rodzaje: crossfade, dip to black/white,
+  film burn, push, zoom, spin, flip, wipe, iris, blinds, checkerboard, wave, glitch, flash, VHS, pixelate, shatter, strobe, RGB split).
+  17 efektów na osi (grade, tint, blur, bloom, vignette, shake, flash na beat, zoom pulse, VHS, pixelate, glitch, RGB split, mirror,
+  invert strobe, fade, letterbox, film grain), tekst z animacjami i obrazy (PNG/JPG/GIF/WebP) z animacjami. Keyframes: intensywność, glow,
+  odcień, zoom, jasność (klipy) oraz krycie, rozmiar, pozycja i obrót (tekst/obraz) i siła efektu. Wygląd klipu zmieniasz zwykłymi suwakami
+  Visualizera - zmieniają klip pod kursorem. Przyciąganie (snap) do beatów, krawędzi i znaczników; markery (M); cofnij/ponów (Ctrl+Z/Y);
+  zapis i odczyt projektu do pliku .jaybs (Ctrl+S / Ctrl+O; obrazy są w środku pliku); autosave z przyciskiem "Restore autosave".
+  Skróty: Spacja play/pauza, J K L (przewijanie wstecz / pauza / play, L drugi raz = szybciej), strzałki ←→ co klatkę (Shift = 1 s),
+  ↑↓ poprzedni/następny punkt edycji, Delete usuwa, N snap, +/- zoom, 0 dopasuj, Esc odznacz/wyjdź.
+  Eksport wideo ma przy włączonym edytorze pole "Timeline": film powstaje dokładnie według osi czasu. Na razie bez wczytywania plików wideo
+  (mov/mp4) jako klipów - to kolejna aktualizacja. Podgląd przy dużej liczbie efektów może zwolnić - wtedy zmniejsz "Render quality" w zakładce Advanced
+  (eksport do MP4 i tak liczy się klatka po klatce, więc wynik nie zależy od płynności podglądu).
 - Audio Converter: wbudowany ffmpeg. Formaty: WAV (16/24/32f), AIFF, FLAC, ALAC, MP3 (320/V0/V2 i inne), AAC/M4A, OGG, Opus.
   Resampling soxr (precyzja 28 bit), dithering (TPDF, TPDF-HP, Shibata) tylko przy zejściu do 16 bit, normalizacja LUFS
-  z ostrzeżeniem o True Peak (bez limitera), tagi i okładka z edycją tytułu/artysty, kolejka wsadowa, folder wyjściowy,
+  z ostrzeżeniem o True Peak (bez limitera), tagi i okładka zachowywane z pliku, kolejka wsadowa, folder wyjściowy,
   postęp i anulowanie, weryfikacja bezstratności (MD5). Plik źródłowy nigdy nie jest nadpisywany, a gdy nazwa istnieje,
   wynik dostaje końcówkę (1), (2)...
 
