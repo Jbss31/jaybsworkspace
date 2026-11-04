@@ -1,5 +1,8 @@
 /* Video Editor: teksty napisane po polsku -> angielski (klucze = polskie teksty z kodu). */
 JI18N.add("en",{
+"Zaimportuj pliki wideo, audio lub obrazy do projektu":"Import video, audio or image files into the project",
+"Głośność odsłuchu w podglądzie":"Listening volume in the preview",
+"Jakość podglądu (niższa = płynniej na wolnym komputerze)":"Preview quality (lower = smoother on a slow computer)",
 /* ---- pasek, panele, podpowiedzi (index.html) ---- */
 "Cofnij (Ctrl+Z)":"Undo (Ctrl+Z)","Ponów (Ctrl+Y)":"Redo (Ctrl+Y)",
 "Dodaj efekt jako warstwę korekcyjną":"Add an effect as an adjustment layer",
@@ -14,18 +17,18 @@ JI18N.add("en",{
 "Nowy":"New","Nowy projekt (Ctrl+N)":"New project (Ctrl+N)",
 "Otwórz":"Open","Otwórz projekt (Ctrl+O)":"Open project (Ctrl+O)",
 "Pełny":"Full","Początek (Home)":"Start (Home)","Koniec (End)":"End (End)",
-"Podziel w kursorze (B)":"Split at the playhead (B)","Podziel w kursorze  (B)":"Split at the playhead  (B)","✂ Podziel":"✂ Split",
+"Podziel w kursorze (B)":"Split at the playhead (B)","Podziel w kursorze  (B)":"Split at the playhead  (B)","Podziel":"Split",
 "Pokaż beaty na osi":"Show beats on the timeline","Powiększ (+)":"Zoom in (+)","Pomniejsz (-)":"Zoom out (-)","Dopasuj do projektu (0)":"Fit to project (0)","Dopasuj zoom  (0)":"Fit zoom  (0)",
 "Odtwarzaj / pauza (Spacja)":"Play / pause (Space)",
 "Przeciągnij tu pliki MP4, MOV i inne albo kliknij „Importuj media”. Potem przeciągnij je na oś czasu.":"Drag MP4, MOV and other files here or click “Import media”. Then drag them onto the timeline.",
 "Przeciągnij, aby zmienić wysokość osi czasu":"Drag to resize the timeline",
 "Przyciąganie (N)":"Snap (N)","Skróty klawiszowe":"Keyboard shortcuts",
-"T Tekst":"T Text","Upuść pliki wideo, audio lub obrazy":"Drop video, audio or image files",
+"Tekst":"Text","Upuść pliki wideo, audio lub obrazy":"Drop video, audio or image files",
 "Usuń":"Delete","Usuń (Delete)":"Delete (Delete)","Usuń + luka":"Delete + gap","Usuń i zamknij lukę (Shift+Delete)":"Delete and close the gap (Shift+Delete)",
 "Wróć do huba":"Back to the hub","Wróć do huba (F2)":"Back to the hub (F2)",
 "Wskaż pliki…":"Locate files…","Wskaż ponownie brakujące pliki projektu":"Locate the project's missing files again",
 "Zapisz":"Save","Zapisz projekt (Ctrl+S)":"Save project (Ctrl+S)",
-"Żyletka":"Razor","▮ Kolor":"▮ Colour","✦ Efekt…":"✦ Effect…","＋ Importuj":"＋ Import","＋ Importuj media":"＋ Import media",
+"Żyletka":"Razor","Kolor":"Colour","✦ Efekt…":"✦ Effect…","Importuj":"Import","Importuj media":"Import media",
 "Beaty":"Beats","Importuj":"Import",
 /* ---- aplikacja ---- */
 ". Pliki wideo nie są w środku — po otwarciu wskaż je ponownie.":". Video files are not inside — locate them again after opening.",

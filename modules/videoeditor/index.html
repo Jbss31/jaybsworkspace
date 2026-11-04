@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pl"><head><meta charset="utf-8"><script src="../../shared/i18n.js"></script><script src="../../shared/lang/pl.js"></script><script src="../../shared/lang/en.common.js"></script><script src="../../shared/lang/en.videoeditor.js"></script><title>Jaybs Video Editor</title>
+<html lang="pl"><head><meta charset="utf-8"><script src="../../shared/i18n.js"></script><script src="../../shared/tips.js"></script><script src="../../shared/icons.js"></script><script src="../../shared/lang/pl.js"></script><script src="../../shared/lang/en.common.js"></script><script src="../../shared/lang/en.videoeditor.js"></script><title>Jaybs Video Editor</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{--bg:#17181c;--pg:#26282f;--hi:#4a4e5a;--lo:#0c0d10;--lcd:#9dff5e;--lcdbg:#0a1608;--acc:#ff9d2e;--tx:#c9ccd6;--tlh:300px}
@@ -85,33 +85,33 @@ body[data-theme="10"]{text-shadow:0 0 5px #ff9a0055}
 </style></head><body>
 <div id="title"><button id="back" hidden title="Wróć do huba (F2)" aria-label="Wróć do huba" style="padding:0 7px;margin-right:8px;letter-spacing:0">◀</button>JAYBS VIDEO EDITOR &nbsp;<small id="pname"></small> <small id="hint" style="opacity:.7"></small></div>
 <div id="bar" class="bevel">
- <button id="bnew" title="Nowy projekt (Ctrl+N)">Nowy</button><button id="bopen" title="Otwórz projekt (Ctrl+O)">Otwórz</button><button id="bsave" title="Zapisz projekt (Ctrl+S)">Zapisz</button>
+ <button data-ico="plus" id="bnew" title="Nowy projekt (Ctrl+N)">Nowy</button><button data-ico="folder" id="bopen" title="Otwórz projekt (Ctrl+O)">Otwórz</button><button data-ico="save" id="bsave" title="Zapisz projekt (Ctrl+S)">Zapisz</button>
  <span class="sep"></span>
  <button id="bundo" title="Cofnij (Ctrl+Z)">↶</button><button id="bredo" title="Ponów (Ctrl+Y)">↷</button>
  <span class="sep"></span>
- <button id="bimp" title="Importuj pliki wideo, audio i obrazy">＋ Importuj media</button>
- <button id="btext" title="Dodaj napis">T Tekst</button><button id="bsolid" title="Dodaj kolorowe tło">▮ Kolor</button>
+ <button data-ico="import" id="bimp" title="Importuj pliki wideo, audio i obrazy">Importuj media</button>
+ <button data-ico="text" id="btext" title="Dodaj napis">Tekst</button><button data-ico="square" id="bsolid" title="Dodaj kolorowe tło">Kolor</button>
  <select id="bfx" title="Dodaj efekt jako warstwę korekcyjną"><option value="">✦ Efekt…</option></select>
- <button id="bviz" title="Dodaj warstwę Visualizera">♫ Visualizer</button>
+ <button data-ico="music" id="bviz" title="Dodaj warstwę Visualizera">Visualizer</button>
  <span class="sep"></span>
- <button id="bsplit" title="Podziel w kursorze (B)">✂ Podziel</button>
- <button id="bdel" title="Usuń (Delete)">Usuń</button><button id="brip" title="Usuń i zamknij lukę (Shift+Delete)">Usuń + luka</button>
- <button id="bdup" title="Duplikuj (Ctrl+D)">Duplikuj</button>
- <button id="bblade" title="Narzędzie żyletka (C): klik na klipie dzieli go">Żyletka</button>
+ <button data-ico="scissors" id="bsplit" title="Podziel w kursorze (B)">Podziel</button>
+ <button data-ico="trash" id="bdel" title="Usuń (Delete)">Usuń</button><button data-ico="ripple" id="brip" title="Usuń i zamknij lukę (Shift+Delete)">Usuń + luka</button>
+ <button data-ico="copy" id="bdup" title="Duplikuj (Ctrl+D)">Duplikuj</button>
+ <button data-ico="razor" id="bblade" title="Narzędzie żyletka (C): klik na klipie dzieli go">Żyletka</button>
  <span class="sep"></span>
- <button id="bsnap" class="on" title="Przyciąganie (N)">Snap</button>
- <button id="bbeat" class="on" title="Pokaż beaty na osi">Beaty</button>
- <button id="bzout" title="Pomniejsz (-)">−</button><button id="bzin" title="Powiększ (+)">+</button><button id="bzfit" title="Dopasuj do projektu (0)">⤢</button>
+ <button data-ico="magnet" id="bsnap" class="on" title="Przyciąganie (N)">Snap</button>
+ <button data-ico="beats" id="bbeat" class="on" title="Pokaż beaty na osi">Beaty</button>
+ <button data-ico="zoomout" id="bzout" title="Pomniejsz (-)"></button><button data-ico="zoomin" id="bzin" title="Powiększ (+)"></button><button data-ico="fit" id="bzfit" title="Dopasuj do projektu (0)"></button>
  <span class="sp"></span>
- <button id="bhelp" title="Skróty klawiszowe">?</button>
- <button id="bexp" class="pri" title="Eksport MP4 (Ctrl+E)">Eksport MP4</button>
+ <button data-ico="help" id="bhelp" title="Skróty klawiszowe"></button>
+ <button data-ico="film" id="bexp" class="pri" title="Eksport MP4 (Ctrl+E)">Eksport MP4</button>
 </div>
 <div id="main">
  <div id="pool" class="bevel">
   <div class="ph">MEDIA</div>
   <div id="plist" class="inset"></div>
   <div id="poolhint" class="inset" style="background:var(--lcdbg)">Przeciągnij tu pliki MP4, MOV i inne albo kliknij „Importuj media”. Potem przeciągnij je na oś czasu.</div>
-  <div id="pbtns"><button id="bimp2">＋ Importuj</button><button id="relink" hidden title="Wskaż ponownie brakujące pliki projektu">Wskaż pliki…</button></div>
+  <div id="pbtns"><button data-ico="import" id="bimp2" title="Zaimportuj pliki wideo, audio lub obrazy do projektu">Importuj</button><button data-ico="link" id="relink" hidden title="Wskaż ponownie brakujące pliki projektu">Wskaż pliki…</button></div>
  </div>
  <div id="center">
   <div id="stage" class="inset"><canvas id="pv" width="640" height="360"></canvas></div>
@@ -121,8 +121,8 @@ body[data-theme="10"]{text-shadow:0 0 5px #ff9a0055}
    <button id="tnext" title="Następne cięcie (↓)">⏩</button><button id="tend" title="Koniec (End)">⏭</button>
    <div id="tcbox" class="inset"><span id="tc">00:00:00</span> <small>/ <span id="tdur">00:00:00</span></small></div>
    <span style="flex:1"></span>
-   <label>Głośność&nbsp;<input type="range" id="tvol" min="0" max="1" step="0.01" value="1" style="width:90px;flex:none"></label>
-   <label>Podgląd&nbsp;<select id="tq"><option value="auto">Auto</option><option value="1">Pełny</option><option value="0.5">1/2</option><option value="0.25">1/4</option></select></label>
+   <label>Głośność&nbsp;<input type="range" id="tvol" min="0" max="1" step="0.01" value="1" style="width:90px;flex:none" title="Głośność odsłuchu w podglądzie"></label>
+   <label>Podgląd&nbsp;<select id="tq" title="Jakość podglądu (niższa = płynniej na wolnym komputerze)"><option value="auto">Auto</option><option value="1">Pełny</option><option value="0.5">1/2</option><option value="0.25">1/4</option></select></label>
   </div>
  </div>
  <div id="insp" class="bevel"></div>

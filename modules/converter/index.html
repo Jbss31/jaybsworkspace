@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pl"><head><meta charset="utf-8"><script src="../../shared/i18n.js"></script><script src="../../shared/lang/pl.js"></script><script src="../../shared/lang/en.common.js"></script><script src="../../shared/lang/en.converter.js"></script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Audio Converter</title>
+<html lang="pl"><head><meta charset="utf-8"><script src="../../shared/i18n.js"></script><script src="../../shared/tips.js"></script><script src="../../shared/lang/pl.js"></script><script src="../../shared/lang/en.common.js"></script><script src="../../shared/lang/en.converter.js"></script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Audio Converter</title>
 <style>
 :root{--bg:#17181c;--pg:#26282f;--hi:#4a4e5a;--lo:#0c0d10;--lcd:#9dff5e;--lcdbg:#0a1608;--acc:#ff9d2e;--tx:#c9ccd6;--tbar:#444;--tbt:#fff;--r:0px;--font:"Lucida Console","Courier New",monospace;--bad:#ff6b6b;--pacc:#ff9d2e;--lacc:#ff9d2e}
 *{box-sizing:border-box}
@@ -54,34 +54,34 @@ td.st{min-width:230px}
 <div id="title" class="bevel">AUDIO CONVERTER · FFMPEG · NAJWYŻSZA JAKOŚĆ</div>
 <div id="eng" class="inset" role="status">Sprawdzanie silnika konwersji…</div>
 <div class="bar bevel">
- <button id="bAdd">Dodaj pliki…</button>
- <button id="bClear" disabled>Wyczyść listę</button>
+ <button id="bAdd" title="Wybierz pliki audio do konwersji">Dodaj pliki…</button>
+ <button id="bClear" disabled title="Usuń wszystkie pliki z listy">Wyczyść listę</button>
  <span class="sp"></span>
- <button id="bGo" class="pri" disabled>Konwertuj ▶</button>
- <button id="bStop" disabled>■ Anuluj</button>
+ <button id="bGo" class="pri" disabled title="Rozpocznij konwersję plików z listy">Konwertuj ▶</button>
+ <button id="bStop" disabled title="Przerwij konwersję (niedokończone pliki nie zostają)">■ Anuluj</button>
 </div>
 <div id="drop" class="inset" tabindex="0" role="button" aria-label="Wybierz lub upuść pliki audio">
  <strong>Upuść pliki audio tutaj</strong><span>albo kliknij, aby wybrać · WAV, FLAC, MP3, M4A, OGG, Opus, AIFF i inne · pliki źródłowe nigdy nie są zmieniane</span>
 </div>
 <div id="set" class="bevel">
  <fieldset><legend>FORMAT</legend>
-  <div class="f"><label for="fmt">Format</label><select id="fmt"></select></div>
-  <div class="f"><label for="qual">Jakość</label><select id="qual"></select></div>
-  <div class="f"><label for="bits">Głębia bitowa</label><select id="bits"><option value="keep">jak w źródle</option><option value="16">16 bit</option><option value="24">24 bit</option><option value="32f">32 bit float</option></select></div>
-  <div class="f"><label for="dith">Dithering</label><select id="dith"><option value="auto">automatyczny</option><option value="none">brak</option><option value="tpdf">TPDF</option><option value="tpdf_hp">TPDF z filtrem HP</option><option value="shibata">Shibata (kształtowanie szumu)</option></select></div>
+  <div class="f"><label for="fmt">Format</label><select id="fmt" title="Format wynikowy"></select></div>
+  <div class="f"><label for="qual">Jakość</label><select id="qual" title="Jakość lub poziom kompresji dla wybranego formatu"></select></div>
+  <div class="f"><label for="bits">Głębia bitowa</label><select id="bits" title="Głębia bitowa pliku wynikowego (tylko formaty bezstratne)"><option value="keep">jak w źródle</option><option value="16">16 bit</option><option value="24">24 bit</option><option value="32f">32 bit float</option></select></div>
+  <div class="f"><label for="dith">Dithering</label><select id="dith" title="Szum maskujący zaokrąglenia przy zejściu do 16 bit"><option value="auto">automatyczny</option><option value="none">brak</option><option value="tpdf">TPDF</option><option value="tpdf_hp">TPDF z filtrem HP</option><option value="shibata">Shibata (kształtowanie szumu)</option></select></div>
  </fieldset>
  <fieldset><legend>SYGNAŁ</legend>
-  <div class="f"><label for="rate">Próbkowanie</label><select id="rate"><option value="keep">jak w źródle</option><option value="44100">44,1 kHz</option><option value="48000">48 kHz</option><option value="88200">88,2 kHz</option><option value="96000">96 kHz</option><option value="176400">176,4 kHz</option><option value="192000">192 kHz</option></select></div>
-  <div class="f"><label for="chan">Kanały</label><select id="chan"><option value="keep">jak w źródle</option><option value="stereo">stereo</option><option value="mono">mono</option></select></div>
-  <div class="f"><label for="norm">Normalizacja</label><select id="norm"><option value="off">wyłączona</option><option value="-14">-14 LUFS (Spotify, YouTube)</option><option value="-16">-16 LUFS (Apple Music)</option><option value="-23">-23 LUFS (EBU R128)</option><option value="-9">-9 LUFS (klub)</option><option value="custom">własna wartość…</option></select></div>
-  <div class="f"><label for="ncustom">Cel (LUFS)</label><input id="ncustom" type="number" min="-40" max="0" step="0.5" value="-14" disabled></div>
-  <label class="chk"><input id="clamp" type="checkbox" checked> Nie przekraczaj -1 dBTP (bez limitera)</label>
+  <div class="f"><label for="rate">Próbkowanie</label><select id="rate" title="Częstotliwość próbkowania pliku wynikowego"><option value="keep">jak w źródle</option><option value="44100">44,1 kHz</option><option value="48000">48 kHz</option><option value="88200">88,2 kHz</option><option value="96000">96 kHz</option><option value="176400">176,4 kHz</option><option value="192000">192 kHz</option></select></div>
+  <div class="f"><label for="chan">Kanały</label><select id="chan" title="Liczba kanałów pliku wynikowego"><option value="keep">jak w źródle</option><option value="stereo">stereo</option><option value="mono">mono</option></select></div>
+  <div class="f"><label for="norm">Normalizacja</label><select id="norm" title="Wyrównaj głośność do wybranego celu LUFS"><option value="off">wyłączona</option><option value="-14">-14 LUFS (Spotify, YouTube)</option><option value="-16">-16 LUFS (Apple Music)</option><option value="-23">-23 LUFS (EBU R128)</option><option value="-9">-9 LUFS (klub)</option><option value="custom">własna wartość…</option></select></div>
+  <div class="f"><label for="ncustom">Cel (LUFS)</label><input id="ncustom" type="number" min="-40" max="0" step="0.5" value="-14" disabled title="Własny cel głośności w LUFS (od -40 do 0)"></div>
+  <label class="chk"><input id="clamp" type="checkbox" checked title="Ogranicz wzmocnienie, aby True Peak nie przekroczył -1 dBTP"> Nie przekraczaj -1 dBTP (bez limitera)</label>
  </fieldset>
  <fieldset><legend>PLIKI</legend>
-  <label class="chk"><input id="ktags" type="checkbox" checked> Zachowaj tagi</label>
-  <label class="chk"><input id="kcover" type="checkbox" checked> Zachowaj okładkę (MP3, FLAC, M4A)</label>
-  <label class="chk"><input id="verify" type="checkbox" checked> Weryfikuj bezstratność (suma MD5)</label>
-  <div class="f"><label>Folder</label><span style="display:flex;gap:6px;min-width:0"><button id="bDir" style="flex:none">Wybierz…</button><button id="bDirReset" style="flex:none" disabled title="Zapisuj obok plików źródłowych">Obok źródła</button></span></div>
+  <label class="chk"><input id="ktags" type="checkbox" checked title="Skopiuj tagi (tytuł, artysta itd.) z pliku źródłowego"> Zachowaj tagi</label>
+  <label class="chk"><input id="kcover" type="checkbox" checked title="Skopiuj okładkę z pliku źródłowego, jeśli format ją obsługuje"> Zachowaj okładkę (MP3, FLAC, M4A)</label>
+  <label class="chk"><input id="verify" type="checkbox" checked title="Po konwersji porównaj sumę MD5 dźwięku ze źródłem (formaty bezstratne)"> Weryfikuj bezstratność (suma MD5)</label>
+  <div class="f"><label>Folder</label><span style="display:flex;gap:6px;min-width:0"><button id="bDir" style="flex:none" title="Wybierz folder, do którego trafią przekonwertowane pliki">Wybierz…</button><button id="bDirReset" style="flex:none" disabled title="Zapisuj obok plików źródłowych">Obok źródła</button></span></div>
   <div id="dirv" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--lcdbg);color:var(--lcd);padding:2px 6px">obok plików źródłowych</div>
  </fieldset>
 </div>

@@ -1,6 +1,15 @@
 /* LUFS Meter: teksty napisane po polsku -> angielski (klucze = polskie teksty z kodu). */
 (function(){
 const D={
+"Wybierz pliki audio do zmierzenia":"Choose audio files to measure",
+"Mierz dźwięk, który aktualnie gra komputer":"Measure the sound your computer is playing right now",
+"Mierz wejście audio (np. mikrofon lub interfejs)":"Measure the audio input (e.g. a microphone or interface)",
+"Wyzeruj pomiar na żywo i zacznij od początku":"Reset the live measurement and start again",
+"Cel głośności, do którego porównujemy wynik":"The loudness target the result is compared with",
+"Odtwórz lub wstrzymaj zaznaczony plik":"Play or pause the selected file",
+"Zatrzymaj odtwarzanie":"Stop playback",
+"Przewijanie odtwarzanego pliku":"Seek in the playing file",
+"Głośność odsłuchu":"Listening volume",
 "Otwórz pliki…":"Open files…","Dźwięk systemowy":"System audio","Wejście audio":"Audio input","Reset (na żywo)":"Reset (live)","Cel":"Target",
 "Klub / głośny master (orient.)":"Club / loud master (approx.)",
 "{0}  {1} LUFS":"{0}  {1} LUFS",

@@ -26,8 +26,10 @@ VE.modal=function(title,body,buttons,opts){
 VE.ask=(title,msg,yes,no)=>{const b=E("div","mbody");b.append(E("p",null,msg));return VE.modal(title,b,[{label:no||"Anuluj",val:false},{label:yes||"OK",val:true,pri:true}],{enter:true}).then(v=>!!v)};
 
 /* ---------- rzedy inspektora ---------- */
+const SEC_ICO={"Ustawienia projektu":"settings","Informacje":"tag","Ścieżka":"layers","Przejście":"transition","Zaznaczenie":"check","Klip":"film","Tempo":"clock","Transformacja":"rotate","Kadrowanie":"crop","Kolor":"palette","Dźwięk":"speaker","Kolor tła":"palette","Przejścia":"transition","Efekty klipu":"fx","Tekst":"text","Styl tekstu":"text","Efekt (warstwa korekcyjna)":"fx"};
+const BTN_ICO=l=>/^Resetuj/.test(l)?"restore":/zamknij lukę|\+ luka/.test(l)?"ripple":/^Usuń/.test(l)?"trash":/^Duplikuj/.test(l)?"copy":/^Odwróć/.test(l)?"swap":null;
 function section(par,title,open){
- const d=E("div","isec"),h=E("div","ih",title);d.append(h);
+ const d=E("div","isec"),h=E("div","ih",title);if(SEC_ICO[title])h.setAttribute("data-ico",SEC_ICO[title]);d.append(h);
  const body=E("div","ib");d.append(body);par.append(d);
  const key="sec:"+title;let o=VE.secOpen[key];if(o==null)o=open!==false;
  const apply=()=>{body.hidden=!o;h.classList.toggle("shut",!o)};apply();
@@ -82,7 +84,7 @@ function text(par,label,get,set,max){
  row.append(E("span","il",label),inp);par.append(row);ups.push(upd);upd();return inp;
 }
 function buttons(par,list){
- const row=E("div","irow btns");for(const b of list){const bt=E("button",b.cls||"",b.label);if(b.title)bt.title=b.title;bt.onclick=b.fn;if(b.dis)bt.disabled=true;row.append(bt)}par.append(row);return row;
+ const row=E("div","irow btns");for(const b of list){const bt=E("button",b.cls||"",b.label);{const ic=b.ico||BTN_ICO(b.label);if(ic)bt.setAttribute("data-ico",ic)}if(b.title)bt.title=b.title;bt.onclick=b.fn;if(b.dis)bt.disabled=true;row.append(bt)}par.append(row);return row;
 }
 const tcParse=v=>{v=String(v).trim().replace(",",".");if(/^\d+(\.\d+)?$/.test(v))return+v;const m=v.match(/^(\d+):(\d{1,2}(?:\.\d+)?)$/);return m?(+m[1])*60+(+m[2]):NaN};
 

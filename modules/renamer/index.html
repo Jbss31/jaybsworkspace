@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pl">
 <head>
-<meta charset="utf-8"><script src="../../shared/i18n.js"></script><script src="../../shared/lang/pl.js"></script><script src="../../shared/lang/en.common.js"></script><script src="../../shared/lang/en.renamer.js"></script>
+<meta charset="utf-8"><script src="../../shared/i18n.js"></script><script src="../../shared/tips.js"></script><script src="../../shared/lang/pl.js"></script><script src="../../shared/lang/en.common.js"></script><script src="../../shared/lang/en.renamer.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Beat Renamer</title>
 <style>
@@ -77,19 +77,19 @@ button.play{width:34px;padding:3px 0;text-align:center}
 
 <div class="opts bevel">
 <label>Cudzysłów
-<select id="qs">
+<select id="qs" title="Rodzaj cudzysłowu w nazwie pliku (Windows nie przyjmuje prostego &quot;&quot;)">
 <option value="curly">“ ” (działa na Windows)</option>
 <option value="straight">" " (Windows odrzuci taki plik)</option>
 </select></label>
 <label>Autor
-<input id="author" class="author" type="text" value="@jaybs" maxlength="80" spellcheck="false" aria-label="Autor"></label>
+<input id="author" class="author" type="text" value="@jaybs" maxlength="80" spellcheck="false" aria-label="Autor" title="Nazwa autora na początku nazwy pliku"></label>
 <label>Zapis klucza
-<select id="kfmt">
+<select id="kfmt" title="Jak zapisywać klucz w nazwie (np. Cmin albo Cm)">
 <option value="long">Cmin / Cmaj</option>
 <option value="short">Cm / C</option>
 </select></label>
 <label title="Tempo bywa niejednoznaczne co do oktawy (np. 90 i 180). Zakres wybiera, w którą stronę program ma składać wynik.">Zakres BPM
-<select id="brange">
+<select id="brange" title="Zakres, do którego program składa wykryte tempo">
 <option value="78">Auto (78–156)</option>
 <option value="60">60–120</option>
 <option value="70">70–140</option>
@@ -98,10 +98,10 @@ button.play{width:34px;padding:3px 0;text-align:center}
 <option value="100">100–200</option>
 </select></label>
 <span class="sp"></span>
-<button id="fill" disabled>Tytuły z oryginalnych nazw</button>
-<button id="clear" disabled>Wyczyść listę</button>
-<button id="dir" class="pri" disabled>Zapisz do folderu</button>
-<button id="zip" class="pri" disabled>Zapisz ZIP</button>
+<button id="fill" disabled title="Wpisz tytuły z nazw oryginalnych plików">Tytuły z oryginalnych nazw</button>
+<button id="clear" disabled title="Usuń wszystkie pliki z listy">Wyczyść listę</button>
+<button id="dir" class="pri" disabled title="Zapisz kopie z nowymi nazwami do wybranego folderu">Zapisz do folderu</button>
+<button id="zip" class="pri" disabled title="Zapisz kopie z nowymi nazwami w jednym pliku ZIP">Zapisz ZIP</button>
 </div>
 
 <div class="wrap inset">
@@ -112,11 +112,11 @@ button.play{width:34px;padding:3px 0;text-align:center}
 </table>
 </div>
 <div class="player bevel" role="group" aria-label="Odtwarzacz">
-<button id="ppl" class="play" disabled aria-label="Odtwórz lub zatrzymaj">▶︎</button>
+<button id="ppl" class="play" disabled aria-label="Odtwórz lub zatrzymaj" title="Odtwórz lub zatrzymaj wybrany bit">▶︎</button>
 <div class="now" id="pnow">Wybierz bit, klikając ▶︎ w wierszu</div>
-<label>Głośność <input id="pvol" type="range" min="0" max="100" value="80" aria-label="Głośność"></label>
+<label>Głośność <input id="pvol" type="range" min="0" max="100" value="80" aria-label="Głośność" title="Głośność odsłuchu"></label>
 <span></span>
-<input id="pseek" type="range" min="0" max="1000" value="0" step="1" disabled aria-label="Przewijanie">
+<input id="pseek" type="range" min="0" max="1000" value="0" step="1" disabled aria-label="Przewijanie" title="Przewijanie odsłuchiwanego bitu">
 <span id="ptime">0:00 / 0:00</span>
 <div class="pitch">
 <span class="lbl">Pitch</span>
@@ -126,7 +126,7 @@ button.play{width:34px;padding:3px 0;text-align:center}
 <button id="preset" class="small" title="Wróć do 0">0</button>
 </div>
 <div class="hints">
-<label title="Włączone: zmienia tylko wysokość dźwięku. Wyłączone: zmienia też tempo, jak w samplerze FL Studio."><input id="pkeep" type="checkbox" checked> Tempo bez zmian</label>
+<label title="Włączone: zmienia tylko wysokość dźwięku. Wyłączone: zmienia też tempo, jak w samplerze FL Studio."><input id="pkeep" type="checkbox" checked title="Włączone: zmienia tylko wysokość dźwięku, tempo zostaje"> Tempo bez zmian</label>
 <span id="pkey" class="khint"></span>
 <span id="pbusy" class="khint" aria-live="polite"></span>
 </div>

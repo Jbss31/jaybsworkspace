@@ -810,8 +810,11 @@ body.fs #edp,body.nu #edp{display:none}
 #edi_body .act{color:var(--lcd);background:var(--lcdbg);padding:3px 6px}
 #edi_body img.th{max-width:100%;max-height:70px;display:block;margin:auto;background:#000}
 `;
+const GLY={"✂":"scissors","⨯":"transition","＋":"plus","🧲":"magnet","⚑":"flag","💾":"save","📂":"folder","✕":"x","🗑":"trash","◀":"swap","◆":"diamond","▶":"play","↺":"restore"};
 function h(tag,props,...kids){
  const el=document.createElement(tag);
+ // przyciski i legendy: znak graficzny na początku tekstu zastępujemy ikoną SVG (data-ico, shared/icons.js)
+ if((tag==="button"||tag==="legend")&&typeof kids[0]==="string"){const m=/^(✂|⨯|＋|🧲|⚑|💾|📂|✕|🗑|◀|◆|▶|↺) /.exec(kids[0]);if(m){kids[0]=kids[0].slice(m[0].length);el.setAttribute("data-ico",GLY[m[1]])}else if(kids[0]==="Swap ▶"){kids[0]="Swap";el.setAttribute("data-ico","swap")}}
  if(props)for(const k in props){const v=props[k];if(k==="style")el.style.cssText=v;else if(k==="class")el.className=v;else if(k.slice(0,2)==="on")el.addEventListener(k.slice(2),v);else if(k in el)el[k]=v;else el.setAttribute(k,v)}
  for(const kd of kids.flat())if(kd!=null&&kd!==false)el.append(kd.nodeType?kd:document.createTextNode(kd));
  return el;
@@ -1039,7 +1042,7 @@ function renderInspector(){
  const tw=timeRows(it);inspCtl.time=tw;
  if(s.k==="text"){
   const ta=h("textarea",{value:it.txt,"aria-label":"Text",maxLength:200});ta.addEventListener("input",()=>{it.txt=ta.value;commit("~txt"+it.id);TL.dirty=true});
-  const fsel=E$("tfont").cloneNode(true);fsel.removeAttribute("id");fsel.style.cssText="";fsel.value=it.font;fsel.setAttribute("aria-label","Font");fsel.addEventListener("change",()=>mut(()=>{it.font=fsel.value},"font"));
+  const fsel=E$("tfont").cloneNode(true);fsel.removeAttribute("id");fsel.style.cssText="";{const st=window.JI18N&&JI18N.srcAttr?JI18N.srcAttr(E$("tfont"),"title"):null;if(st)fsel.setAttribute("title",st)}fsel.value=it.font;fsel.setAttribute("aria-label","Font");fsel.addEventListener("change",()=>mut(()=>{it.font=fsel.value},"font"));
   box.append(h("div",{class:"hd"},"TEXT"),ta,h("div",{class:"r2"},h("span",{style:"width:78px"},"Font"),fsel),
    selRow("Style",[["plain","Plain"],["neon","Neon glow"],["shadow","Shadow"],["outline","Outline"],["retro","Retro 3D"]],it.style,v=>mut(()=>{it.style=v},"style")),
    selRow("Animation",[["none","None"],["fade","Fade"],["pop","Pop"],["rise","Rise"],["zoom","Slow zoom"],["spin","Spin in"],["type","Typewriter"]],it.anim,v=>mut(()=>{it.anim=v},"anim")),

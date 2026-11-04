@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pl"><head><meta charset="utf-8"><script src="../../shared/i18n.js"></script><script src="../../shared/lang/pl.js"></script><script src="../../shared/lang/en.common.js"></script><script src="../../shared/lang/en.loudness.js"></script><meta name="viewport" content="width=device-width,initial-scale=1"><title>LUFS Meter</title>
+<html lang="pl"><head><meta charset="utf-8"><script src="../../shared/i18n.js"></script><script src="../../shared/tips.js"></script><script src="../../shared/lang/pl.js"></script><script src="../../shared/lang/en.common.js"></script><script src="../../shared/lang/en.loudness.js"></script><meta name="viewport" content="width=device-width,initial-scale=1"><title>LUFS Meter</title>
 <style>
 :root{--bg:#17181c;--pg:#26282f;--hi:#4a4e5a;--lo:#0c0d10;--lcd:#9dff5e;--lcdbg:#0a1608;--acc:#ff9d2e;--tx:#c9ccd6;--tbar:#444;--tbt:#fff;--r:0px;--font:"Lucida Console","Courier New",monospace;--bad:#ff6b6b;--pacc:#ff9d2e;--lacc:#ff9d2e}
 *{box-sizing:border-box}
@@ -51,22 +51,22 @@ td.r{text-align:right}th:nth-child(n+2):nth-child(-n+7){text-align:right}
 <main>
 <div id="title" class="bevel">LUFS METER · ITU-R BS.1770 / EBU R128</div>
 <div class="bar bevel">
- <button id="bOpen">Otwórz pliki…</button>
- <button id="bSys" aria-pressed="false">Dźwięk systemowy</button>
- <button id="bIn" aria-pressed="false">Wejście audio</button>
- <button id="bReset" disabled>Reset (na żywo)</button>
+ <button id="bOpen" title="Wybierz pliki audio do zmierzenia">Otwórz pliki…</button>
+ <button id="bSys" aria-pressed="false" title="Mierz dźwięk, który aktualnie gra komputer">Dźwięk systemowy</button>
+ <button id="bIn" aria-pressed="false" title="Mierz wejście audio (np. mikrofon lub interfejs)">Wejście audio</button>
+ <button id="bReset" disabled title="Wyzeruj pomiar na żywo i zacznij od początku">Reset (na żywo)</button>
  <span class="sp"></span>
- <label for="tsel">Cel</label><select id="tsel"></select>
+ <label for="tsel">Cel</label><select id="tsel" title="Cel głośności, do którego porównujemy wynik"></select>
 </div>
 <div id="drop" class="inset" tabindex="0" role="button" aria-label="Wybierz lub upuść pliki audio">
  <strong>Upuść pliki audio (WAV, MP3, FLAC, M4A, OGG)</strong><span>pomiar całego utworu · pliki zostają na tym komputerze · WAV mierzony bez zmiany próbkowania</span>
  <input id="file" type="file" multiple accept="audio/*,.wav,.mp3,.flac,.m4a,.aac,.ogg,.opus,.aif,.aiff" hidden>
 </div>
 <div id="pl" class="bar bevel" role="group" aria-label="Odtwarzacz">
- <button id="pPlay" disabled aria-label="Odtwórz lub wstrzymaj">▶</button><button id="pStop" disabled aria-label="Stop">■</button>
- <input id="pSeek" type="range" min="0" max="1000" value="0" disabled aria-label="Przewijanie" style="flex:1;min-width:120px;accent-color:var(--pacc)">
+ <button id="pPlay" disabled aria-label="Odtwórz lub wstrzymaj" title="Odtwórz lub wstrzymaj zaznaczony plik">▶</button><button id="pStop" disabled aria-label="Stop" title="Zatrzymaj odtwarzanie">■</button>
+ <input id="pSeek" type="range" min="0" max="1000" value="0" disabled aria-label="Przewijanie" style="flex:1;min-width:120px;accent-color:var(--pacc)" title="Przewijanie odtwarzanego pliku">
  <span id="pTime" style="min-width:104px;text-align:right;background:var(--lcdbg);color:var(--lcd);padding:2px 6px">0:00 / 0:00</span>
- <label>Głośność <input id="pVol" type="range" min="0" max="100" value="80" aria-label="Głośność" style="width:90px;accent-color:var(--pacc)"></label>
+ <label>Głośność <input id="pVol" type="range" min="0" max="100" value="80" aria-label="Głośność" style="width:90px;accent-color:var(--pacc)" title="Głośność odsłuchu"></label>
  <span id="pName" style="flex-basis:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--lcdbg);color:var(--lcd);padding:2px 6px">Zaznacz plik z listy, aby go odtworzyć. Podczas odtwarzania odczyty podążają za pozycją (analiza na żywo).</span>
 </div>
 <div id="status" class="inset" role="status" aria-live="polite">Wybierz plik albo włącz pomiar na żywo.</div>

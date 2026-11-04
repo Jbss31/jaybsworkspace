@@ -1,6 +1,23 @@
 /* Audio Converter: teksty napisane po polsku -> angielski (klucze = polskie teksty z kodu). */
 (function(){
 const D={
+"Wybierz pliki audio do konwersji":"Choose audio files to convert",
+"Usuń wszystkie pliki z listy":"Remove all files from the list",
+"Rozpocznij konwersję plików z listy":"Start converting the files in the list",
+"Przerwij konwersję (niedokończone pliki nie zostają)":"Stop converting (unfinished files are not kept)",
+"Format wynikowy":"Output format",
+"Jakość lub poziom kompresji dla wybranego formatu":"Quality or compression level for the chosen format",
+"Głębia bitowa pliku wynikowego (tylko formaty bezstratne)":"Bit depth of the output file (lossless formats only)",
+"Szum maskujący zaokrąglenia przy zejściu do 16 bit":"Noise that hides rounding errors when going down to 16 bit",
+"Częstotliwość próbkowania pliku wynikowego":"Sample rate of the output file",
+"Liczba kanałów pliku wynikowego":"Number of channels in the output file",
+"Wyrównaj głośność do wybranego celu LUFS":"Match the loudness to the chosen LUFS target",
+"Własny cel głośności w LUFS (od -40 do 0)":"Your own loudness target in LUFS (from -40 to 0)",
+"Ogranicz wzmocnienie, aby True Peak nie przekroczył -1 dBTP":"Limit the gain so the True Peak does not exceed -1 dBTP",
+"Skopiuj tagi (tytuł, artysta itd.) z pliku źródłowego":"Copy the tags (title, artist, etc.) from the source file",
+"Skopiuj okładkę z pliku źródłowego, jeśli format ją obsługuje":"Copy the cover art from the source file if the format supports it",
+"Po konwersji porównaj sumę MD5 dźwięku ze źródłem (formaty bezstratne)":"After converting, compare the audio MD5 checksum with the source (lossless formats)",
+"Wybierz folder, do którego trafią przekonwertowane pliki":"Choose the folder for the converted files",
 "AUDIO CONVERTER · FFMPEG · NAJWYŻSZA JAKOŚĆ":"AUDIO CONVERTER · FFMPEG · HIGHEST QUALITY",
 "Dodaj pliki…":"Add files…","Wyczyść listę":"Clear the list","Konwertuj ▶":"Convert ▶","■ Anuluj":"■ Cancel",
 "Wybierz lub upuść pliki audio":"Choose or drop audio files","Upuść pliki audio tutaj":"Drop audio files here",

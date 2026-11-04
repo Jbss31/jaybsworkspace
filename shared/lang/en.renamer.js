@@ -1,5 +1,17 @@
 /* Beat Renamer: teksty napisane po polsku -> angielski (klucze = polskie teksty z kodu). */
 JI18N.add("en",{
+"Rodzaj cudzysłowu w nazwie pliku (Windows nie przyjmuje prostego \"\")":"Type of quotation marks in the file name (Windows does not accept straight \"\")",
+"Nazwa autora na początku nazwy pliku":"Author name at the start of the file name",
+"Jak zapisywać klucz w nazwie (np. Cmin albo Cm)":"How to write the key in the name (e.g. Cmin or Cm)",
+"Zakres, do którego program składa wykryte tempo":"The range the program folds the detected tempo into",
+"Wpisz tytuły z nazw oryginalnych plików":"Fill in the titles from the original file names",
+"Usuń wszystkie pliki z listy":"Remove all files from the list",
+"Zapisz kopie z nowymi nazwami do wybranego folderu":"Save copies with the new names to a folder you choose",
+"Zapisz kopie z nowymi nazwami w jednym pliku ZIP":"Save copies with the new names in a single ZIP file",
+"Odtwórz lub zatrzymaj wybrany bit":"Play or stop the selected beat",
+"Głośność odsłuchu":"Listening volume",
+"Przewijanie odsłuchiwanego bitu":"Seek in the beat you are listening to",
+"Włączone: zmienia tylko wysokość dźwięku, tempo zostaje":"On: changes only the pitch, the tempo stays",
 "Wrzuć bity. Program wykryje BPM i klucz i ułoży nazwę:":"Drop your beats. The program detects BPM and key and builds the name:",
 ". Pliki zostają na tym komputerze.":". Files stay on this computer.",
 "Wybierz lub upuść pliki audio":"Choose or drop audio files",

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Jaybs Workspace</title>
-<script src="../shared/i18n.js"></script><script src="../shared/lang/pl.js"></script>
+<script src="../shared/i18n.js"></script><script src="../shared/tips.js"></script><script src="../shared/lang/pl.js"></script>
 <style>
 :root{--bg:#17181c;--pg:#26282f;--hi:#4a4e5a;--lo:#0c0d10;--lcd:#9dff5e;--lcdbg:#0a1608;--acc:#ff9d2e;--tx:#c9ccd6;--tbar:#444;--tbt:#fff;--r:0px;--pacc:#ff9d2e;--lacc:#ff9d2e;--font:"Lucida Console","Courier New",monospace}
 *{box-sizing:border-box}
@@ -55,6 +55,7 @@ body[data-theme="10"]{text-shadow:0 0 5px #ff9a0055}
  <button id="t-loudness" role="tab" data-v="loudness">LUFS METER</button>
  <button id="t-converter" role="tab" data-v="converter">AUDIO CONVERTER</button>
  <span class="sp"></span>
+ <label for="tipsel" title="How hints are shown when you hover over a control">Hints&nbsp;</label><select id="tipsel" title="How hints are shown when you hover over a control"><option value="bubble">Bubble</option><option value="panel">Bottom panel</option><option value="both">Bubble + panel</option><option value="off">Off</option></select>&nbsp;&nbsp;
  <label for="theme">Theme (F8)&nbsp;</label><select id="theme"></select>
 </div>
 <div id="home">
@@ -104,7 +105,7 @@ function show(v){
   const hub=v==="hub";$("home").classList.toggle("hide",!hub);$("views").classList.toggle("hide",hub);
   if(!hub){
     if(!frames[v]){const f=document.createElement("iframe");f.src=MODS[v]+"?lang="+I.lang;f.title=v;f.setAttribute("allow","display-capture *; microphone *; autoplay *; fullscreen *");
-      f.addEventListener("load",()=>{f.contentWindow.postMessage({type:"jaybs-theme",i:theme},"*");f.contentWindow.postMessage({type:"jaybs-lang",lang:I.lang},"*");if(window.__syncFs)window.__syncFs()});
+      f.addEventListener("load",()=>{f.contentWindow.postMessage({type:"jaybs-theme",i:theme},"*");f.contentWindow.postMessage({type:"jaybs-lang",lang:I.lang},"*");f.contentWindow.postMessage({type:"jaybs-tips",mode:JTIPS.mode},"*");if(window.__syncFs)window.__syncFs()});
       $("views").appendChild(f);frames[v]=f}
     for(const k in frames)frames[k].classList.toggle("on",k===v);
     frames[v].focus();
@@ -114,6 +115,7 @@ function show(v){
 document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>show(b.dataset.v));
 document.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>show(b.dataset.open));
 $("theme").onchange=e=>applyTheme(+e.target.value);
+$("tipsel").value=JTIPS.mode;$("tipsel").onchange=e=>JTIPS.setMode(e.target.value,{broadcast:true,save:true});
 const nextTheme=()=>applyTheme((theme+1)%T.names.length);
 const toggleHub=()=>show(cur==="hub"?last:"hub");
 addEventListener("keydown",e=>{if(e.key=="F8"){e.preventDefault();nextTheme()}if(e.key=="F2"){e.preventDefault();toggleHub()}});
@@ -128,7 +130,7 @@ addEventListener("message",async e=>{
   else if(d.type==="jaybs-back")show("hub");
   else if(d.type==="jaybs-key"){if(d.key==="F8")nextTheme();else if(d.key==="F2")show("hub");else if(d.key==="F3")I.openDialog()}
   else if(d.type==="jaybs-theme-set")applyTheme(d.i,e.source);
-  else if(d.type==="jaybs-ready"){e.source.postMessage({type:"jaybs-theme",i:theme},"*");e.source.postMessage({type:"jaybs-lang",lang:I.lang},"*")}
+  else if(d.type==="jaybs-ready"){e.source.postMessage({type:"jaybs-theme",i:theme},"*");e.source.postMessage({type:"jaybs-lang",lang:I.lang},"*");e.source.postMessage({type:"jaybs-tips",mode:JTIPS.mode},"*")}
   else if(d.type==="jaybs-conv"){
     const reply=o=>e.source.postMessage(Object.assign({type:"jaybs-rpc-result",id:d.id},o),"*");
     const OK=["caps","probe","plan","start","cancel","pickFiles","pickDir","reveal","pathsFor"];
