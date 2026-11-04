@@ -118,6 +118,12 @@ let dragN=0;
 addEventListener("dragenter",e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes("Files")){dragN++;$("drop").style.display="grid"}});
 addEventListener("dragleave",e=>{if(dragN>0)dragN--;if(!dragN)$("drop").style.display="none"});
 addEventListener("dragover",e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes("Files"))e.preventDefault()});
+// nakladka "Upusc pliki" musi zniknac zawsze: drop na osi czasu konczy sie stopPropagation (nie dochodzi do okna), a dragleave potrafi sie zgubic
+const hideDrop=()=>{dragN=0;$("drop").style.display="none"};
+addEventListener("drop",hideDrop,true);addEventListener("dragend",hideDrop,true);
+addEventListener("dragleave",e=>{if(e.relatedTarget===null&&(e.clientX<=0||e.clientY<=0||e.clientX>=innerWidth||e.clientY>=innerHeight))hideDrop()},true);
+addEventListener("mousemove",()=>{if($("drop").style.display!=="none")hideDrop()},true);
+addEventListener("keydown",e=>{if(e.key==="Escape")hideDrop()},true);
 addEventListener("drop",e=>{e.preventDefault();dragN=0;$("drop").style.display="none";if(e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files.length)handleFiles(e.dataTransfer.files)});
 
 /* ---------- pasek narzedzi ---------- */
