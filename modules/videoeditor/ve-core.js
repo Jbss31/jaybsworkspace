@@ -87,7 +87,10 @@ function setBase(c,key,v){
  const t=c.tf;if(key==="sc")t.sc=v;else if(key==="x")t.x=v;else if(key==="y")t.y=v;else if(key==="rot")t.rot=v;else t.alpha=v;
 }
 VE.baseVal=baseVal;VE.setBase=setBase;
-VE.val=(c,key,tm)=>FX.iv(c,key,baseVal(c,key),tm);
+const KFR={};
+function kfRange(c,key){const g=kindGroup(c),m=KFR[g]||(KFR[g]=Object.fromEntries((KFD[g]||[]).map(d=>[d[0],[d[2],d[3]]])));return m[key]}
+// wartosc parametru w czasie tm; krzywa Beziera moze wyjsc poza zakres (przesterowanie), wiec wynik z automatyzacji jest przycinany do zakresu parametru
+VE.val=(c,key,tm)=>{const a=c.kf&&c.kf[key];const v=FX.iv(c,key,baseVal(c,key),tm);if(a&&a.length){const r=kfRange(c,key);if(r)return v<r[0]?r[0]:v>r[1]?r[1]:v}return v};
 // klip-warstwa korekcyjna: parametry p z automatyzacja (p_*) policzone dla czasu tm; bez automatyzacji zwraca sam klip
 // po usunieciu efektu o indeksie i: jego klucze fa<i> znikaja, wyzsze przesuwaja sie o jeden w dol
 VE.fxKfShift=(c,i)=>{for(let k=i;k<8;k++){const nk="fa"+(k+1),ck="fa"+k;if(c.kf[nk])c.kf[ck]=c.kf[nk];else delete c.kf[ck]}};
@@ -156,8 +159,14 @@ VE.transWindow=t=>{const b=clipById(t.b);const c=b?b.s:0;return[c-t.d/2,c+t.d/2]
 function cloneKfSplit(c,right,rel){
  for(const k in c.kf){const a=c.kf[k];if(!a||!a.length)continue;
   const v=FX.kfEval(a,rel,0);
-  const L=a.filter(p=>p.t<rel-1e-6).map(p=>({...p})),R=a.filter(p=>p.t>rel+1e-6).map(p=>({...p,t:p.t-rel}));
-  L.push({t:rel,v,e:"s"});R.unshift({t:0,v,e:"s"});c.kf[k]=L;right.kf[k]=R}
+  const L=a.filter(p=>p.t<rel-1e-6).map(p=>({...p,...(p.c?{c:[...p.c]}:{})})),R=a.filter(p=>p.t>rel+1e-6).map(p=>({...p,t:p.t-rel,...(p.c?{c:[...p.c]}:{})}));
+  // segment Beziera przecinany przez ciecie: obie polowki dostaja dokladnie podzielona krzywa (de Casteljau)
+  const prev=a.filter(p=>p.t<=rel+1e-6).pop(),next=a.find(p=>p.t>rel+1e-6);
+  let ln={t:rel,v,e:"s"},rn={t:0,v,e:"s"};
+  if(prev&&next&&prev.t<rel-1e-6&&prev.e==="b"&&prev.c){const sp=FX.bezSplit(prev.c,(rel-prev.t)/(next.t-prev.t));
+   if(sp){L[L.length-1].c=sp.l;rn={t:0,v,e:"b",c:sp.r}}}
+  else if(prev&&prev.t>=rel-1e-6&&prev.e==="b"&&prev.c){rn={t:0,v,e:"b",c:[...prev.c]}}
+  L.push(ln);R.unshift(rn);c.kf[k]=L;right.kf[k]=R}
 }
 function splitOne(c,tm){
  const rel=tm-c.s;if(!(rel>minD()-EPS&&c.d-rel>minD()-EPS))return null;
@@ -324,7 +333,9 @@ function cleanKf(kf,kind){
  const out={};if(!kf||typeof kf!=="object")return out;
  for(const d of KFD[kind]||[]){
   const a=Object.prototype.hasOwnProperty.call(kf,d[0])?kf[d[0]]:null;if(!Array.isArray(a))continue;
-  const r=a.slice(0,500).filter(q=>q&&isFinite(+q.t)&&isFinite(+q.v)).map(q=>({t:clamp(+q.t,0,86400),v:clamp(+q.v,d[2],d[3]),e:q.e==="l"||q.e==="h"?q.e:"s"})).sort((x,y)=>x.t-y.t);
+  const r=a.slice(0,500).filter(q=>q&&isFinite(+q.t)&&isFinite(+q.v)).map(q=>{const o={t:clamp(+q.t,0,86400),v:clamp(+q.v,d[2],d[3]),e:q.e==="l"||q.e==="h"?q.e:"s"};
+   if(q.e==="b"&&Array.isArray(q.c)&&q.c.length===4&&q.c.every(x=>isFinite(+x))){o.e="b";o.c=[clamp(+q.c[0],0,1),clamp(+q.c[1],-2,3),clamp(+q.c[2],0,1),clamp(+q.c[3],-2,3)]}
+   return o}).sort((x,y)=>x.t-y.t);
   if(r.length)out[d[0]]=r;
  }
  return out;

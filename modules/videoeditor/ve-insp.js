@@ -62,7 +62,7 @@ function slider(par,label,o){
   bt.title="Klatka kluczowa w miejscu kursora (prawy przycisk: zmiana płynności)";pv.title="Poprzednia klatka kluczowa";nx.title="Następna klatka kluczowa";
   const st=()=>{const a=c.kf[k];bt.classList.toggle("has",!!(a&&a.length));bt.classList.toggle("on",VE.kfIndexAt(c,k,clamp(VE.tm-c.s,0,c.d))>=0)};
   bt.onclick=()=>{VE.kfToggle(c,k,VE.tm);VE.commit("kf");st();VE.redraw();VE.rerender()};
-  bt.oncontextmenu=e=>{e.preventDefault();const a=c.kf[k],i=VE.kfIndexAt(c,k,clamp(VE.tm-c.s,0,c.d));if(i>=0){const q=a[i];q.e=q.e==="s"?"l":q.e==="l"?"h":"s";VE.commit("kf");VE.toast("Płynność klatki: "+(q.e==="s"?"gładka":q.e==="l"?"liniowa":"skokowa"))}};
+  bt.oncontextmenu=e=>{e.preventDefault();const a=c.kf[k],i=VE.kfIndexAt(c,k,clamp(VE.tm-c.s,0,c.d));if(i>=0){const q=a[i];q.e=q.e==="s"?"l":q.e==="l"?"h":q.e==="h"?"b":"s";if(q.e==="b")q.c=q.c||[.42,0,.58,1];VE.commit("kf");VE.toast("Płynność klatki: "+(q.e==="s"?"gładka":q.e==="l"?"liniowa":q.e==="h"?"skokowa":"krzywa Beziera"))}};
   const jump=d=>{const a=c.kf[k];if(!a||!a.length)return;const rel=VE.tm-c.s,eps=.5/P().fps;const q=d>0?a.find(x=>x.t>rel+eps):[...a].reverse().find(x=>x.t<rel-eps);if(q)VE.seek(c.s+q.t)};
   pv.onclick=()=>jump(-1);nx.onclick=()=>jump(1);
   row.append(pv,bt,nx);kfUps.push(st);st();

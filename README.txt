@@ -88,6 +88,9 @@ AUTOMATYZACJA PARAMETRÓW (Video Editor, etap 1)
 Przycisk ◆ (klatka kluczowa) jest teraz przy kolejnych parametrach: korekcji koloru (jasność, kontrast, nasycenie, odcień, temperatura),
 kadrowaniu (lewo, góra, prawo, dół), sile każdego efektu klipu (do 8 efektów na klip), parametrach warstwy korekcyjnej "Color grade"
 oraz puls na beat w tekście. Działa tak samo jak przy pozycji i skali: ◆ dodaje lub usuwa klucz w miejscu kursora, ◂ ▸ skaczą między kluczami,
-prawy przycisk na ◆ zmienia płynność (gładka / liniowa / skokowa). Gdy parametr ma klucze, zmiana suwaka dodaje klucz w kursorze.
+prawy przycisk na ◆ zmienia płynność (gładka / liniowa / skokowa / krzywa Beziera). Gdy parametr ma klucze, zmiana suwaka dodaje klucz w kursorze.
 Stare projekty działają bez zmian. W eksporcie wartości automatyzacji są liczone dla każdej klatki.
+Krzywa Beziera (etap 2): przy kluczu ustawionym na "krzywa Beziera" przejście do następnego klucza idzie po krzywej jak w CSS cubic-bezier
+(domyślnie ease-in-out). Krzywa może przestrzelić (efekt sprężyny), ale wartość i tak jest przycinana do zakresu parametru.
+Podział klipu dzieli krzywą dokładnie, więc automatyzacja po obu stronach cięcia wygląda tak samo jak przed. Edycja uchwytów krzywej - etap 3.
 Pomiar eksportu: w oknie eksportu widać średnie czasy etapów na klatkę (wczytanie źródła, render, odczyt obrazu, czekanie na koder).
