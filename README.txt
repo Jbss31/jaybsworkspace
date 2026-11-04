@@ -67,3 +67,7 @@ W Video Editorze (klawisz ? lub /) oraz w edytorze osi czasu w Visualizerze (? l
 otwiera się lista skrótów. Kliknij skrót i naciśnij nową kombinację; Esc anuluje, Backspace usuwa skrót, strzałka ↺ przywraca domyślny.
 Jeśli kombinacja jest już zajęta, program zabiera ją poprzedniej akcji i mówi o tym w komunikacie. "Przywróć domyślne" cofa wszystko.
 Klawisze F1, F2, F3, F8 i F11 są zarezerwowane i nie można ich przypisać. Ustawienia są zapamiętywane osobno dla każdego modułu.
+
+ZWIJANE GRUPY (Visualizer)
+Grupy w panelu bocznym (Presets, Visualizer, Colors…) zwija się i rozwija klikając ich nagłówek (albo Enter na nagłówku).
+Alt+klik zwija lub rozwija wszystkie grupy naraz. Stan jest zapamiętywany.

@@ -216,6 +216,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 
 // tekst źródłowy atrybutu (przed tłumaczeniem) - dla modułów, które chwilowo zdejmują atrybut (np. podpowiedzi)
 function srcAttr(el,a){const cur=el.getAttribute(a);if(cur==null)return null;const m=recA.get(el),rec=m&&m[a];return rec&&cur===rec.out?rec.src:cur}
-const api={collect:!!window.__JI_COLLECT,missing,source:SOURCE,LANGS,add,t,get lang(){return lang},setLang,onChange(f){subs.push(f);return()=>{const i=subs.indexOf(f);if(i>=0)subs.splice(i,1)}},openDialog,closeDialog,apply:applyAll,srcAttr,known,hub:null};
+function srcText(el){const n=el&&el.firstChild;if(!n||n.nodeType!==3)return el?el.textContent:"";const rec=recT.get(n);return rec&&n.nodeValue===rec.out?rec.src:n.nodeValue}
+const api={srcText,collect:!!window.__JI_COLLECT,missing,source:SOURCE,LANGS,add,t,get lang(){return lang},setLang,onChange(f){subs.push(f);return()=>{const i=subs.indexOf(f);if(i>=0)subs.splice(i,1)}},openDialog,closeDialog,apply:applyAll,srcAttr,known,hub:null};
 window.JI18N=api;
 })();

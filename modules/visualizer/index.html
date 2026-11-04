@@ -27,6 +27,10 @@ input[type=range]{accent-color:var(--acc);height:14px;flex:1;min-width:0}
 fieldset{margin:0;padding:8px;border:2px groove var(--hi)}
 fieldset{min-width:0}#tmain,#tadv{min-width:0}
 legend{color:var(--acc);padding:0 6px;background:var(--pg);border-radius:var(--r);font-weight:bold}
+#side fieldset.bevel>legend{cursor:pointer;user-select:none}#side fieldset.bevel>legend:hover{filter:brightness(1.25)}#side fieldset.bevel>legend:focus-visible{outline:1px dashed var(--acc);outline-offset:1px}
+#side fieldset.bevel>legend::before{content:"";display:inline-block;width:0;height:0;margin-right:6px;vertical-align:1px;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid currentColor;transition:transform .12s}
+#side fieldset.bevel.closed>legend::before{transform:rotate(-90deg)}
+#side fieldset.bevel.closed>*:not(legend){display:none!important}#side fieldset.bevel.closed{padding-bottom:2px}
 .s{display:grid;grid-template-columns:96px 1fr 34px;gap:4px;align-items:center;margin:3px 0}
 .s span:last-child{color:var(--acc);text-align:right}
 #list,#plist{max-height:130px;overflow-y:auto;background:var(--lcdbg);padding:2px}
@@ -775,5 +779,14 @@ $("xgo").onclick=xRun;
  addEventListener("message",e=>{const d=e.data;if(!d||e.source!==parent||d.type!=="jaybs-cmd")return;
   if(d.cmd==="pause")au.pause();else if(d.cmd==="toggle"){if(typeof cur==="number"&&cur>=0)$("play").click()}});
 })();
+
+// ===== Zwijane grupy w panelu bocznym (stan zapamiętany w tej przeglądarce) =====
+{const KEY="jaybs_viz_groups",fs=[...document.querySelectorAll("#side fieldset.bevel")];let st={};try{st=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch{}
+ const gid=(f,i)=>f.id||("g"+i),save=()=>{try{const o={};fs.forEach((f,i)=>{if(f.classList.contains("closed"))o[gid(f,i)]=1});localStorage.setItem(KEY,JSON.stringify(o))}catch{}};
+ const set=(f,c)=>{f.classList.toggle("closed",c);const l=f.querySelector(":scope>legend");if(l)l.setAttribute("aria-expanded",c?"false":"true")};
+ fs.forEach((f,i)=>{const l=f.querySelector(":scope>legend");if(!l)return;l.tabIndex=0;l.setAttribute("role","button");l.title="Click to collapse or expand (Alt+click: all groups)";
+  set(f,!!st[gid(f,i)]);
+  const tg=e=>{e.preventDefault();const c=!f.classList.contains("closed");if(e.altKey)fs.forEach(g=>set(g,c));else set(f,c);save()};
+  l.addEventListener("click",tg);l.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.stopPropagation();tg(e)}})});}
 </script>
 </body></html>

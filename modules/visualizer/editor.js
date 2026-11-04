@@ -32,7 +32,7 @@ function itemBase(it,kind,key){
 
 /* ---------- project ---------- */
 function snapOf(){const o={};for(const k in S)o[k]=S[k];o.rmode="off";return o}
-function modeName(m){const o=E$("mode")&&[...E$("mode").options].find(x=>x.value===m);return o?o.textContent:m}
+function modeName(m){const o=E$("mode")&&[...E$("mode").options].find(x=>x.value===m);return o?(window.JI18N&&JI18N.srcText?JI18N.srcText(o):o.textContent):m} // nazwa źródłowa (angielska) - zapisana w projekcie nie zależy od języka
 function mkClip(s,d,snap,name,kf){return{id:uid(),s,d,name:name||modeName(snap.mode),snap:{...snap},kf:kf||{}}}
 function newProject(dur){return{v:1,name:"Untitled",dur,clips:[mkClip(0,dur,snapOf())],trans:[],text:[],image:[],fx:[],marks:[],assets:{}}}
 function chain(P){let x=0;for(const cl of P.clips){cl.s=x;x+=cl.d}if(P.clips.length){const l=P.clips[P.clips.length-1];l.d=Math.max(MINC,P.dur-l.s)}}
