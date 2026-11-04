@@ -62,7 +62,7 @@ VE.TL.resize=resize;
 
 /* ---------- rysowanie ---------- */
 let pend=false;
-VE.redraw=()=>{if(pend)return;pend=true;requestAnimationFrame(()=>{pend=false;draw()})};
+VE.redraw=()=>{if(pend)return;pend=true;requestAnimationFrame(()=>{pend=false;draw();if(VE.afterTlDraw)VE.afterTlDraw()})};
 function rlabel(t,step){const m=Math.floor(t/60),r=t-m*60;if(step>=1)return m+":"+String(Math.floor(r+1e-6)).padStart(2,"0");return m+":"+(r<10?"0":"")+r.toFixed(step<.1?2:1)}
 function niceStep(pps){const target=90/pps,c=[.04,.1,.2,.5,1,2,5,10,15,30,60,120,300,600,1800,3600];for(const s of c)if(s>=target)return s;return 3600}
 // geometria paska poziomego: null gdy caly zakres miesci sie w widoku

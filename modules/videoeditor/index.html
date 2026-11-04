@@ -52,7 +52,7 @@ input[type=color]{width:46px;height:22px;padding:0;border:2px solid var(--hi);ba
 .irow .il{width:92px;flex:none;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .irow input[type=text]:not(.nb),.irow select,.irow textarea{flex:1;min-width:0;width:100%}
 .irow input.nb{width:58px;flex:none;text-align:right}
-.irow.sl{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto auto;column-gap:5px;row-gap:1px;align-items:center}
+.irow.sl{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto auto auto;column-gap:5px;row-gap:1px;align-items:center}
 .irow.sl .il{width:auto}.irow.sl input.nb{width:64px}
 .irow.sl input[type=range]{grid-column:1/-1;width:100%;margin:0;height:16px}
 .irow.sl .kfb{padding:0 6px}
@@ -64,8 +64,12 @@ input[type=color]{width:46px;height:22px;padding:0;border:2px solid var(--hi);ba
 textarea{resize:vertical}
 .kfb{padding:0 4px;line-height:1.3;font-size:calc(11px*var(--fs,1))}.kfb.has{color:var(--acc)}.kfb.on{background:var(--acc);color:var(--lcdbg)}
 #split{cursor:row-resize;background:var(--hi);margin:0 6px;opacity:.5}#split:hover{opacity:1}
-#tlwrap{margin:0 6px 6px;position:relative;min-height:0;overflow:hidden}
-#tl{width:100%;height:100%;display:block;outline:none}
+#tlwrap{margin:0 6px 6px;position:relative;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+#tl{width:100%;flex:1 1 0;height:0;min-height:0;display:block;outline:none}
+#crv{flex:none;height:210px;display:none;flex-direction:column;border-top:1px solid var(--hi)}#crv.on{display:flex}
+#crvh{display:flex;gap:6px;align-items:center;padding:2px 6px;background:var(--pg);font-size:calc(11px*var(--fs,1));color:var(--tx);flex:none}
+#crvh select{max-width:170px}#crvh input{width:66px;text-align:right}
+#crvc{flex:1 1 0;min-height:0;width:100%;height:0;display:block;outline:none}
 #drop{position:fixed;inset:0;background:#000c;color:var(--lcd);display:none;place-items:center;font-size:24px;z-index:40;pointer-events:none}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--lcdbg);color:var(--lcd);padding:8px 14px;border:2px solid var(--hi);z-index:60;opacity:0;pointer-events:none;transition:opacity .2s;max-width:80vw;white-space:pre-wrap;text-shadow:var(--glow,0 0 6px var(--lcd))}
 #toast.on{opacity:1}
@@ -104,6 +108,7 @@ body[data-theme="10"]{text-shadow:0 0 5px #ff9a0055}
  <button data-ico="copy" id="bdup" title="Duplikuj (Ctrl+D)">Duplikuj</button>
  <button data-ico="razor" id="bblade" title="Narzędzie żyletka (C): klik na klipie dzieli go">Żyletka</button>
  <span class="sep"></span>
+ <button id="bcrv" title="Edytor krzywych automatyzacji (pod osią czasu)">Krzywe</button>
  <button data-ico="magnet" id="bsnap" class="on" title="Przyciąganie (N)">Snap</button>
  <button data-ico="beats" id="bbeat" class="on" title="Pokaż beaty na osi">Beaty</button>
  <button data-ico="zoomout" id="bzout" title="Pomniejsz (-)"></button><button data-ico="zoomin" id="bzin" title="Powiększ (+)"></button><button data-ico="fit" id="bzfit" title="Dopasuj do projektu (0)"></button>
@@ -133,7 +138,8 @@ body[data-theme="10"]{text-shadow:0 0 5px #ff9a0055}
  <div id="insp" class="bevel"></div>
 </div>
 <div id="split" title="Przeciągnij, aby zmienić wysokość osi czasu"></div>
-<div id="tlwrap" class="bevel inset"><canvas id="tl"></canvas></div>
+<div id="tlwrap" class="bevel inset"><canvas id="tl"></canvas>
+ <div id="crv"><div id="crvh"><b>Krzywe</b><select id="crvp" title="Parametr, którego krzywą edytujesz"></select><span>czas</span><input id="crvt" type="text" title="Czas wybranego punktu w klipie (s)"><span>wartość</span><input id="crvv" type="text" title="Wartość wybranego punktu"><button id="crvfit" title="Dopasuj skalę wartości do zakresu parametru">Dopasuj</button><span style="flex:1"></span><span class="note" style="opacity:.7">dwuklik = nowy punkt · prawy przycisk = płynność · Delete = usuń · kółko = zoom wartości</span><button id="crvx" title="Zamknij edytor krzywych">✕</button></div><canvas id="crvc"></canvas></div></div>
 <div id="ctx" class="bevel" hidden></div>
 <div id="toast"></div>
 <div id="drop">Upuść pliki wideo, audio lub obrazy</div>
@@ -149,6 +155,7 @@ body[data-theme="10"]{text-shadow:0 0 5px #ff9a0055}
 <script src="ve-insp.js"></script>
 <script src="ve-export.js"></script>
 <script src="ve-viz.js"></script>
+<script src="ve-crv.js"></script>
 <script src="ve-vz.js"></script>
 <script src="ve-app.js"></script>
 </body></html>
