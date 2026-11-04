@@ -102,11 +102,12 @@ function show(v){
   const hub=v==="hub";$("home").classList.toggle("hide",!hub);$("views").classList.toggle("hide",hub);
   if(!hub){
     if(!frames[v]){const f=document.createElement("iframe");f.src=MODS[v];f.title=v;f.setAttribute("allow","display-capture *; microphone *; autoplay *; fullscreen *");
-      f.addEventListener("load",()=>f.contentWindow.postMessage({type:"jaybs-theme",i:theme},"*"));
+      f.addEventListener("load",()=>{f.contentWindow.postMessage({type:"jaybs-theme",i:theme},"*");if(window.__syncFs)window.__syncFs()});
       $("views").appendChild(f);frames[v]=f}
     for(const k in frames)frames[k].classList.toggle("on",k===v);
     frames[v].focus();
   }
+  if(window.__syncFs)window.__syncFs();
 }
 document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>show(b.dataset.v));
 document.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>show(b.dataset.open));
@@ -154,11 +155,15 @@ addEventListener("message",async e=>{
   }
 });
 if(window.jaybs&&window.jaybs.onConv)window.jaybs.onConv(ev=>{const f=frames.converter;if(f&&f.contentWindow)f.contentWindow.postMessage({type:"jaybs-conv-event",ev},"*")});
-if(window.jaybs&&window.jaybs.onFullscreen)window.jaybs.onFullscreen(on=>{
+// F11 przełącza pełny ekran okna. Tryb "scena na całym ekranie" dotyczy tylko modułu Audio Visualizer, gdy jest otwarty.
+let isFs=false;
+function syncFs(){
+  const on=isFs&&cur==="visualizer";
   document.body.classList.toggle("fs",on);
-  if(on&&cur==="hub")show(frames.visualizer?"visualizer":"hub");
-  if(frames.visualizer)frames.visualizer.contentWindow.postMessage({type:"jaybs-fs",on},"*");
-});
+  if(frames.visualizer&&frames.visualizer.contentWindow)frames.visualizer.contentWindow.postMessage({type:"jaybs-fs",on},"*");
+}
+window.__syncFs=syncFs;
+if(window.jaybs&&window.jaybs.onFullscreen)window.jaybs.onFullscreen(on=>{isFs=!!on;syncFs()});
 // ---------- mini-odtwarzacz i wyłączność odtwarzania ----------
 const NAMES={visualizer:"Audio Visualizer",videoeditor:"Video Editor",renamer:"Beat Renamer",loudness:"LUFS Meter",converter:"Audio Converter"};
 const now={};let active=null;

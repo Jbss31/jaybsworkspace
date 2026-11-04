@@ -780,9 +780,10 @@ const CSS=`
 body.editing #edp{display:flex}
 #edbar{display:flex;flex-wrap:wrap;gap:3px;align-items:center}
 #edbar button,#edbar select{padding:2px 7px;font-size:inherit}
+#ed_prev,#ed_play,#ed_next{box-sizing:border-box;flex:none;width:34px;height:26px;padding:0;text-align:center;line-height:1}
 #edbar .sep{width:2px;align-self:stretch;background:var(--lo);box-shadow:1px 0 var(--hi);margin:0 2px}
-#ed_tc{background:var(--lcdbg);color:var(--lcd);padding:1px 8px;font-size:calc(15px*var(--fs,1));letter-spacing:1px;text-shadow:var(--glow,0 0 6px var(--lcd));min-width:96px;text-align:center}
-#ed_msg{margin-left:auto;color:var(--acc);max-width:34ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ed_tc{background:var(--lcdbg);color:var(--lcd);padding:1px 8px;font-size:calc(15px*var(--fs,1));letter-spacing:1px;text-shadow:var(--glow,0 0 6px var(--lcd));box-sizing:border-box;flex:none;width:112px;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:center}
+#ed_msg{margin-left:auto;color:var(--acc);flex:1 1 0;min-width:0;max-width:34ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #edtl{flex:1;min-height:0;position:relative;background:var(--lcdbg)}
 #edcan{position:absolute;left:0;top:0;touch-action:none;max-width:none;max-height:none}
 body.editing #cv,body.editing #cv2,body.editing #mas{visibility:hidden}

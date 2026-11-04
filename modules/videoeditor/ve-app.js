@@ -10,7 +10,7 @@ let themeI=0;
 function setTheme(i,fromHub){
  if(!Number.isInteger(i)||i<0||i>=TN.length)return;
  themeI=i;TV[i].forEach((v,k)=>document.documentElement.style.setProperty(VN[k],v));document.body.dataset.theme=i;
- $("hint").textContent=(EMB?"F2 Hub · ":"")+"F8 motyw: "+TN[i]+" · ? skróty";
+ $("hint").textContent=(EMB?"F2 Hub · ":"")+"F8 motyw: "+TN[i]+" · ? lub / skróty";
  if(EMB){if(!fromHub)parent.postMessage({type:"jaybs-theme-set",i},"*")}else{try{localStorage.jaybs_theme=i}catch{}}
  VE.readCols();VE.redraw();
 }
@@ -201,7 +201,7 @@ addEventListener("keydown",e=>{
   case"+":case"=":VE.zoomBy(1.4);break;
   case"-":case"_":VE.zoomBy(1/1.4);break;
   case"0":VE.zoomFit();break;
-  case"?":helpDialog();break;
+  case"?":case"/":e.preventDefault();helpDialog();break; // "/" działa bez Shifta, "?" tak jak dotąd
   case"Escape":if(VE.TL.tool==="blade")setTool("select");else VE.select([]);break;
  }
 });

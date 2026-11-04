@@ -71,7 +71,7 @@ VE.startLoop=()=>requestAnimationFrame(loop);
 /* ---------- sciezki ---------- */
 function newTrack(kind){
  const p=P(),n=p.tracks.filter(t=>t.k===kind).length+1;
- const t={id:VE.uid(),k:kind,n:(kind==="v"?"V":"A")+n,mute:false,lock:false,hide:false};
+ const t={id:VE.uid(),k:kind,n:(kind==="v"?"Video ":"Audio ")+n,mute:false,lock:false,hide:false};
  if(kind==="v")p.tracks.unshift(t);else p.tracks.push(t);
  return t;
 }
