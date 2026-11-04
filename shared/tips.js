@@ -12,7 +12,7 @@ function mk(){
   if(bub||!document.body)return;
   const css=document.createElement("style");
   css.textContent=`#jtip-b{position:fixed;z-index:2147483000;max-width:min(340px,calc(100vw - 16px));padding:5px 8px;background:var(--pg,#26282f);color:var(--tx,#c9ccd6);border:2px solid;border-color:var(--hi,#4a4e5a) var(--lo,#0c0d10) var(--lo,#0c0d10) var(--hi,#4a4e5a);border-radius:var(--r,0);font:12px/1.35 var(--font,sans-serif);box-shadow:0 3px 10px rgba(0,0,0,.45);pointer-events:none;white-space:pre-line;display:none}
-#jtip-p{position:fixed;left:0;right:0;bottom:0;z-index:2147482999;padding:3px 10px;background:var(--lcdbg,#0a1608);color:var(--lcd,#9dff5e);border-top:2px solid var(--hi,#4a4e5a);font:12px/1.4 var(--font,sans-serif);pointer-events:none;white-space:pre-line;display:none;max-height:3.2em;overflow:hidden}`;
+#jtip-p{position:fixed;left:8px;bottom:8px;z-index:2147482999;width:max-content;max-width:min(380px,45vw);padding:3px 8px;background:var(--lcdbg,#0a1608);color:var(--lcd,#9dff5e);border:2px solid;border-color:var(--lo,#0c0d10) var(--hi,#4a4e5a) var(--hi,#4a4e5a) var(--lo,#0c0d10);border-radius:var(--r,0);font:11px/1.35 var(--font,sans-serif);opacity:.96;pointer-events:none;white-space:pre-line;display:none;max-height:4.2em;overflow:hidden}`;
   document.head.appendChild(css);
   bub=document.createElement("div");bub.id="jtip-b";bub.setAttribute("data-noi18n","");bub.setAttribute("role","tooltip");
   pan=document.createElement("div");pan.id="jtip-p";pan.setAttribute("data-noi18n","");pan.setAttribute("aria-hidden","true");
@@ -20,7 +20,7 @@ function mk(){
 }
 function tipOf(el){
   for(let e=el;e&&e.nodeType===1;e=e.parentElement){
-    if(e.id==="jtip-b"||e.id==="jtip-p")return null;
+    if(e.id==="jtip-b"||e.id==="jtip-p"||e.tagName==="IFRAME"||e.tagName==="FRAME")return null;
     const dt=e.getAttribute("data-tip");if(dt)return{el:e,text:dt,attr:null};
     const t=e.getAttribute("title");if(t&&t.trim())return{el:e,text:t.trim(),attr:"title",raw:window.JI18N&&JI18N.srcAttr?JI18N.srcAttr(e,"title"):t};
   }
@@ -44,7 +44,15 @@ function place(el){
   let y=r.bottom+8;if(y+h>vh-8)y=Math.max(8,r.top-h-8);
   bub.style.left=x+"px";bub.style.top=y+"px";
 }
+let mx=0,my=0;
+function panelShow(text){
+  pan.textContent=text;pan.style.display="block";
+  // róg dolny po przeciwnej stronie niż kursor, żeby nie zasłaniał tego, co się właśnie obsługuje
+  const right=mx<document.documentElement.clientWidth/2;
+  pan.style.left=right?"auto":"8px";pan.style.right=right?"8px":"auto";
+}
 function onOver(e){
+  mx=e.clientX;my=e.clientY;
   if(mode==="off")return;
   const info=tipOf(e.target);
   if(!info){if(cur&&!cur.contains(e.target))hide();return}
@@ -58,7 +66,7 @@ function onOver(e){
     const info2={el,text:info.text,attr:null};cur=el;
     mk();if(!bub)return;
     const usesB=mode==="bubble"||mode==="both",usesP=mode==="panel"||mode==="both";
-    if(usesP){pan.textContent=info.text;pan.style.display="block"}
+    if(usesP)panelShow(info.text)
     if(usesB){bub.textContent=info.text;place(el)}
   },mode==="panel"?0:350);
 }
@@ -68,7 +76,7 @@ function onFocus(e){
   if(info.attr==="title"){curTitle=info.raw;cur=info.el;info.el.removeAttribute("title")}else cur=info.el;
   mk();if(!bub)return;
   const usesB=mode==="bubble"||mode==="both",usesP=mode==="panel"||mode==="both";
-  if(usesP){pan.textContent=info.text;pan.style.display="block"}
+  if(usesP)panelShow(info.text)
   if(usesB){bub.textContent=info.text;place(info.el)}
 }
 document.addEventListener("mouseover",onOver,true);
