@@ -70,7 +70,7 @@ VE.startLoop=()=>requestAnimationFrame(loop);
 
 /* ---------- sciezki ---------- */
 function newTrack(kind){
- const p=P(),n=p.tracks.filter(t=>t.k===kind).length+1;
+ const p=P(),pre=kind==="v"?"Video ":"Audio ",used=new Set(p.tracks.filter(t=>t.k===kind).map(t=>t.n));let n=1;while(used.has(pre+n))n++; // najmniejszy wolny numer (bez duplikatów po usunięciu ścieżki)
  const t={id:VE.uid(),k:kind,n:(kind==="v"?"Video ":"Audio ")+n,mute:false,lock:false,hide:false};
  if(kind==="v")p.tracks.unshift(t);else p.tracks.push(t);
  return t;

@@ -144,66 +144,86 @@ $("tstart").onclick=()=>VE.seek(0);$("tend").onclick=()=>VE.seek(VE.projDur());
 $("tprev").onclick=()=>VE.opJumpEdit(-1);$("tnext").onclick=()=>VE.opJumpEdit(1);
 $("tvol").oninput=()=>R.setMaster(+$("tvol").value);
 $("tq").onchange=()=>{VE.pvq=$("tq").value;VE.pvSize();VE.rerender()};
-function helpDialog(){
- const rows=[["Spacja","odtwarzaj / pauza"],["J K L","wstecz / pauza / do przodu (kilka razy = szybciej)"],["← →","klatka wstecz / naprzód (Shift = 1 s)"],["↑ ↓","poprzednie / następne cięcie"],["Home / End","początek / koniec"],["B","podziel w kursorze"],["C / V","żyletka / wskaźnik"],["Delete","usuń (Shift+Delete: usuń i zamknij lukę)"],["Ctrl+C V X D","kopiuj, wklej, wytnij, duplikuj"],["Ctrl+A","zaznacz wszystko"],["Ctrl+Z / Y","cofnij / ponów"],["Ctrl+S / O / N","zapisz / otwórz / nowy projekt"],["Ctrl+E","eksport MP4"],["I / O / Alt+X","początek / koniec zakresu eksportu / wyczyść"],["M","znacznik"],["N","przyciąganie"],["[  ]","przytnij początek / koniec do kursora"],["+ − 0","zoom osi: więcej / mniej / dopasuj"],["Ctrl + kółko","zoom osi"],["Shift + kółko","przewijanie osi w poziomie"],["Kółko środkowe","przeciąganie osi"],["? lub /","ta lista skrótów"],["F2 / F3 / F8 / F11","hub / język / motyw / pełny ekran"]];
- const b=E("div","mbody keys");for(const r of rows){b.append(E("b",null,r[0]),E("span",null,r[1]))}
- VE.modal("Skróty klawiszowe",b,[{label:"Zamknij",val:true,pri:true}]);
-}
-
-/* ---------- klawiatura ---------- */
+/* ---------- skróty (shared/keys.js): lista, edytor pod "?" i obsługa klawiatury ---------- */
+const GK={pb:"Odtwarzanie",ed:"Edycja",pr:"Projekt",tl:"Oś czasu",sys:"Systemowe (stałe)"};
+const KEYS=[
+ {id:"play",label:"odtwarzaj / pauza",keys:["Space"],group:GK.pb},
+ {id:"shBack",label:"przewijanie wstecz (J, kilka razy = szybciej)",keys:["J"],group:GK.pb},
+ {id:"shStop",label:"pauza (K)",keys:["K"],group:GK.pb},
+ {id:"shFwd",label:"do przodu (L, kilka razy = szybciej)",keys:["L"],group:GK.pb},
+ {id:"frameBack",label:"klatka wstecz",keys:["Left"],group:GK.pb},
+ {id:"frameFwd",label:"klatka naprzód",keys:["Right"],group:GK.pb},
+ {id:"secBack",label:"1 s wstecz",keys:["Shift+Left"],group:GK.pb},
+ {id:"secFwd",label:"1 s naprzód",keys:["Shift+Right"],group:GK.pb},
+ {id:"prevCut",label:"poprzednie cięcie",keys:["Up"],group:GK.pb},
+ {id:"nextCut",label:"następne cięcie",keys:["Down"],group:GK.pb},
+ {id:"toStart",label:"początek",keys:["Home"],group:GK.pb},
+ {id:"toEnd",label:"koniec",keys:["End"],group:GK.pb},
+ {id:"split",label:"podziel w kursorze",keys:["B"],group:GK.ed},
+ {id:"razor",label:"żyletka (włącz / wyłącz)",keys:["C"],group:GK.ed},
+ {id:"select",label:"wskaźnik",keys:["V"],group:GK.ed},
+ {id:"del",label:"usuń",keys:["Delete","Backspace"],group:GK.ed},
+ {id:"delGap",label:"usuń i zamknij lukę",keys:["Shift+Delete","Shift+Backspace"],group:GK.ed},
+ {id:"copy",label:"kopiuj",keys:["Ctrl+C"],group:GK.ed},
+ {id:"cut",label:"wytnij",keys:["Ctrl+X"],group:GK.ed},
+ {id:"paste",label:"wklej",keys:["Ctrl+V"],group:GK.ed},
+ {id:"dup",label:"duplikuj",keys:["Ctrl+D"],group:GK.ed},
+ {id:"selAll",label:"zaznacz wszystko",keys:["Ctrl+A"],group:GK.ed},
+ {id:"undo",label:"cofnij",keys:["Ctrl+Z"],group:GK.ed},
+ {id:"redo",label:"ponów",keys:["Ctrl+Y","Ctrl+Shift+Z"],group:GK.ed},
+ {id:"marker",label:"znacznik",keys:["M"],group:GK.ed},
+ {id:"snap",label:"przyciąganie",keys:["N"],group:GK.ed},
+ {id:"ioIn",label:"początek zakresu eksportu",keys:["I"],group:GK.ed},
+ {id:"ioOut",label:"koniec zakresu eksportu",keys:["O"],group:GK.ed},
+ {id:"ioClear",label:"wyczyść zakres eksportu",keys:["Alt+X"],group:GK.ed},
+ {id:"trimS",label:"przytnij początek do kursora",keys:["["],group:GK.ed},
+ {id:"trimE",label:"przytnij koniec do kursora",keys:["]"],group:GK.ed},
+ {id:"fNew",label:"nowy projekt",keys:["Ctrl+N"],group:GK.pr},
+ {id:"fOpen",label:"otwórz projekt",keys:["Ctrl+O"],group:GK.pr},
+ {id:"fSave",label:"zapisz projekt",keys:["Ctrl+S"],group:GK.pr},
+ {id:"fExport",label:"eksport MP4",keys:["Ctrl+E"],group:GK.pr},
+ {id:"zIn",label:"zoom osi: więcej",keys:["+","="],group:GK.tl},
+ {id:"zOut",label:"zoom osi: mniej",keys:["-","_"],group:GK.tl},
+ {id:"zFit",label:"zoom osi: dopasuj",keys:["0"],group:GK.tl},
+ {id:"help",label:"ta lista skrótów",keys:["?","/"],group:GK.tl},
+ {id:"esc",label:"anuluj / odznacz",keys:["Esc"],group:GK.tl,fixed:true},
+ {id:"x1",label:"zoom osi (kółko)",keys:["Ctrl+kółko"],group:GK.sys,fixed:true},
+ {id:"x2",label:"przewijanie osi w poziomie",keys:["Shift+kółko"],group:GK.sys,fixed:true},
+ {id:"x3",label:"przeciąganie osi",keys:["Kółko środkowe"],group:GK.sys,fixed:true},
+ {id:"x4",label:"hub",keys:["F2"],group:GK.sys,fixed:true},
+ {id:"x5",label:"język",keys:["F3"],group:GK.sys,fixed:true},
+ {id:"x6",label:"motyw",keys:["F8"],group:GK.sys,fixed:true},
+ {id:"x7",label:"pełny ekran",keys:["F11"],group:GK.sys,fixed:true}
+];
+JKEYS.define("videoeditor",KEYS);
+const KS_PL={title:"Skróty klawiszowe",note:"Kliknij skrót, a potem naciśnij nową kombinację klawiszy. Esc anuluje, Backspace usuwa skrót. F1, F2, F3, F8 i F11 są zarezerwowane.",reset:"Przywróć domyślne",close:"Zamknij",press:"Naciśnij klawisz…",reserved:"Ten klawisz jest zarezerwowany przez program.",fixed:"Ten skrót jest stały dla: ",taken:"Odebrano skrót akcji: ",cleared:"Skrót usunięty.",restored:"Przywrócono domyślne.",clickTip:"Kliknij, a potem naciśnij nową kombinację klawiszy",fixedTip:"Ten skrót jest stały",resetOne:"Przywróć domyślny skrót tej akcji"};
+function helpDialog(){JKEYS.open("videoeditor",{s:KS_PL,names:{Space:"Spacja",Delete:"Delete"}})}
+const KA={
+ play:()=>VE.toggle(),shStop:()=>VE.shuttle(0),shFwd:()=>VE.shuttle(1),shBack:()=>VE.shuttle(-1),
+ frameBack:()=>{VE.pause();VE.seek(Math.max(0,VE.tm-1/VE.proj.fps))},frameFwd:()=>{VE.pause();VE.seek(VE.tm+1/VE.proj.fps)},
+ secBack:()=>{VE.pause();VE.seek(Math.max(0,VE.tm-1))},secFwd:()=>{VE.pause();VE.seek(VE.tm+1)},
+ prevCut:()=>VE.opJumpEdit(-1),nextCut:()=>VE.opJumpEdit(1),toStart:()=>VE.seek(0),toEnd:()=>VE.seek(VE.projDur()),
+ split:()=>VE.opSplit(),razor:()=>setTool(VE.TL.tool==="blade"?"select":"blade"),select:()=>setTool("select"),
+ del:()=>VE.opDelete(false),delGap:()=>VE.opDelete(true),
+ copy:()=>{VE.opCopy()&&VE.toast("Skopiowano")},cut:()=>{if(VE.opCopy())VE.opDelete(false)},paste:()=>VE.opPaste(),dup:()=>VE.opDuplicate(),
+ selAll:()=>VE.select(VE.proj.clips.map(c=>c.id)),undo:()=>VE.undo(),redo:()=>VE.redo(),
+ marker:()=>VE.opMarker(),snap:()=>{VE.snap=!VE.snap;$("bsnap").classList.toggle("on",VE.snap);VE.toast("Przyciąganie: "+(VE.snap?"włączone":"wyłączone"),1200)},
+ ioIn:()=>VE.opIO("in"),ioOut:()=>VE.opIO("out"),ioClear:()=>VE.opIO("clear"),trimS:()=>VE.opTrimToPlayhead("start"),trimE:()=>VE.opTrimToPlayhead("end"),
+ fNew:()=>newDialog(false),fOpen:()=>$("fproj").click(),fSave:()=>VE.saveProject(),fExport:()=>VE.openExport(),
+ zIn:()=>VE.zoomBy(1.4),zOut:()=>VE.zoomBy(1/1.4),zFit:()=>VE.zoomFit(),help:()=>helpDialog()
+};
+const KEEP_TYPING=new Set(["fSave","fOpen","fNew","fExport"]); // w polu tekstowym działają tylko skróty plikowe z Ctrl
 addEventListener("keydown",e=>{
  const tg=e.target,typing=tg&&(tg.tagName==="INPUT"&&tg.type!=="range"&&tg.type!=="checkbox"&&tg.type!=="color"||tg.tagName==="TEXTAREA"||tg.tagName==="SELECT"||tg.isContentEditable);
  if(e.key==="F2"){e.preventDefault();if(EMB)parent.postMessage({type:"jaybs-back"},"*");return}
  if(e.key==="F8"){e.preventDefault();if(EMB)parent.postMessage({type:"jaybs-key",key:"F8"},"*");else setTheme((themeI+1)%TN.length);return}
  if(document.querySelector(".ovl"))return;
- const ctrl=e.ctrlKey||e.metaKey,k=e.key,kl=k.length===1?k.toLowerCase():k;
- if(ctrl){
-  if(typing&&!["s","o","n","e"].includes(kl))return;
-  switch(kl){
-   case"z":e.preventDefault();e.shiftKey?VE.redo():VE.undo();return;
-   case"y":e.preventDefault();VE.redo();return;
-   case"s":e.preventDefault();VE.saveProject();return;
-   case"o":e.preventDefault();$("fproj").click();return;
-   case"n":e.preventDefault();newDialog(false);return;
-   case"e":e.preventDefault();VE.openExport();return;
-   case"c":e.preventDefault();VE.opCopy()&&VE.toast("Skopiowano");return;
-   case"x":e.preventDefault();if(VE.opCopy())VE.opDelete(false);return;
-   case"v":e.preventDefault();VE.opPaste();return;
-   case"d":e.preventDefault();VE.opDuplicate();return;
-   case"a":e.preventDefault();VE.select(VE.proj.clips.map(c=>c.id));return;
-  }
-  return;
- }
- if(typing)return;
- const fr=1/VE.proj.fps;
- switch(kl){
-  case" ":e.preventDefault();VE.toggle();break;
-  case"k":VE.shuttle(0);break;
-  case"l":VE.shuttle(1);break;
-  case"j":VE.shuttle(-1);break;
-  case"ArrowLeft":e.preventDefault();VE.pause();VE.seek(Math.max(0,VE.tm-(e.shiftKey?1:fr)));break;
-  case"ArrowRight":e.preventDefault();VE.pause();VE.seek(VE.tm+(e.shiftKey?1:fr));break;
-  case"ArrowUp":e.preventDefault();VE.opJumpEdit(-1);break;
-  case"ArrowDown":e.preventDefault();VE.opJumpEdit(1);break;
-  case"Home":e.preventDefault();VE.seek(0);break;
-  case"End":e.preventDefault();VE.seek(VE.projDur());break;
-  case"b":VE.opSplit();break;
-  case"c":setTool(VE.TL.tool==="blade"?"select":"blade");break;
-  case"v":setTool("select");break;
-  case"Delete":case"Backspace":e.preventDefault();VE.opDelete(e.shiftKey);break;
-  case"m":VE.opMarker();break;
-  case"n":VE.snap=!VE.snap;$("bsnap").classList.toggle("on",VE.snap);VE.toast("Przyciąganie: "+(VE.snap?"włączone":"wyłączone"),1200);break;
-  case"i":VE.opIO("in");break;
-  case"o":VE.opIO("out");break;
-  case"x":if(e.altKey)VE.opIO("clear");break;
-  case"[":VE.opTrimToPlayhead("start");break;
-  case"]":VE.opTrimToPlayhead("end");break;
-  case"+":case"=":VE.zoomBy(1.4);break;
-  case"-":case"_":VE.zoomBy(1/1.4);break;
-  case"0":VE.zoomFit();break;
-  case"?":case"/":e.preventDefault();helpDialog();break; // "/" działa bez Shifta, "?" tak jak dotąd
-  case"Escape":if(VE.TL.tool==="blade")setTool("select");else VE.select([]);break;
- }
+ const id=JKEYS.actionFor("videoeditor",e),ctrl=e.ctrlKey||e.metaKey;
+ if(id==="esc"){if(!typing){if(VE.TL.tool==="blade")setTool("select");else VE.select([])}return}
+ if(!id)return; // kombinacja bez przypisania: przeglądarka robi swoje (jak dotąd)
+ if(typing&&!(ctrl&&KEEP_TYPING.has(id)))return;
+ if(id==="help"||id==="play"||id==="frameBack"||id==="frameFwd"||id==="secBack"||id==="secFwd"||id==="prevCut"||id==="nextCut"||id==="toStart"||id==="toEnd"||id==="del"||id==="delGap"||ctrl||/^f/.test(id)||id==="selAll")e.preventDefault();
+ KA[id]&&KA[id]();
 });
 
 /* ---------- uklad: dzielnik osi czasu ---------- */
