@@ -27,6 +27,11 @@ const kcolHi=(k)=>cols?mix(cols.tx,KC[k]||"#888",.45):"#aaa";
 
 const tx=t=>HEAD+(t-TL.t0)*TL.pps,xt=x=>TL.t0+(x-HEAD)/TL.pps;
 TL.tx=tx;TL.xt=xt;
+// zakres przewijania poziomego (jak w DaVinci): lewy brzeg zablokowany na 0, z prawej mozna zajechac tak, ze koniec projektu (lub kursor) jest w 1/4 widoku (gdy calosc sie miesci: brak przewijania)
+TL.span=()=>Math.max(.01,(TL.w-HEAD)/TL.pps);
+TL.endT=()=>Math.max(VE.projDur?VE.projDur():0,VE.tm||0);
+TL.maxT0=()=>{const sp=TL.span(),over=TL.endT()-sp;return over<=0?0:over+Math.min(over,sp*.75)}; // gdy calosc miesci sie w widoku: brak przewijania; potem plynnie do "koniec w 1/4 widoku"
+TL.setT0=v=>{TL.t0=clamp(isFinite(v)?v:0,0,TL.maxT0())};
 const fmt=(t,fps)=>{t=Math.max(0,t||0);const m=Math.floor(t/60),r=t-m*60,w=Math.floor(r),f=Math.floor((r-w)*(fps||30)+1e-6);return String(m).padStart(2,"0")+":"+String(w).padStart(2,"0")+":"+String(f).padStart(2,"0")};
 VE.fmtT=fmt;
 
@@ -60,9 +65,13 @@ let pend=false;
 VE.redraw=()=>{if(pend)return;pend=true;requestAnimationFrame(()=>{pend=false;draw()})};
 function rlabel(t,step){const m=Math.floor(t/60),r=t-m*60;if(step>=1)return m+":"+String(Math.floor(r+1e-6)).padStart(2,"0");return m+":"+(r<10?"0":"")+r.toFixed(step<.1?2:1)}
 function niceStep(pps){const target=90/pps,c=[.04,.1,.2,.5,1,2,5,10,15,30,60,120,300,600,1800,3600];for(const s of c)if(s>=target)return s;return 3600}
+// geometria paska poziomego: null gdy caly zakres miesci sie w widoku
+TL.hsb=()=>{const span=TL.span(),mx=TL.maxT0();if(mx<=1e-6)return null;
+ const x0=HEAD,x1=TL.w-2,tot=mx+span,tw=Math.max(30,(x1-x0)*span/tot),tx0=x0+(x1-x0-tw)*(TL.t0/mx);
+ return{x0,x1,y:TL.h-11,h:8,tx:tx0,tw,mx}};
 function draw(){
  if(!cols)readCols();
- resize();fitSizes();
+ resize();fitSizes();TL.setT0(TL.t0);
  const p=VE.proj;const W=TL.w,H=TL.h;
  g.setTransform(TL.dpr,0,0,TL.dpr,0,0);g.globalAlpha=1;g.globalCompositeOperation="source-over";g.filter="none";
  g.fillStyle=mix(cols.bg,"#000",.25);g.fillRect(0,0,W,H);
@@ -136,6 +145,8 @@ function draw(){
  // kursor
  const phx=tx(VE.tm);
  if(phx>=HEAD-1&&phx<=W){g.fillStyle="#ff4b4b";g.fillRect(px(phx),0,2,H);g.beginPath();g.moveTo(phx-6,0);g.lineTo(phx+7,0);g.lineTo(phx+1,10);g.closePath();g.fill()}
+ // pasek przewijania poziomego (przeciagalny; klik w tor = strona w te strone)
+ {const sb=TL.hsb();if(sb){g.fillStyle="rgba(255,255,255,.07)";g.fillRect(sb.x0,sb.y,sb.x1-sb.x0,sb.h);g.fillStyle=TL.drag&&TL.drag.k==="hsb"?cols.acc:"rgba(255,255,255,.32)";g.fillRect(sb.tx,sb.y+1,sb.tw,sb.h-2)}}
  // pasek przewijania pionowego
  if(TL.contentH>H){const th=Math.max(24,H*(H/TL.contentH)),ty=RULER+(H-RULER-th)*(TL.y0/(TL.contentH-H));g.fillStyle="rgba(255,255,255,.25)";g.fillRect(W-5,ty,4,th)}
  // pusty projekt
@@ -202,6 +213,7 @@ function rowAt(y){return TL.rows.find(r=>y>=r.y&&y<r.y+r.h)}
 function hitTest(x,y){
  const p=VE.proj;if(!p)return{k:"none"};
  if(y<RULER)return x<HEAD?{k:"corner"}:{k:"ruler"};
+ {const sb=TL.hsb();if(sb&&y>=sb.y-2&&x>=sb.x0&&x<=sb.x1&&!TL.drag)return{k:"hscroll",sb};}
  const r=rowAt(y);
  if(x<HEAD){
   if(!r)return{k:"none"};
@@ -258,6 +270,10 @@ cv.addEventListener("mousedown",e=>{
  const m=ev(e),h=hitTest(m.x,m.y);
  if(e.button===2)return;
  if(e.button===1){TL.drag={k:"pan",x:m.x,t0:TL.t0};e.preventDefault();return}
+ if(h.k==="hscroll"){const sb=h.sb;
+  if(m.x>=sb.tx&&m.x<=sb.tx+sb.tw)TL.drag={k:"hsb",x:m.x,t0:TL.t0};
+  else{TL.setT0(TL.t0+(m.x<sb.tx?-1:1)*TL.span()*.9);TL.drag={k:"hsb",x:m.x,t0:TL.t0}}
+  VE.redraw();return}
  if(h.k==="ruler"||h.k==="corner"){TL.drag={k:"scrub"};VE.seek(snapTo(xt(m.x),null).t);return}
  if(h.k==="hmute"){h.tr[h.tr.k==="v"?"hide":"mute"]=!h.tr[h.tr.k==="v"?"hide":"mute"];VE.commit("trk");VE.rerender();VE.redraw();return}
  if(h.k==="hlock"){h.tr.lock=!h.tr.lock;VE.commit("trk");VE.redraw();return}
@@ -293,7 +309,10 @@ addEventListener("mousemove",e=>{
   return;
  }
  const p=VE.proj;
- if(d.k==="pan"){TL.t0=Math.max(-5,d.t0-(m.x-d.x)/TL.pps);VE.redraw();return}
+ TL.lm={cx:e.clientX,cy:e.clientY};
+ if(d.k==="pan"){TL.setT0(d.t0-(m.x-d.x)/TL.pps);VE.redraw();return}
+ if(d.k==="hsb"){const sb=TL.hsb();if(sb){const room=sb.x1-sb.x0-sb.tw;if(room>0)TL.setT0(d.t0+(m.x-d.x)/room*sb.mx)}VE.redraw();return}
+ autoScrollKick();
  if(d.k==="scrub"){VE.seek(Math.max(0,snapTo(xt(m.x),null).t));return}
  if(d.k==="move"){
   if(!d.moved&&Math.hypot(m.x-d.x,m.y-d.y)<4)return;
@@ -369,15 +388,31 @@ cv.addEventListener("contextmenu",e=>{
 cv.addEventListener("wheel",e=>{
  e.preventDefault();const m=ev(e);
  if(e.ctrlKey||e.metaKey){
-  const tt=xt(m.x),f=Math.exp(-e.deltaY*.0016);TL.pps=clamp(TL.pps*f,.5,1200);TL.t0=tt-(m.x-HEAD)/TL.pps;VE.redraw();
- }else if(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY)){TL.t0=Math.max(-5,TL.t0+(e.deltaX||e.deltaY)/TL.pps*1.2);VE.redraw()}
+  const tt=xt(m.x),f=Math.exp(-e.deltaY*.0016);TL.pps=clamp(TL.pps*f,.5,1200);TL.setT0(tt-(m.x-HEAD)/TL.pps);VE.redraw();
+ }else if(e.altKey){ // Alt + kolko = zoom jak w DaVinci
+  const tt=xt(m.x),f=Math.exp(-(e.deltaY||e.deltaX)*.0016);TL.pps=clamp(TL.pps*f,.5,1200);TL.setT0(tt-(m.x-HEAD)/TL.pps);VE.redraw();
+ }else if(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY)||m.y<RULER||TL.contentH<=TL.h+1){ // poziomo: Shift, gest poziomy, nad linijka albo gdy nie ma co przewijac w pionie
+  TL.setT0(TL.t0+(e.deltaX||e.deltaY)/TL.pps*1.2);VE.redraw()}
  else{TL.y0=clamp(TL.y0+e.deltaY,0,Math.max(0,TL.contentH-TL.h));VE.redraw()}
 },{passive:false});
 cv.tabIndex=0;
 // zoom
-VE.zoomBy=f=>{const mid=VE.tm;const vis=xt(HEAD),pos=(mid-TL.t0);TL.pps=clamp(TL.pps*f,.5,1200);TL.t0=mid-pos*(1/f)*1;TL.t0=Math.max(-5,mid-(mid-vis)/f);VE.redraw()};
-VE.zoomFit=()=>{const d=Math.max(2,VE.projDur()*1.05);TL.pps=clamp((TL.w-HEAD-20)/d,.5,1200);TL.t0=0;VE.redraw()};
-VE.ensureVisible=()=>{const x=tx(VE.tm);if(x>TL.w-30||x<HEAD){TL.t0=Math.max(-5,VE.tm-(TL.w-HEAD)*.15/TL.pps)}};
+// zoom przyciskami/klawiszami: kotwica = kursor odtwarzania, gdy widac go w oknie, inaczej srodek widoku (czas pod kotwica zostaje w tym samym miejscu ekranu)
+VE.zoomBy=f=>{const inView=VE.tm>=TL.t0&&VE.tm<=TL.t0+TL.span();const anc=inView?VE.tm:TL.t0+TL.span()/2,off=anc-TL.t0;
+ const p0=TL.pps;TL.pps=clamp(TL.pps*f,.5,1200);TL.setT0(anc-off*p0/TL.pps);VE.redraw()};
+VE.zoomFit=()=>{const d=Math.max(2,VE.projDur()*1.05);TL.pps=clamp((TL.w-HEAD-20)/d,.5,1200);TL.t0=0;TL.setT0(0);VE.redraw()};
+VE.ensureVisible=()=>{const x=tx(VE.tm);if(x>TL.w-30||x<HEAD){TL.setT0(VE.tm-(TL.w-HEAD)*.15/TL.pps)}};
+// auto-przewijanie przy przeciaganiu (kursor/klip/przyciecie/fade) blisko prawej lub lewej krawedzi osi
+let asT=0;
+function autoScrollKick(){if(asT)return;asT=setInterval(()=>{
+  const d=TL.drag,lm=TL.lm;if(!d||!lm||!(d.k==="scrub"||d.k==="move"||d.k==="trimL"||d.k==="trimR"||d.k==="fadein"||d.k==="fadeout")||d.k==="move"&&!d.moved){clearInterval(asT);asT=0;return}
+  const r=cv.getBoundingClientRect(),x=lm.cx-r.left,Z=48;let v=0;
+  if(x>TL.w-Z)v=Math.min(1,(x-(TL.w-Z))/Z);else if(x<HEAD+Z)v=-Math.min(1,(HEAD+Z-x)/Z);
+  if(!v){return}
+  const old=TL.t0;TL.setT0(old+v*22/TL.pps);const dl=TL.t0-old;
+  if(!dl)return;if(d.k==="move")d.x-=dl*TL.pps;
+  dispatchEvent(new MouseEvent("mousemove",{clientX:lm.cx,clientY:lm.cy,buttons:1}));VE.redraw();
+ },30)}
 new ResizeObserver(()=>VE.redraw()).observe(cv);
 
 /* ---------- upuszczanie z panelu MEDIA / z Eksploratora ---------- */

@@ -94,3 +94,11 @@ Krzywa Beziera (etap 2): przy kluczu ustawionym na "krzywa Beziera" przejście d
 (domyślnie ease-in-out). Krzywa może przestrzelić (efekt sprężyny), ale wartość i tak jest przycinana do zakresu parametru.
 Podział klipu dzieli krzywą dokładnie, więc automatyzacja po obu stronach cięcia wygląda tak samo jak przed. Edycja uchwytów krzywej - etap 3.
 Pomiar eksportu: w oknie eksportu widać średnie czasy etapów na klatkę (wczytanie źródła, render, odczyt obrazu, czekanie na koder).
+
+NAWIGACJA PO OSI CZASU (Video Editor)
+Lewy brzeg osi jest zablokowany na 0:00 (jak w DaVinci), nie da się już odjechać w ujemny czas. W prawo można przewinąć tak, że koniec projektu
+jest w 1/4 widoku; gdy cały projekt mieści się w oknie, oś w ogóle się nie przesuwa. Na dole osi jest przeciągalny pasek przewijania poziomego
+(klik w tor = o stronę). Kółko myszy: pionowo przewija ścieżki, a gdy nie ma co przewijać w pionie albo nad linijką - przesuwa w poziomie;
+Ctrl+kółko lub Alt+kółko = zoom względem kursora myszy; przyciski/klawisze zoomu trzymają kursor odtwarzania w tym samym miejscu ekranu.
+Przeciąganie kursora, klipu, przycięcia lub fade przy lewej/prawej krawędzi osi automatycznie przewija widok.
+Napis "Upuść pliki..." znika zawsze po upuszczeniu (także na oś czasu), po Esc i po opuszczeniu okna.
