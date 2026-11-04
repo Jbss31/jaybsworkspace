@@ -112,3 +112,11 @@ Technicznie: Visualizer działa w ukrytej ramce (modules/visualizer/vzhost.js) i
 więc liczy klatki kolejno od wybranej chwili z rozbiegiem; po przewinięciu podgląd liczy od nowa (chwila czekania). Podgląd jest w małej rozdzielczości
 (ok. 20 kl./s) i na wolnym komputerze może nie nadążać; eksport liczy każdą klatkę dokładnie w pełnej rozdzielczości (trwa dłużej niż zwykły eksport).
 Podział klipu, przycinanie, zapis i odczyt projektu działają jak przy innych klipach. Klip nie gra dźwięku - muzykę gra klip audio na osi.
+
+EDYTOR KRZYWYCH AUTOMATYZACJI (Video Editor, etap 3)
+Przycisk "Krzywe" na pasku (albo ∿ przy parametrze w panelu klipu) otwiera pasek pod osią czasu z krzywą wybranego parametru zaznaczonego klipu.
+Oś czasu paska jest ta sama co na timeline (przewijanie i zoom działają razem). Punkt przeciągasz myszką (czas przyciąga się do klatek, Alt = bez
+przyciągania; wartość z Shiftem zmienia się 5x wolniej); dwuklik na krzywej dodaje punkt bez zmiany kształtu; prawy przycisk na punkcie zmienia płynność
+odcinka (gładka / liniowa / skokowa / krzywa Beziera); przy krzywej Beziera widać dwa uchwyty odcinka (jak w FL Studio); Delete usuwa zaznaczony punkt;
+kółko myszy zmienia skalę wartości, Ctrl/Alt+kółko to zoom czasu; pola "czas" i "wartość" pozwalają wpisać dokładne liczby. Każda zmiana to osobny
+krok cofania (Ctrl+Z). Zmiany widać od razu w podglądzie. Krzywa jest zapisywana w projekcie razem z klipem.
