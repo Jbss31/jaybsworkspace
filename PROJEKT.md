@@ -67,7 +67,7 @@ Stare projekty muszą się wczytywać (sanitize uzupełnia brakujące pola).
 
 Stan sprawdzony w kodzie lokalnym: **`main` = `d63f3c9` (Merge PR #21), pobrane 2026-11-04 17:22.**
 Stan sprawdzony w kodzie lokalnym: **`main` = `84cfed6` (Merge PR #24), Pull 2026-11-04 20:23.** Lokalny folder = GitHub `main` (te same commity, buildy #22–#24 zielone).
-
+g
 ### Zrobione (jest w kodzie)
 - PR #1 sprzątanie; PR #2 Etap 1 (B1 stałe przyciski play, C1 nazwy ścieżek, C8 skrót „/”, C11 F11 per moduł).
 - PR #3–#6 tłumaczenia EN/PL: hub, VE, Visualizer, Renamer, LUFS, Converter.
