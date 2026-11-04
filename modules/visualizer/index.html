@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><script src="../../shared/i18n.js"></script><script src="../../shared/lang/pl.js"></script><title>Jaybs Audio Visualizer</title>
+<html lang="en"><head><meta charset="utf-8"><script src="../../shared/i18n.js"></script><script src="../../shared/lang/pl.js"></script><script src="../../shared/lang/pl.visualizer.js"></script><title>Jaybs Audio Visualizer</title>
 <style>
 :root{--bg:#17181c;--pan:#26282f;--hi:#4a4e5a;--lo:#0c0d10;--lcd:#9dff5e;--lcdbg:#0a1608;--acc:#ff9d2e;--tx:#c9ccd6}
 *{box-sizing:border-box}
@@ -55,7 +55,7 @@ body.exporting #side,body.exporting #player{pointer-events:none;opacity:.55}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 </style></head><body>
 <div id="left">
- <div id="title"><button id="back" hidden title="Wróć do huba (F2)" aria-label="Wróć do huba" style="padding:0 7px;margin-right:8px;letter-spacing:0">◀</button>JAYBS AUDIO VISUALIZER &nbsp;<small id="hint" style="opacity:.85"></small></div>
+ <div id="title"><button id="back" hidden title="Back to hub (F2)" aria-label="Back to hub" style="padding:0 7px;margin-right:8px;letter-spacing:0">◀</button>JAYBS AUDIO VISUALIZER &nbsp;<small id="hint" style="opacity:.85"></small></div>
  <div id="stage" class="inset"><canvas id="cv"></canvas><canvas id="cv2" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none"></canvas><div id="err" style="position:absolute;left:6px;top:6px;color:#ff6b6b;font-size:11px;z-index:5;pointer-events:none"></div><div id="mas"><canvas id="mc" width="200" height="260"></canvas><img id="mi" alt="" style="display:none;height:260px"></div></div>
  <div id="player" class="bevel">
   <div id="lcd" class="inset"><div id="time">00:00</div><div id="name">Drop audio files here</div><span id="note" style="position:absolute;right:8px;top:8px;font-size:15px"></span></div>
