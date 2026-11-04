@@ -77,3 +77,9 @@ W panelach z suwakami liczbę obok nazwy można przeciągać myszką w lewo i w 
 klik w liczbę pozwala wpisać wartość (Enter zatwierdza, Esc anuluje), dwuklik przywraca wartość domyślną (tam, gdzie jest znana).
 Suwak z przytrzymanym Shift lub Ctrl też działa precyzyjnie / szybko. W Video Editorze suwak leży pod nazwą na całą szerokość panelu.
 Kliknięcie prawym przyciskiem na nagłówku ścieżki daje "Przesuń ścieżkę wyżej / niżej"; w edytorze Visualizera przeciągnięcie paska z nazwą klipu na inny klip zamienia ich wygląd.
+
+STYL KOŁA NUT (Visualizer)
+Po wybraniu trybu "Note Wheel" lub "808 Note Wheel" pod listą trybów pojawia się wybór stylu koła: Classic (dotychczasowy),
+Vinyl (płyta z ramieniem gramofonu), Neon (świecące pierścienie i trójkąt akordu), Retro dial (analogowa tarcza z lampkami i okienkiem LCD)
+oraz Flower (płatki o długości zależnej od siły nuty). Kolory biorą się z trzech kolorów palety, a poświata z suwaka Glow.
+Styl zapisuje się w presetach, w projekcie i w klipach edytora osi czasu. Domyślnie zostaje Classic.
