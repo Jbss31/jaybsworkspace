@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pl"><head><meta charset="utf-8"><script src="../../shared/i18n.js"></script><script src="../../shared/lang/pl.js"></script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Audio Converter</title>
+<html lang="pl"><head><meta charset="utf-8"><script src="../../shared/i18n.js"></script><script src="../../shared/lang/pl.js"></script><script src="../../shared/lang/en.common.js"></script><script src="../../shared/lang/en.converter.js"></script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Audio Converter</title>
 <style>
 :root{--bg:#17181c;--pg:#26282f;--hi:#4a4e5a;--lo:#0c0d10;--lcd:#9dff5e;--lcdbg:#0a1608;--acc:#ff9d2e;--tx:#c9ccd6;--tbar:#444;--tbt:#fff;--r:0px;--font:"Lucida Console","Courier New",monospace;--bad:#ff6b6b;--pacc:#ff9d2e;--lacc:#ff9d2e}
 *{box-sizing:border-box}
@@ -108,6 +108,8 @@ const QUAL={
  ogg:[["q10","q10 (ok. 500 kbps)"],["q8","q8 (ok. 256 kbps)"],["q6","q6 (ok. 192 kbps)"],["q4","q4 (ok. 128 kbps)"]],
  opus:[["b256","256 kbps"],["b192","192 kbps"],["b128","128 kbps"],["b96","96 kbps"],["b64","64 kbps"]]
 };
+const T=(x,...a)=>window.JI18N?JI18N.t(x,...a):x;  // tekst składany w kodzie
+const kHz=r=>{const v=(r/1000).toString();return(window.JI18N&&JI18N.lang==="pl"?v.replace(".",","):v)+" kHz"};
 const LOSSLESS_FMT=["wav","aiff","flac","alac"];
 let caps=null,items=[],uid=0,running=false,stopFlag=false,curJob=null,outDir=null;
 
@@ -192,15 +194,15 @@ async function refreshPlan(){
     const r=await rpc("plan",readSettings(),it.info);
     if(!r.ok){box.textContent=r.error||"Błąd planu";return}
     const p=r.plan;box.textContent="";
-    const b=document.createElement("b");b.textContent="Plan dla „"+it.name+"”: ";box.appendChild(b);
+    const b=document.createElement("b");b.textContent=T("Plan dla „{0}”: ",it.name);box.appendChild(b);
     const parts=[FMT_LABEL[p.format]];
-    if(p.quality){const q=(QUAL[p.format]||[]).find(x=>x[0]===p.quality);if(q)parts.push(q[1])}
+    if(p.quality){const q=(QUAL[p.format]||[]).find(x=>x[0]===p.quality);if(q)parts.push(T(q[1]))}
     if(p.outBits)parts.push(p.outBits==="32f"?"32-bit float":p.outBits+"-bit");
-    parts.push((p.rate/1000).toString().replace(".",",")+" kHz");
-    parts.push(p.channels===1?"mono":p.channels===2?"stereo":p.channels+" kan.");
-    if(p.dither&&p.dither!=="none")parts.push("dithering "+({tpdf:"TPDF",tpdf_hp:"TPDF-HP",shibata:"Shibata"}[p.dither]||p.dither));
+    parts.push(kHz(p.rate));
+    parts.push(p.channels===1?"mono":p.channels===2?"stereo":T("{0} kan.",p.channels));
+    if(p.dither&&p.dither!=="none")parts.push(T("dithering {0}",{tpdf:"TPDF",tpdf_hp:"TPDF-HP",shibata:"Shibata"}[p.dither]||p.dither));
     if(p.rate!==it.info.sampleRate)parts.push("resampling "+p.resampler);
-    if(p.lossless)parts.push("bezstratnie (weryfikowalne)");
+    if(p.lossless)parts.push(T("bezstratnie (weryfikowalne)"));
     box.appendChild(document.createTextNode(parts.join(" · ")));
     for(const n of p.notes||[]){const s=document.createElement("span");s.className="n";s.textContent="ℹ "+n;box.appendChild(s)}
     for(const w of p.warnings||[]){const s=document.createElement("span");s.className="w";s.textContent="⚠ "+w;box.appendChild(s)}
@@ -210,12 +212,13 @@ async function refreshPlan(){
 
 // ---------- lista plików ----------
 const fmtSize=b=>b>=1048576?(b/1048576).toFixed(1)+" MB":Math.max(1,Math.round(b/1024))+" kB";
+const tipOf=it=>{const r=it.result;return[...(r.warnings||[]).map(w=>"⚠ "+T(w)),...(r.notes||[]).map(n=>"ℹ "+T(n))].join("\n")+"\n"+r.out};
 const fmtT=s=>{s=Math.round(s);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 function srcText(i){
   if(!i||!i.ok)return"—";
   const d=i.depth===null||i.depth===undefined?"":i.depth==="32f"?" 32f":i.depth==="64f"?" 64f":" "+i.depth+"-bit";
   const ch=i.channels===1?"mono":i.channels===2?"stereo":i.channels+"ch";
-  return i.codec.toUpperCase()+d+" · "+(i.sampleRate/1000).toString().replace(".",",")+" kHz · "+ch+(i.kbps&&!i.lossless?" · "+i.kbps+" kbps":"")+" · "+fmtT(i.duration);
+  return i.codec.toUpperCase()+d+" · "+kHz(i.sampleRate)+" · "+ch+(i.kbps&&!i.lossless?" · "+i.kbps+" kbps":"")+" · "+fmtT(i.duration);
 }
 function renderRows(){
   const tb=$("rows");tb.textContent="";
@@ -294,8 +297,7 @@ async function convertAll(){
         if(r.verified===true)bits.push("bezstratność potwierdzona ✓");
         if(typeof r.gain==="number"&&Math.abs(r.gain)>0.005)bits.push(`gain ${r.gain>0?"+":""}${r.gain.toFixed(2)} dB`);
         it.msg=bits.join(" · ");
-        const extra=[...(r.warnings||[]).map(w=>"⚠ "+w),...(r.notes||[]).map(n=>"ℹ "+n)];
-        it.tip=extra.join("\n")+"\n"+r.out;
+        it.tip=tipOf(it);
         if(r.warnings&&r.warnings.length)it.msg+=" · ⚠ "+r.warnings[0];
       }
     }catch(e){it.state="err";it.msg="Błąd: "+e.message}
@@ -348,5 +350,6 @@ function fillQuality2(){ // po wczytaniu ustawien: odtworz zaleznosci pol
   const f=$("fmt").value;if(!f)return;fillQualityLocks();
 }
 if(EMB){addEventListener("keydown",e=>{if(e.key==="F2"||e.key==="F8"){e.preventDefault();parent.postMessage({type:"jaybs-key",key:e.key},"*")}});parent.postMessage({type:"jaybs-ready",module:"converter"},"*")}else applyTheme(0);
+if(window.JI18N)JI18N.onChange(()=>{const tds=document.querySelectorAll("#rows td.src");items.forEach((it,i)=>{if(tds[i])tds[i].textContent=srcText(it.info)});for(const it of items)if(it.result)it.tip=tipOf(it);document.querySelectorAll("#rows td.st .t").forEach((el,i)=>{if(items[i]&&items[i].tip)el.title=items[i].tip});schedulePlan()});
 init();
 </script></body></html>
