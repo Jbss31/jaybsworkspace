@@ -263,6 +263,15 @@ VE.opDelTrack=function(){
  if(p.tracks.filter(x=>x.k===t.k).length<2){VE.toast("Musi zostać co najmniej jedna ścieżka każdego rodzaju.");return}
  p.tracks=p.tracks.filter(x=>x.id!==id);VE.selTrack=null;VE.commit("trk");VE.onSel&&VE.onSel();VE.redraw();
 };
+VE.opMoveTrack=function(dir){
+ // zamiana miejscami z sąsiednią ścieżką TEGO SAMEGO rodzaju (wideo z wideo, audio z audio); klipy jadą razem ze ścieżką
+ const p=P(),id=VE.selTrack;if(!id)return;const t=VE.trk(id);if(!t)return;
+ const same=p.tracks.filter(x=>x.k===t.k),i=same.indexOf(t),j=i+dir;
+ if(j<0||j>=same.length){VE.toast(dir<0?"To już najwyższa ścieżka.":"To już najniższa ścieżka.");return}
+ const a=p.tracks.indexOf(t),b=p.tracks.indexOf(same[j]);
+ p.tracks[a]=same[j];p.tracks[b]=t;
+ VE.commit("trk");VE.onSel&&VE.onSel();VE.rerender&&VE.rerender();VE.redraw();
+};
 VE.opIO=function(which){
  const p=P();
  if(which==="in"){p.ioIn=VE.tm;if(p.ioOut!=null&&p.ioOut<=p.ioIn)p.ioOut=null}
