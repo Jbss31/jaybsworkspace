@@ -61,3 +61,9 @@ UWAGI
 
 - Licencja: wbudowany ffmpeg (pakiet ffmpeg-static) jest na licencji GPL. Przy rozpowszechnianiu programu trzeba to uwzględnić.
 - Konwerter sprawdza przy starcie, które formaty ma dany ffmpeg. Niedostępne są wyszarzone i opisane.
+
+EDYTOR SKRÓTÓW KLAWISZOWYCH
+W Video Editorze (klawisz ? lub /) oraz w edytorze osi czasu w Visualizerze (? lub /, albo przycisk "Skróty klawiszowe…" w inspektorze)
+otwiera się lista skrótów. Kliknij skrót i naciśnij nową kombinację; Esc anuluje, Backspace usuwa skrót, strzałka ↺ przywraca domyślny.
+Jeśli kombinacja jest już zajęta, program zabiera ją poprzedniej akcji i mówi o tym w komunikacie. "Przywróć domyślne" cofa wszystko.
+Klawisze F1, F2, F3, F8 i F11 są zarezerwowane i nie można ich przypisać. Ustawienia są zapamiętywane osobno dla każdego modułu.

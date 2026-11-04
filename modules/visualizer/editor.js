@@ -1006,12 +1006,7 @@ function renderInspector(){
    h("div",{class:"r2"},btn("÷2",()=>{if(ED.an&&ED.an.gridP){ED.an.gridP*=2;TL.dirty=true}},"Grid is twice too fast"),btn("×2",()=>{if(ED.an&&ED.an.gridP){ED.an.gridP/=2;TL.dirty=true}},"Grid is twice too slow"),h("span",{class:"hint"},"Beat grid tempo")));
   let au2=null;try{au2=JSON.parse(localStorage.jaybs_ed_auto_meta||"null")}catch{}
   if(au2)box.append(h("div",{class:"r2"},btn("↺ Restore autosave",restoreAuto,"Load the last autosaved timeline"),h("span",{class:"hint"},new Date(au2.at).toLocaleTimeString())));
-  box.append(h("details",null,h("summary",null,"Shortcuts"),h("div",{class:"hint"},
-   h("div",null,h("kbd",null,"Space")," play / pause   ",h("kbd",null,"K")," pause   ",h("kbd",null,"L")," play (again = faster)   ",h("kbd",null,"J")," rewind"),
-   h("div",null,h("kbd",null,"B")," cut at playhead   ",h("kbd",null,"Delete")," remove selection   ",h("kbd",null,"M")," marker"),
-   h("div",null,h("kbd",null,"←")," ",h("kbd",null,"→")," one frame (Shift = 1 s)   ",h("kbd",null,"↑")," ",h("kbd",null,"↓")," previous / next edit point"),
-   h("div",null,h("kbd",null,"Ctrl+Z")," undo   ",h("kbd",null,"Ctrl+Y")," redo   ",h("kbd",null,"Ctrl+S")," save   ",h("kbd",null,"Ctrl+O")," open"),
-   h("div",null,h("kbd",null,"N")," snap   ",h("kbd",null,"+")," ",h("kbd",null,"−")," zoom   ",h("kbd",null,"0")," fit   Alt = bypass snap   Ctrl+wheel = zoom"))));
+  box.append(h("div",{class:"r2"},btn("Keyboard shortcuts…",openKeys,"Show and change the keyboard shortcuts (? or /)"),h("span",{class:"hint"},"? or /")));
   return;
  }
  if(s.k==="clip"){
@@ -1131,48 +1126,86 @@ function kfEditor(it,kind){
  return wrap;
 }
 
+/* ---------- shortcuts (shared/keys.js) ---------- */
+{const G={pb:"Playback",ed:"Editing",pr:"Project",tl:"Timeline",sys:"System (fixed)"};
+JKEYS.define("visualizer-editor",[
+ {id:"play",label:"play / pause",keys:["Space"],group:G.pb},
+ {id:"back",label:"rewind (repeat = faster)",keys:["J"],group:G.pb},
+ {id:"pause",label:"pause",keys:["K"],group:G.pb},
+ {id:"fwd",label:"play (repeat = faster)",keys:["L"],group:G.pb},
+ {id:"frameBack",label:"one frame back",keys:["Left"],group:G.pb},
+ {id:"frameFwd",label:"one frame forward",keys:["Right"],group:G.pb},
+ {id:"secBack",label:"1 s back",keys:["Shift+Left"],group:G.pb},
+ {id:"secFwd",label:"1 s forward",keys:["Shift+Right"],group:G.pb},
+ {id:"prevEdit",label:"previous edit point",keys:["Up"],group:G.pb},
+ {id:"nextEdit",label:"next edit point",keys:["Down"],group:G.pb},
+ {id:"home",label:"go to start",keys:["Home"],group:G.pb},
+ {id:"end",label:"go to end",keys:["End"],group:G.pb},
+ {id:"split",label:"cut at playhead",keys:["B"],group:G.ed},
+ {id:"del",label:"remove selection",keys:["Delete","Backspace"],group:G.ed},
+ {id:"mark",label:"marker",keys:["M"],group:G.ed},
+ {id:"snap",label:"snap",keys:["N"],group:G.ed},
+ {id:"undo",label:"undo",keys:["Ctrl+Z"],group:G.ed},
+ {id:"redo",label:"redo",keys:["Ctrl+Y","Ctrl+Shift+Z"],group:G.ed},
+ {id:"save",label:"save project",keys:["Ctrl+S"],group:G.pr},
+ {id:"open",label:"open project",keys:["Ctrl+O"],group:G.pr},
+ {id:"zIn",label:"zoom in",keys:["+","="],group:G.tl},
+ {id:"zOut",label:"zoom out",keys:["-","_"],group:G.tl},
+ {id:"fit",label:"fit the timeline",keys:["0"],group:G.tl},
+ {id:"help",label:"this shortcut list",keys:["?","/"],group:G.tl},
+ {id:"esc",label:"deselect / leave the editor",keys:["Esc"],group:G.tl,fixed:true},
+ {id:"x1",label:"bypass snapping while dragging",keys:["Alt+drag"],group:G.sys,fixed:true},
+ {id:"x2",label:"zoom the timeline (wheel)",keys:["Ctrl+wheel"],group:G.sys,fixed:true},
+ {id:"x3",label:"toggle the interface",keys:["Tab"],group:G.sys,fixed:true},
+ {id:"x4",label:"hub",keys:["F2"],group:G.sys,fixed:true},
+ {id:"x5",label:"language",keys:["F3"],group:G.sys,fixed:true},
+ {id:"x6",label:"theme",keys:["F8"],group:G.sys,fixed:true},
+ {id:"x7",label:"fullscreen",keys:["F11"],group:G.sys,fixed:true}]);}
+function openKeys(){JKEYS.open("visualizer-editor")}
+ED.openKeys=openKeys;
 /* ---------- playback keys ---------- */
 let jTimer=0,lRate=1;
 function stopJ(){if(jTimer){clearInterval(jTimer);jTimer=0}}
 function keyHandler(e){
- if(!ED.on||(typeof XR!=="undefined"&&XR))return;
+ if(!ED.on||(typeof XR!=="undefined"&&XR)||E$("jkeys-ovl"))return;
  const tg=e.target,tn=tg&&tg.tagName,ty=tg&&tg.type;
  if(["dlg","xdlg","cfm","gdl","wrn"].some(id=>{const el=E$(id);return el&&getComputedStyle(el).display!=="none"}))return;
  const typing=(tn==="INPUT"&&!/^(range|checkbox|button|color|radio)$/.test(ty))||tn==="TEXTAREA";
  if(typing){if(e.key==="Escape"){tg.blur();e.preventDefault();e.stopImmediatePropagation()}return}
  if(e.target&&e.target.closest&&e.target.closest("#xdlg,#dlg,#cfm,#gdl,#wrn"))return;
- const k=e.key,ctrl=e.ctrlKey||e.metaKey;
+ const k=e.key;
  const eat=()=>{e.preventDefault();e.stopImmediatePropagation()};
- if(ctrl){
-  if(k==="z"||k==="Z"){eat();e.shiftKey?redo():undo();return}
-  if(k==="y"||k==="Y"){eat();redo();return}
-  if(k==="s"||k==="S"){eat();saveProject();return}
-  if(k==="o"||k==="O"){eat();E$("ed_fp").click();return}
-  return;
- }
- if(e.altKey)return;
+ const id=JKEYS.actionFor("visualizer-editor",e);
+ if(!id)return;
  const rng=ty==="range";
- switch(k){
-  case" ":eat();stopJ();lRate=1;au.playbackRate=1;E$("play").click();break;
-  case"k":case"K":eat();stopJ();lRate=1;au.playbackRate=1;if(!au.paused)au.pause();break;
-  case"l":case"L":eat();stopJ();if(au.paused){lRate=1;au.playbackRate=1;E$("play").click()}else{lRate=Math.min(4,lRate*2);au.playbackRate=lRate;toast("Playback ×"+lRate)}break;
-  case"j":case"J":eat();{if(!au.paused)au.pause();au.playbackRate=1;lRate=Math.min(8,(jTimer?lRate:0.5)*2);stopJ();const sp=lRate;jTimer=setInterval(()=>{if(au.currentTime<=0){stopJ();return}seekTo(au.currentTime-.04*sp)},40);toast("Rewind ×"+sp)}break;
-  case"b":case"B":eat();doSplit();break;
-  case"Delete":case"Backspace":eat();if(ED.kfDelete&&ED.kfDelete())break;doDelete();break;
-  case"m":case"M":eat();toggleMark();break;
-  case"n":case"N":eat();ED.snap=!ED.snap;syncBar();toast("Snap "+(ED.snap?"on":"off"));break;
-  case"ArrowLeft":if(rng)return;eat();stopJ();seekTo(ED.tm-(e.shiftKey?1:1/30));break;
-  case"ArrowRight":if(rng)return;eat();stopJ();seekTo(ED.tm+(e.shiftKey?1:1/30));break;
-  case"ArrowUp":if(rng)return;eat();jumpEdit(-1);break;
-  case"ArrowDown":if(rng)return;eat();jumpEdit(1);break;
-  case"Home":eat();seekTo(0);break;
-  case"End":eat();seekTo(dur()-.001);break;
-  case"+":case"=":eat();zoomBy(1.5);break;
-  case"-":case"_":eat();zoomBy(1/1.5);break;
-  case"0":eat();fitView();break;
-  case"Escape":eat();if(ED.sel.k!=="none"){select("none",null)}else ED.close();break;
+ switch(id){
+  case"undo":eat();undo();return;
+  case"redo":eat();redo();return;
+  case"save":eat();saveProject();return;
+  case"open":eat();E$("ed_fp").click();return;
+  case"help":eat();openKeys();return;
+  case"play":eat();stopJ();lRate=1;au.playbackRate=1;E$("play").click();break;
+  case"pause":eat();stopJ();lRate=1;au.playbackRate=1;if(!au.paused)au.pause();break;
+  case"fwd":eat();stopJ();if(au.paused){lRate=1;au.playbackRate=1;E$("play").click()}else{lRate=Math.min(4,lRate*2);au.playbackRate=lRate;toast("Playback ×"+lRate)}break;
+  case"back":eat();{if(!au.paused)au.pause();au.playbackRate=1;lRate=Math.min(8,(jTimer?lRate:0.5)*2);stopJ();const sp=lRate;jTimer=setInterval(()=>{if(au.currentTime<=0){stopJ();return}seekTo(au.currentTime-.04*sp)},40);toast("Rewind ×"+sp)}break;
+  case"split":eat();doSplit();break;
+  case"del":eat();if(ED.kfDelete&&ED.kfDelete())break;doDelete();break;
+  case"mark":eat();toggleMark();break;
+  case"snap":eat();ED.snap=!ED.snap;syncBar();toast("Snap "+(ED.snap?"on":"off"));break;
+  case"frameBack":if(rng)return;eat();stopJ();seekTo(ED.tm-1/30);break;
+  case"frameFwd":if(rng)return;eat();stopJ();seekTo(ED.tm+1/30);break;
+  case"secBack":if(rng)return;eat();stopJ();seekTo(ED.tm-1);break;
+  case"secFwd":if(rng)return;eat();stopJ();seekTo(ED.tm+1);break;
+  case"prevEdit":if(rng)return;eat();jumpEdit(-1);break;
+  case"nextEdit":if(rng)return;eat();jumpEdit(1);break;
+  case"home":eat();seekTo(0);break;
+  case"end":eat();seekTo(dur()-.001);break;
+  case"zIn":eat();zoomBy(1.5);break;
+  case"zOut":eat();zoomBy(1/1.5);break;
+  case"fit":eat();fitView();break;
+  case"esc":eat();if(ED.sel.k!=="none"){select("none",null)}else ED.close();break;
  }
- if(k===" "||k==="k"||k==="K")ED.kfFocus=false;
+ if(id==="play"||id==="pause")ED.kfFocus=false;
 }
 addEventListener("keydown",keyHandler,true);
 
