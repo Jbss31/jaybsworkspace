@@ -49,6 +49,7 @@ const V={
 "Save the current settings as a preset":"Zapisz bieżące ustawienia jako preset",
 "Delete the selected preset":"Usuń zaznaczony preset",
 "Visualization mode":"Tryb wizualizacji",
+"Look of the note wheel":"Wygląd koła nut","Wheel style: Classic":"Styl koła: klasyczny","Wheel style: Vinyl":"Styl koła: winyl","Wheel style: Neon":"Styl koła: neon","Wheel style: Retro dial":"Styl koła: retro tarcza","Wheel style: Flower":"Styl koła: kwiat",
 "First colour":"Pierwszy kolor",
 "Second colour":"Drugi kolor",
 "Third colour":"Trzeci kolor",
