@@ -19,8 +19,8 @@ VE.FPS=[24,25,30,48,50,60];
 
 function newProject(w,h,fps,name){
  return{v:1,name:name||"Bez nazwy",w:w||1920,h:h||1080,fps:fps||30,bg:"#000000",
-  tracks:[{id:"tv3",k:"v",n:"V3",mute:false,lock:false,hide:false},{id:"tv2",k:"v",n:"V2",mute:false,lock:false,hide:false},{id:"tv1",k:"v",n:"V1",mute:false,lock:false,hide:false},
-          {id:"ta1",k:"a",n:"A1",mute:false,lock:false,hide:false},{id:"ta2",k:"a",n:"A2",mute:false,lock:false,hide:false}],
+  tracks:[{id:"tv3",k:"v",n:"Video 3",mute:false,lock:false,hide:false},{id:"tv2",k:"v",n:"Video 2",mute:false,lock:false,hide:false},{id:"tv1",k:"v",n:"Video 1",mute:false,lock:false,hide:false},
+          {id:"ta1",k:"a",n:"Audio 1",mute:false,lock:false,hide:false},{id:"ta2",k:"a",n:"Audio 2",mute:false,lock:false,hide:false}],
   clips:[],trans:[],marks:[],ioIn:null,ioOut:null,assets:[]};
 }
 VE.newProject=newProject;
@@ -313,6 +313,8 @@ function cleanKf(kf,kind){
  }
  return out;
 }
+// stare skrotowe nazwy (V1, A2) zamieniane na pelne (Video 1, Audio 2)
+function oldTrackName(n){const m=/^([VA])(\d{1,2})$/.exec(n);return m?(m[1]==="V"?"Video ":"Audio ")+m[2]:n}
 VE.sanitize=function(o){
  if(!o||typeof o!=="object"||!o.project||typeof o.project!=="object"||o.type!=="jaybs-video-editor")throw new Error("To nie jest projekt Jaybs Video Editor.");
  const p=o.project;
@@ -324,10 +326,10 @@ VE.sanitize=function(o){
   out.tracks=[];const tm=new Map();
   for(const t of p.tracks.slice(0,24)){
    if(!t||(t.k!=="v"&&t.k!=="a"))continue;const id=safeId(t.id,used);tm.set(t.id,id);
-   out.tracks.push({id,k:t.k,n:String(t.n||"").slice(0,12)||(t.k==="v"?"V":"A"),mute:!!t.mute,lock:!!t.lock,hide:!!t.hide});
+   out.tracks.push({id,k:t.k,n:oldTrackName(String(t.n||"").slice(0,12))||(t.k==="v"?"Video":"Audio"),mute:!!t.mute,lock:!!t.lock,hide:!!t.hide});
   }
-  if(!out.tracks.some(t=>t.k==="v"))out.tracks.unshift({id:uid(),k:"v",n:"V1",mute:false,lock:false,hide:false});
-  if(!out.tracks.some(t=>t.k==="a"))out.tracks.push({id:uid(),k:"a",n:"A1",mute:false,lock:false,hide:false});
+  if(!out.tracks.some(t=>t.k==="v"))out.tracks.unshift({id:uid(),k:"v",n:"Video 1",mute:false,lock:false,hide:false});
+  if(!out.tracks.some(t=>t.k==="a"))out.tracks.push({id:uid(),k:"a",n:"Audio 1",mute:false,lock:false,hide:false});
   out._tm=tm;
  }
  const tmap=out._tm||new Map();delete out._tm;
