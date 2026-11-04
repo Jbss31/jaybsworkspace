@@ -1,0 +1,41 @@
+/* Jaybs Workspace - polski (klucz = tekst angielski z kodu). Nowe teksty dopisujemy w sekcji swojego modułu. */
+(function(){
+const hub={
+ "Language":"Język",
+ "F3 or Esc closes this window":"F3 lub Esc zamyka to okno",
+ "Modules":"Moduły",
+ "Theme (F8)":"Motyw (F8)",
+ "Winamp-style visualizations, player, presets, text, live BPM and key, system audio, video export.":"Wizualizacje w stylu Winampa, odtwarzacz, presety, tekst, BPM i klucz na żywo, dźwięk systemowy, eksport wideo.",
+ "27+ modes":"27+ trybów",
+ "your own pictures and a mascot":"własne zdjęcia i maskotka",
+ "video export for YouTube and social media":"eksport wideo pod YouTube i social media",
+ "Multi-track video editor: your own MP4, MOV and other files, audio, titles, effects, transitions and a Visualizer layer.":"Edytor wideo z wieloma ścieżkami: własne pliki MP4, MOV i inne, dźwięk, napisy, efekty, przejścia i warstwa Visualizera.",
+ "trimming, speed 0.25–4×, colour correction":"przycinanie, tempo 0,25–4×, korekcja koloru",
+ "keyframes: position, scale, rotation, opacity":"keyframes: pozycja, skala, obrót, krycie",
+ "MP4 export for YouTube and social media":"eksport MP4 pod YouTube i social media",
+ "Drop your beats and the program detects BPM and key and builds the file names. Listen with a pitch preview, save to a folder or ZIP.":"Wrzuć bity, program wykryje BPM i klucz i ułoży nazwy plików. Odsłuch z podglądem pitchu, zapis do folderu lub ZIP.",
+ "BPM and key detected automatically":"BPM i klucz automatycznie",
+ "edit names and titles":"edycja nazw i tytułów",
+ "files stay on this computer":"pliki zostają na tym komputerze",
+ "Loudness meter for mastering per ITU-R BS.1770 / EBU R128: files or live system audio.":"Miernik głośności do masteringu wg ITU-R BS.1770 / EBU R128: pliki albo dźwięk systemowy na żywo.",
+ "targets: Spotify, YouTube, Apple, club":"cele: Spotify, YouTube, Apple, klub",
+ "High-quality audio file conversion: ffmpeg engine, SoX-class resampling, dithering, LUFS normalization.":"Konwersja plików audio z najwyższą jakością: silnik ffmpeg, resampling klasy SoX, dithering, normalizacja LUFS.",
+ "keeps tags and cover art, lossless verification":"zachowanie tagów i okładek, weryfikacja bezstratności",
+ "batch queue":"kolejka wsadowa",
+ "OPEN ▶":"OTWÓRZ ▶",
+ "Now playing":"Aktualnie odtwarzane",
+ "Play or pause":"Odtwórz lub wstrzymaj",
+ "Pause":"Wstrzymaj",
+ "Nothing is playing":"Nic nie gra",
+ "No module is playing music":"Żaden moduł nie odtwarza muzyki",
+ "F2 back to hub · F3 language · F8 theme · F11 fullscreen · modules keep running in the background when you return to the hub":"F2 wróć do huba · F3 język · F8 motyw · F11 pełny ekran · moduły działają w tle, gdy wrócisz do huba",
+ "The converter only works inside the Jaybs Workspace app.":"Konwerter działa tylko w programie Jaybs Workspace.",
+ "Video export only works inside the Jaybs Workspace app.":"Eksport wideo działa tylko w programie Jaybs Workspace.",
+ "Saving files only works inside the Jaybs Workspace app.":"Zapis plików działa tylko w programie Jaybs Workspace.",
+ "Rejected":"Odrzucono",
+ "Go to: {0}":"Przejdź do: {0}",
+ "playing":"gra",
+ "paused":"wstrzymano"
+};
+JI18N.add("pl",hub);
+})();
