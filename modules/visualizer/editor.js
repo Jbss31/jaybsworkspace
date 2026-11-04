@@ -1021,6 +1021,7 @@ const f2=(v,st)=>{const d=st>=1?0:st>=.1?1:st>=.01?2:3;return(+v).toFixed(d)};
 function sliderRow(label,min,max,step,val,onIn,commitKey){
  const out=h("span",null,f2(val,step)),inp=h("input",{type:"range",min,max,step,value:val,"aria-label":label});
  inp.addEventListener("input",()=>{const v=+inp.value;out.textContent=f2(v,step);onIn(v);commit("~"+(commitKey||("sl"+label)));TL.dirty=true});
+ {const o={min:+min,max:+max,step:+step,get:()=>+inp.value,hint:"Drag the number to change it · Shift = fine · Ctrl = coarse · click = type",done:()=>{},apply:v=>{inp.value=v;const nv=+inp.value;out.textContent=f2(nv,step);onIn(nv);commit("~"+(commitKey||("sl"+label)));TL.dirty=true}};JSCRUB.value(out,o);JSCRUB.range(inp,o)}
  const row=h("div",{class:"r"},h("span",null,label),inp,out);row._set=v=>{inp.value=v;out.textContent=f2(v,step)};return row;
 }
 function textRow(label,val,onChange){const inp=h("input",{type:"text",value:val,"aria-label":label,spellcheck:false});inp.addEventListener("change",()=>onChange(inp.value));return h("div",{class:"r2"},h("span",{style:"width:78px"},label),inp)}

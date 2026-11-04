@@ -39,16 +39,24 @@ function section(par,title,open){
 VE.secOpen={};
 function after(key){VE.commit("~"+key);VE.rerender();VE.redraw()}
 // suwak z polem liczbowym i (opcjonalnie) keyframes
+const SL_DEF={x:.5,y:.5,sc:1,rot:0,al:1,spd:1,tx:.5,ty:.5,trot:0,tal:1,size:.14,famt:1};
 function slider(par,label,o){
- const row=E("div","irow"),lab=E("span","il",label),rng=E("input"),nb=E("input","nb");
- rng.type="range";rng.min=o.min;rng.max=o.max;rng.step=o.step;nb.type="text";nb.size=5;
+ // dwie linie: nazwa + pole wartości (przeciągane) + klatki kluczowe u góry, suwak na całą szerokość pod spodem
+ const row=E("div","irow sl"),lab=E("span","il",label),rng=E("input"),nb=E("input","nb");
+ rng.type="range";rng.min=o.min;rng.max=o.max;rng.step=o.step;nb.type="text";nb.size=6;
  const dp=o.dp!=null?o.dp:(o.step<.01?3:o.step<1?2:o.step<2?1:0);
  const sh=v=>(o.show?o.show(v):num(v,dp))+(o.unit||"");
+ const key=o.key||label;
+ const def=o.def!=null?o.def:(SL_DEF[o.key]!=null?SL_DEF[o.key]:(/^cc/.test(o.key||"")?0:null));
  const upd=()=>{const v=o.get();rng.value=v;if(document.activeElement!==nb)nb.value=sh(v)};
- rng.oninput=()=>{const v=+rng.value;o.set(v);nb.value=sh(v);after(o.key||label);o.onset&&o.onset()};
- nb.onchange=()=>{let v=parseFloat(String(nb.value).replace(",","."));if(isFinite(v)){if(o.parse)v=o.parse(v);v=clamp(v,o.min,o.max);o.set(v);upd();after(o.key||label);o.onset&&o.onset()}else upd()};
+ const apply=v=>{o.set(v);rng.value=v;nb.value=sh(v);after(key);o.onset&&o.onset()};
+ rng.oninput=()=>{apply(+rng.value)};
+ nb.onchange=()=>{let v=parseFloat(String(nb.value).replace(",","."));if(isFinite(v)){if(o.parse)v=o.parse(v);v=clamp(v,o.min,o.max);o.set(v);upd();after(key);o.onset&&o.onset()}else upd()};
  nb.onfocus=()=>{nb.select()};
- row.append(lab,rng,nb);
+ nb.onkeydown=e=>{if(e.key==="Enter")nb.blur();else if(e.key==="Escape"){nb.value=sh(o.get());nb.blur()}};
+ const sc={min:o.min,max:o.max,step:o.step,get:()=>o.get(),apply,def:def!=null?(o.parse?def:def):null,hint:"Przeciągnij w lewo/prawo, aby zmienić · Shift = precyzyjnie · Ctrl = szybko · klik = wpisz liczbę · dwuklik = domyślna"};
+ JSCRUB.value(nb,sc);JSCRUB.range(rng,sc);
+ row.append(lab,nb);
  if(o.kf){
   const c=o.clip,k=o.kf,bt=E("button","kfb","◆"),pv=E("button","kfb","◂"),nx=E("button","kfb","▸");
   bt.title="Klatka kluczowa w miejscu kursora (prawy przycisk: zmiana płynności)";pv.title="Poprzednia klatka kluczowa";nx.title="Następna klatka kluczowa";
@@ -59,7 +67,7 @@ function slider(par,label,o){
   pv.onclick=()=>jump(-1);nx.onclick=()=>jump(1);
   row.append(pv,bt,nx);kfUps.push(st);st();
  }
- par.append(row);ups.push(upd);upd();return row;
+ row.append(rng);par.append(row);ups.push(upd);upd();return row;
 }
 function checkbox(par,label,get,set,title){
  const row=E("label","irow chk"),cb=E("input");cb.type="checkbox";
