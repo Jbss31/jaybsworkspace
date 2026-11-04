@@ -530,14 +530,25 @@ function laneAssign(items){
  for(const it of sorted){let l=0;while(lanes[l]!==undefined&&lanes[l]>it.s+1e-6)l++;lanes[l]=it.s+it.d;res.set(it.id,l)}
  return{res,n:Math.max(1,lanes.length)};
 }
+// kolejność pasów na osi czasu (P.order) - tylko układ widoku; zapisywana w projekcie
+function rowIds(){const o=ED.proj&&ED.proj.order;return Array.isArray(o)&&o.length===5&&rowOrder.every(x=>o.includes(x))?o:rowOrder}
+function moveRow(id,dir){
+ const o=rowIds().slice(),i=o.indexOf(id),j=i+dir;if(i<0||j<0||j>=o.length)return;
+ [o[i],o[j]]=[o[j],o[i]];mut(P=>{P.order=o},"roworder",true);
+}
+ED.moveRow=moveRow;
 function rowsLayout(){
  const P=ED.proj;let rows;
  for(let m=0;m<3;m++){
   LANE=[22,18,15][m];V1H=[54,40,32][m];A1H=[42,28,22][m];
   let y=RULER+GAP;rows={};
   const add=(id,items)=>{const la=laneAssign(items);rows[id]={y,h:la.n*LANE,lanes:la.res,n:la.n};y+=la.n*LANE+GAP};
-  add("fx",P.fx);add("text",P.text);add("image",P.image);
-  rows.v1={y,h:V1H};y+=V1H+GAP;rows.a1={y,h:A1H};y+=A1H+GAP;rows.total=y;
+  for(const id of rowIds()){
+   if(id==="v1"){rows.v1={y,h:V1H};y+=V1H+GAP}
+   else if(id==="a1"){rows.a1={y,h:A1H};y+=A1H+GAP}
+   else add(id,P[id]);
+  }
+  rows.total=y;
   if(y<=Math.max(120,TL.h-8))break;
  }
  return rows;
@@ -1004,6 +1015,12 @@ function renderInspector(){
    h("div",{class:"hint"},`${P.clips.length} clip${P.clips.length===1?"":"s"} · ${P.trans.length} transition${P.trans.length===1?"":"s"} · ${P.text.length} text · ${P.image.length} image · ${P.fx.length} effect${P.fx.length===1?"":"s"}`+(ED.an&&ED.an.bpm?` · ≈${ED.an.bpm.toFixed(1)} BPM`:"")),
    h("div",{class:"hint"},"Select a clip, cut, transition, text, image or effect on the timeline to edit it. The visualizer controls below change the look of the clip under the playhead."),
    h("div",{class:"r2"},btn("÷2",()=>{if(ED.an&&ED.an.gridP){ED.an.gridP*=2;TL.dirty=true}},"Grid is twice too fast"),btn("×2",()=>{if(ED.an&&ED.an.gridP){ED.an.gridP/=2;TL.dirty=true}},"Grid is twice too slow"),h("span",{class:"hint"},"Beat grid tempo")));
+  box.append(h("div",{class:"hd"},"TRACK ORDER"));
+  rowIds().forEach((rid,i,arr)=>{
+   const up=btn("Up",()=>moveRow(rid,-1),"Move this track up");up.setAttribute("data-ico","up");if(i===0)up.disabled=true;
+   const dn=btn("Down",()=>moveRow(rid,1),"Move this track down");dn.setAttribute("data-ico","down");if(i===arr.length-1)dn.disabled=true;
+   box.append(h("div",{class:"r2"},h("span",{style:"width:78px"},rowLabel[rid]),up,dn));
+  });
   let au2=null;try{au2=JSON.parse(localStorage.jaybs_ed_auto_meta||"null")}catch{}
   if(au2)box.append(h("div",{class:"r2"},btn("↺ Restore autosave",restoreAuto,"Load the last autosaved timeline"),h("span",{class:"hint"},new Date(au2.at).toLocaleTimeString())));
   box.append(h("div",{class:"r2"},btn("Keyboard shortcuts…",openKeys,"Show and change the keyboard shortcuts (? or /)"),h("span",{class:"hint"},"? or /")));
@@ -1265,6 +1282,7 @@ function sanitize(o){
   (D.ps||[]).forEach(a=>{pp[a[0]]=numIn(t2.p&&t2.p[a[0]],a[5],a[2],a[3])});if(D.sel)pp[D.sel[0]]=Math.round(numIn(t2.p&&t2.p[D.sel[0]],0,0,D.sel[2].length-1));
   out.fx.push({id:nid(t2.id),s:s0,d:numIn(t2.d,2,MINI,Math.max(MINI,out.dur-s0)),type:t2.type,amt:numIn(t2.amt,D.amt,0,1),col:isHex(t2.col)?t2.col:(D.col||"#ffffff"),ramp:numIn(t2.ramp,.15,0,2),p:pp,kf:cleanKf(t2.kf,"fx")});
  }
+ if(Array.isArray(p.order)&&p.order.length===5&&rowOrder.every(x=>p.order.includes(x)))out.order=p.order.slice();
  if(Array.isArray(p.marks))out.marks=p.marks.map(Number).filter(v=>isFinite(v)&&v>=0&&v<=out.dur).slice(0,5000).sort((a,b)=>a-b);
  return out;
 }
