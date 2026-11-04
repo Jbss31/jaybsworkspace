@@ -71,6 +71,7 @@ JI18N.add("en",{
 "Eksport anulowany. Plik nie został zapisany.":"Export cancelled. The file was not saved.","Eksport trwa…":"Exporting…",
 "Eksport wideo (MP4)":"Video export (MP4)","Eksport zakończony":"Export finished","Eksportuj…":"Export…",
 "Gotowe: {0}\n{1} MB · {2} klatek · {3}":"Done: {0}\n{1} MB · {2} frames · {3}",
+"Średnio na klatkę: wczytanie klatek źródła {0} ms · render {1} ms · odczyt obrazu {2} ms · czekanie na koder {3} ms":"Average per frame: source frame loading {0} ms · render {1} ms · image readback {2} ms · waiting for encoder {3} ms",
 "Jakość":"Quality",
 "Klatka {0} / {1} ({2}%) · {3} kl./s · minęło {4} · zostało ok. {5}":"Frame {0} / {1} ({2}%) · {3} fps · elapsed {4} · about {5} left",
 "Koder nie zakończył pracy.":"The encoder did not finish.","Kończenie pliku…":"Finishing the file…",

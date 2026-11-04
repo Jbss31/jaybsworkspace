@@ -62,7 +62,7 @@ async function runExport(o){
  let out=null;
  try{out=await VE.rpc("pickSave",[name])}catch(e){VE.toast("⚠ "+e.message,6000);return}
  if(!out)return;
- const box=E("div","mbody"),st=E("div","xst"),bar=E("div","xbar"),fill=E("i");bar.append(fill);box.append(bar,st);
+ const box=E("div","mbody"),st=E("div","xst"),tmEl=E("div","xtm"),bar=E("div","xbar"),fill=E("i");bar.append(fill);tmEl.style.opacity=".75";box.append(bar,st,tmEl);
  let cancel=false;
  const ui=VE.modalHold("Eksport trwa…",box,[{label:"Anuluj eksport",fn:()=>{cancel=true;st.textContent="Anulowanie…"},keep:true}]);
  VE.exporting=true;document.body.classList.add("exporting");
@@ -77,20 +77,26 @@ async function runExport(o){
   const OC=document.createElement("canvas");OC.width=o.w;OC.height=o.h;
   const oc=OC.getContext("2d",{willReadFrequently:true});
   const pvc=$("pv").getContext("2d");
-  const t0=performance.now();let lastUi=0,inflight=Promise.resolve();
+  const t0=performance.now();let lastUi=0,inflight=Promise.resolve();const TM={seek:0,render:0,read:0,wait:0};
+  const tmTxt=k=>{const f=Math.max(1,k),m=x=>Math.round(TM[x]/f);tmEl.textContent=`Średnio na klatkę: wczytanie klatek źródła ${m("seek")} ms · render ${m("render")} ms · odczyt obrazu ${m("read")} ms · czekanie na koder ${m("wait")} ms`};
   for(let i=0;i<frames;i++){
    if(cancel)break;
    const tm=o.r0+i/o.fps;
+   let a=performance.now();
    await R.seekPlan(tm);
+   TM.seek+=performance.now()-a;a=performance.now();
    R.render(oc,tm,o.w,o.h,R.exPool);
+   TM.render+=performance.now()-a;a=performance.now();
    const img=oc.getImageData(0,0,o.w,o.h),buf=img.data.buffer;
+   TM.read+=performance.now()-a;a=performance.now();
    await inflight;
+   TM.wait+=performance.now()-a;
    inflight=VE.rpc("frame",[sess,buf],[buf]);
    const n=performance.now();
    if(n-lastUi>250||i===frames-1){
     lastUi=n;const el=(n-t0)/1000,sent=i+1,fps=sent/Math.max(.001,el),eta=(frames-sent)/Math.max(.01,fps);
     fill.style.width=(sent/frames*100).toFixed(1)+"%";
-    say(`Klatka ${sent} / ${frames} (${Math.round(sent/frames*100)}%) · ${fps.toFixed(1)} kl./s · minęło ${xfmt(el)} · zostało ok. ${xfmt(eta)}`);
+    say(`Klatka ${sent} / ${frames} (${Math.round(sent/frames*100)}%) · ${fps.toFixed(1)} kl./s · minęło ${xfmt(el)} · zostało ok. ${xfmt(eta)}`);tmTxt(sent);
     try{const c=$("pv");pvc.drawImage(OC,0,0,c.width,c.height)}catch{}
    }
   }
@@ -101,7 +107,7 @@ async function runExport(o){
    const r=await VE.rpc("finish",[sess]);sess=null;
    if(!r||!r.ok)throw new Error("Koder nie zakończył pracy.");
    fill.style.width="100%";ok=true;VE.lastOut=r.out;
-   finalMsg=`Gotowe: ${r.out}\n${(r.size/1048576).toFixed(1)} MB · ${frames} klatek · ${xfmt(frames/o.fps)}`;
+   finalMsg=`Gotowe: ${r.out}\n${(r.size/1048576).toFixed(1)} MB · ${frames} klatek · ${xfmt(frames/o.fps)}`;tmTxt(frames);
   }
  }catch(e){
   if(sess)await VE.rpc("cancel",[sess]).catch(()=>{});sess=null;
