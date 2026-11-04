@@ -1,6 +1,6 @@
 /* Jaybs Workspace - system tłumaczeń (wspólny dla huba i wszystkich modułów).
  *
- * Język źródłowy w kodzie to ANGIELSKI. Inne języki to słowniki "angielski tekst -> tłumaczenie"
+ * Język źródłowy strony to atrybut <html lang> (en albo pl). Dla stron angielskich: Inne języki to słowniki "angielski tekst -> tłumaczenie"
  * w plikach shared/lang/<kod>.js:   JI18N.add("pl", { "Open": "Otwórz", "Frame {0} / {1}": "Klatka {0} / {1}" });
  *
  * - Teksty stałe i wstawiane później do strony (textContent, title, placeholder, aria-label...) tłumaczą się same.
@@ -17,14 +17,22 @@ const FLAG_EN='<svg viewBox="0 0 60 30" preserveAspectRatio="none" aria-hidden="
 const LANGS=[{code:"en",name:"English",flag:FLAG_EN},{code:"pl",name:"Polski",flag:FLAG_PL}];
 const DEFAULT="en",KEY="jaybs_ws_lang";
 const ATTRS=["title","placeholder","aria-label","alt"];
-const dict={},pats={};let lang=DEFAULT;const subs=[];
+const dict={},pats={},pivot={},ppats={};let lang=DEFAULT;const subs=[];
+// język, w którym napisane są teksty w kodzie tej strony (z <html lang>); inne języki tłumaczymy z niego
+const SOURCE=(()=>{try{const l=(document.documentElement.getAttribute("lang")||"").slice(0,2).toLowerCase();return LANGS.some(x=>x.code===l)?l:DEFAULT}catch{return DEFAULT}})();
 const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const known=c=>LANGS.some(l=>l.code===c);
 
-function add(code,entries){const d=dict[code]||(dict[code]={});for(const k in entries)d[k]=entries[k];pats[code]=null;cache.clear();if(code===lang&&ready)applyAll()}
+// JI18N.add("pl", {"English":"Polski"})  - tłumaczenia z angielskiego (klucze angielskie)
+// JI18N.add("en", {"Polski":"English"}, "pl") - tłumaczenia stron napisanych po polsku na angielski (klucze polskie)
+function add(code,entries,from){
+  const tgt=from&&from!==DEFAULT?(pivot[from]||(pivot[from]={})):(dict[code]||(dict[code]={}));
+  for(const k in entries)tgt[k]=entries[k];
+  if(from&&from!==DEFAULT)ppats[from]=null;else pats[code]=null;cache.clear();if(ready)applyAll();
+}
 const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
-function compile(code){
-  const list=[],d=dict[code]||{};
+function compile(d){
+  const list=[];
   for(const k in d){
     if(!/\{\d+\}/.test(k))continue;
     const idx=[];let re="^";let last=0,m;const rx=/\{(\d+)\}/g;
@@ -32,20 +40,29 @@ function compile(code){
     re+=esc(k.slice(last))+"$";
     list.push({re:new RegExp(re),idx,to:d[k],len:k.replace(/\{\d+\}/g,"").length});
   }
-  list.sort((a,b)=>b.len-a.len);pats[code]=list;return list;
+  list.sort((a,b)=>b.len-a.len);return list;
 }
 const cache=new Map();
 function fill(tpl,args){return tpl.replace(/\{(\d+)\}/g,(m,i)=>args[+i]!=null?String(args[+i]):m)}
 // tłumaczy pojedynczy gotowy tekst (bez zamiany szablonu); zwraca null gdy brak tłumaczenia
-function lookup(s){
-  if(lang===DEFAULT)return null;
-  const d=dict[lang];if(!d||!/[A-Za-z]/.test(s))return null;
+function find(d,pc,key,s){
+  if(!d)return null;
   if(has(d,s))return d[s];
-  const c=cache.get(lang+"\u0001"+s);if(c!==undefined)return c;
-  const list=pats[lang]||compile(lang);let out=null;
-  for(const p of list){const m=p.re.exec(s);if(m){const a=[];p.idx.forEach((n,i)=>{a[n]=m[i+1]});out=fill(p.to,a);break}}
-  if(cache.size>4000)cache.clear();
-  cache.set(lang+"\u0001"+s,out);return out;
+  const ck=key+"\u0001"+s,c=cache.get(ck);if(c!==undefined)return c;
+  const list=pc[key]||(pc[key]=compile(d));let out=null;
+  for(const p of list){const m=p.re.exec(s);if(m){const a=[];p.idx.forEach((n,i)=>{const v=m[i+1],tv=lookup(v);a[n]=tv==null?v:tv});out=fill(p.to,a);break}}
+  if(cache.size>6000)cache.clear();
+  cache.set(ck,out);return out;
+}
+// tłumaczy pojedynczy gotowy tekst (bez zamiany szablonu); zwraca null gdy brak tłumaczenia
+function lookup(s){
+  if(lang===SOURCE||!/[A-Za-z\u00C0-\u017F]/.test(s))return null;
+  if(SOURCE===DEFAULT)return find(dict[lang],pats,lang,s);
+  const en=find(pivot[SOURCE],ppats,SOURCE,s);      // tekst polski -> angielski
+  if(en==null)return null;
+  if(lang===DEFAULT)return en;
+  const r=find(dict[lang],pats,lang,en);            // angielski -> język docelowy
+  return r==null?en:r;
 }
 // t("Frame {0} / {1}", 3, 9)
 function t(s,...args){
@@ -63,8 +80,9 @@ const recT=new WeakMap(),recA=new WeakMap();
 let ready=false,obs=null;
 function txNode(n){
   const cur=n.nodeValue,rec=recT.get(n);
-  if(lang===DEFAULT){if(rec&&cur===rec.out){n.nodeValue=rec.src}recT.delete(n);return}
+  if(lang===SOURCE){if(rec&&cur===rec.out){n.nodeValue=rec.src}recT.delete(n);return}
   const src=rec&&cur===rec.out?rec.src:cur,out=trText(src);
+  if(api.collect&&out===src){const v=src.trim();if(v&&/[A-Za-z\u00C0-\u017F]/.test(v))missing.add(v)}
   if(out!==src){if(out!==cur)n.nodeValue=out;recT.set(n,{src,out})}else{recT.delete(n);if(src!==cur)n.nodeValue=src}
 }
 function atNode(el,a){
@@ -72,10 +90,13 @@ function atNode(el,a){
   const cur=el.getAttribute(a);if(cur==null)return;
   let m=recA.get(el);if(!m){m={};recA.set(el,m)}
   const rec=m[a];
-  if(lang===DEFAULT){if(rec&&cur===rec.out)el.setAttribute(a,rec.src);delete m[a];return}
+  if(lang===SOURCE){if(rec&&cur===rec.out)el.setAttribute(a,rec.src);delete m[a];return}
   const src=rec&&cur===rec.out?rec.src:cur,out=trText(src);
+  if(api.collect&&out===src){const v=src.trim();if(v&&/[A-Za-z\u00C0-\u017F]/.test(v))missing.add(v)}
   if(out!==src){if(out!==cur)el.setAttribute(a,out);m[a]={src,out}}else{delete m[a];if(src!==cur)el.setAttribute(a,src)}
 }
+// narzędzie dla twórcy słowników: JI18N.missing zbiera teksty bez tłumaczenia (tylko gdy JI18N.collect=true)
+const missing=new Set();
 const SKIP={SCRIPT:1,STYLE:1,TEXTAREA:1,NOSCRIPT:1};
 function walk(root){
   if(!root)return;
@@ -94,7 +115,7 @@ function suspend(){if(obs)obs.disconnect()}
 function resume(){if(obs)obs.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTRS})}
 function startObserver(){
   obs=new MutationObserver(recs=>{
-    if(lang===DEFAULT)return;
+    if(lang===SOURCE)return;
     suspend();
     try{
       for(const r of recs){
@@ -191,5 +212,6 @@ addEventListener("message",e=>{
 });
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
 
-window.JI18N={LANGS,add,t,get lang(){return lang},setLang,onChange(f){subs.push(f);return()=>{const i=subs.indexOf(f);if(i>=0)subs.splice(i,1)}},openDialog,closeDialog,apply:applyAll,known,hub:null};
+const api={collect:!!window.__JI_COLLECT,missing,source:SOURCE,LANGS,add,t,get lang(){return lang},setLang,onChange(f){subs.push(f);return()=>{const i=subs.indexOf(f);if(i>=0)subs.splice(i,1)}},openDialog,closeDialog,apply:applyAll,known,hub:null};
+window.JI18N=api;
 })();
