@@ -743,35 +743,12 @@ function xComposite(oc,EW,EH,PX){
   const im=$("mi");if(MS.custom&&im.naturalWidth){const w=im.naturalWidth/im.naturalHeight*260;oc.drawImage(im,-w/2,-130,w,260)}else oc.drawImage($("mc"),-100,-130,200,260);oc.restore()}
  return oc.getImageData(0,0,EW,EH).data.buffer;
 }
-async function xRun(){
- if(XR)return;
- const T=pl[cur],o=xRead();if(!T||!o||o.err){xInfo();return}
- const saveName=(T.n||"visualizer").replace(/[\\/:*?"<>|]+/g,"_").slice(0,70)+" - "+o.w+"x"+o.h+".mp4";
- XR={cancel:false};
- let out=null;
- try{out=await vrpc("pickSave",[saveName])}catch(e){XR=null;$("xinfo").textContent="⚠ "+e.message;return}
- if(!out){XR=null;return}
- const snap={ac,an,an3,anC,anN,anB,bus,fd,td,f3,pf3,fC,fN,tB,wkOn,wkHit,nlm,lastKick,last,lastCh,rlast,lastF,lastSn,tNote,tKey,tBass,W,H,MW,MH,play:!au.paused};
- const useEd=!!(window.ED&&ED.ready()&&!$("xedrow").hidden&&$("xedit").checked);let edBegan=false;
- let sess=null,oac=null,failMsg="",done=null,cvStyle=[cv.style.width,cv.style.height];
- const say=(m)=>{$("xst").textContent=m};
- const setRunUI=()=>{$("xdlg").classList.add("run");$("xform").hidden=true;$("xprog").hidden=false;$("xgo").hidden=true;$("xcancel").hidden=false;$("xcancel").disabled=false;$("xclose").disabled=true;document.body.classList.add("exporting")};
- try{
-  setRunUI();say("Reading the audio…");
-  au.pause();
-  const raw=await (await fetch(T.u)).arrayBuffer();
-  const sr=(snap.ac&&snap.ac.sampleRate)||48000;
-  say("Decoding the audio…");
-  const buf=await new OfflineAudioContext(2,1,sr).decodeAudioData(raw.slice(0));
-  const end=Math.min(o.end,buf.duration),start=Math.min(o.start,Math.max(0,buf.duration-.2));
-  const frames=Math.max(1,Math.round((end-start)*o.fps));
-  if(end-start<.2)throw new Error("The clip is too short.");
-  if(useEd){say("Preparing the timeline…");edBegan=true;await ED.beginExport(T.u)}
-  const b=await vrpc("begin",[{out,w:o.w,h:o.h,fps:o.fps,q:o.q,abr:o.abr,frames,start,}]);
-  sess=b.id;
-  say("Sending the audio to the encoder…");
-  const CH=4*1048576;for(let off=0;off<raw.byteLength;off+=CH){const part=raw.slice(off,Math.min(raw.byteLength,off+CH));await vrpc("audio",[sess,part],[part])}
-  await vrpc("start",[sess]);
+// Zrodlo klatek eksportu (wydzielone z xRun): renderuje klatki po kolei (offline audio + analiza + rysowanie) i oddaje kazda jako ArrayBuffer RGBA.
+// Zwraca {gen, restore}: gen to async generator klatek, restore() przywraca stan odtwarzacza i trzeba je wolac zawsze na koncu.
+// ctl: {cancelled():bool}. snap: zapis stanu odtwarzacza sprzed eksportu.
+function xFrameSource(o,buf,start,frames,useEd,snap,ctl){
+ let oac=null,failMsg="",rend=null;
+ async function* gen(){
   // ---- offline audio graph (same filters and analysers as the live player) ----
   const warm=Math.min(start,3),tpf=60/o.fps,warmTicks=Math.round(warm*60),ticks=warmTicks+frames*Math.round(tpf);
   const G=xGraph(buf,start-warm,warm+frames/o.fps+.5);oac=G.o;
@@ -790,10 +767,9 @@ async function xRun(){
   const OC=document.createElement("canvas");OC.width=EXPW;OC.height=EXPH;const oc=OC.getContext("2d",{willReadFrequently:true});
   const tickMs=1000/60,p0=performance.now();
   EXP={ms:p0,W:EXPW,H:EXPH,refH:Math.max(2,$("stage").clientHeight||EXPH)};last=p0-tickMs;lastF=p0/1000;lastCh=p0/1000;rlast=p0/1000;lastSn=0;
-  let inflight=Promise.resolve(),sent=0;const t0=performance.now();let lastUi=0;
-  let sp=oac.suspend(0);const rend=oac.startRendering().catch(e=>{failMsg="Audio rendering failed: "+e.message});
+  let sp=oac.suspend(0);rend=oac.startRendering().catch(e=>{failMsg="Audio rendering failed: "+e.message});
   for(let k=0;k<ticks;k++){
-   await sp;if(failMsg)throw new Error(failMsg);if(XR.cancel)break;
+   await sp;if(failMsg)throw new Error(failMsg);if(ctl.cancelled())break;
    if(k+1<ticks)sp=oac.suspend((k+1)/60);
    await xflush();
    EXP.ms=p0+k*tickMs;
@@ -801,24 +777,66 @@ async function xRun(){
    if(k>=warmTicks&&(k-warmTicks)%Math.round(tpf)===0){
     const fb=useEd?ED.compose(oc,EXPW,EXPH,PX,start-warm+k/60,true):xComposite(oc,EXPW,EXPH,PX);
     if(useEd)ED.exportPreview(OC);
-    await inflight;inflight=vrpc("frame",[sess,fb],[fb]);sent++;
-    const n=performance.now();if(n-lastUi>250||sent===frames){lastUi=n;const el=(n-t0)/1000,fps=sent/Math.max(.001,el),eta=(frames-sent)/Math.max(.01,fps);$("xbar").style.width=(sent/frames*100).toFixed(1)+"%";say(`Rendering ${sent} / ${frames} frames (${Math.round(sent/frames*100)}%) · ${fps.toFixed(1)} fps · elapsed ${xfmt(el)} · remaining ≈ ${xfmt(eta)}`)}
+    yield fb;
    }
    oac.resume();
+  }
+ }
+ function restore(){
+  if(rend)rend.catch(()=>{});
+  for(const g of [c,d2]){try{delete g.lineWidth;delete g.shadowBlur}catch{}}
+  EXP=null;MT=null;
+  ({ac,an,an3,anC,anN,anB,bus,fd,td,f3,pf3,fC,fN,tB,wkOn,nlm,lastKick,last,lastCh,rlast,lastF,lastSn,tNote,tKey,tBass}=snap);wkHit=0;
+  try{resetAn()}catch{}
+ }
+ return{gen:gen(),restore};
+}
+async function xRun(){
+ if(XR)return;
+ const T=pl[cur],o=xRead();if(!T||!o||o.err){xInfo();return}
+ const saveName=(T.n||"visualizer").replace(/[\\/:*?"<>|]+/g,"_").slice(0,70)+" - "+o.w+"x"+o.h+".mp4";
+ XR={cancel:false};
+ let out=null;
+ try{out=await vrpc("pickSave",[saveName])}catch(e){XR=null;$("xinfo").textContent="⚠ "+e.message;return}
+ if(!out){XR=null;return}
+ const snap={ac,an,an3,anC,anN,anB,bus,fd,td,f3,pf3,fC,fN,tB,wkOn,wkHit,nlm,lastKick,last,lastCh,rlast,lastF,lastSn,tNote,tKey,tBass,W,H,MW,MH,play:!au.paused};
+ const useEd=!!(window.ED&&ED.ready()&&!$("xedrow").hidden&&$("xedit").checked);let edBegan=false;
+ let sess=null,srcRef=null,done=null,cvStyle=[cv.style.width,cv.style.height];
+ const say=(m)=>{$("xst").textContent=m};
+ const setRunUI=()=>{$("xdlg").classList.add("run");$("xform").hidden=true;$("xprog").hidden=false;$("xgo").hidden=true;$("xcancel").hidden=false;$("xcancel").disabled=false;$("xclose").disabled=true;document.body.classList.add("exporting")};
+ try{
+  setRunUI();say("Reading the audio…");
+  au.pause();
+  const raw=await (await fetch(T.u)).arrayBuffer();
+  const sr=(snap.ac&&snap.ac.sampleRate)||48000;
+  say("Decoding the audio…");
+  const buf=await new OfflineAudioContext(2,1,sr).decodeAudioData(raw.slice(0));
+  const end=Math.min(o.end,buf.duration),start=Math.min(o.start,Math.max(0,buf.duration-.2));
+  const frames=Math.max(1,Math.round((end-start)*o.fps));
+  if(end-start<.2)throw new Error("The clip is too short.");
+  if(useEd){say("Preparing the timeline…");edBegan=true;await ED.beginExport(T.u)}
+  const b=await vrpc("begin",[{out,w:o.w,h:o.h,fps:o.fps,q:o.q,abr:o.abr,frames,start,}]);
+  sess=b.id;
+  say("Sending the audio to the encoder…");
+  const CH=4*1048576;for(let off=0;off<raw.byteLength;off+=CH){const part=raw.slice(off,Math.min(raw.byteLength,off+CH));await vrpc("audio",[sess,part],[part])}
+  await vrpc("start",[sess]);
+  const xs=xFrameSource(o,buf,start,frames,useEd,snap,{cancelled:()=>XR.cancel});srcRef=xs;
+  let inflight=Promise.resolve(),sent=0,t0=0;let lastUi=0;
+  for await(const fb of xs.gen){
+   if(!t0)t0=performance.now();
+   await inflight;inflight=vrpc("frame",[sess,fb],[fb]);sent++;
+   const n=performance.now();if(n-lastUi>250||sent===frames){lastUi=n;const el=(n-t0)/1000,fps=sent/Math.max(.001,el),eta=(frames-sent)/Math.max(.01,fps);$("xbar").style.width=(sent/frames*100).toFixed(1)+"%";say(`Rendering ${sent} / ${frames} frames (${Math.round(sent/frames*100)}%) · ${fps.toFixed(1)} fps · elapsed ${xfmt(el)} · remaining ≈ ${xfmt(eta)}`)}
   }
   await inflight;
   if(XR.cancel){await vrpc("cancel",[sess]).catch(()=>{});sess=null;say("Export cancelled. No file was written.");done="cancel"}
   else{say("Finishing the file…");const r=await vrpc("finish",[sess]);sess=null;if(!r||!r.ok)throw new Error("The encoder did not finish.");xLast=r.out;done="ok";$("xbar").style.width="100%";say(`Done: ${r.out}\n${(r.size/1048576).toFixed(1)} MB · ${frames} frames · ${xfmt(frames/o.fps)}`);$("xreveal").hidden=false}
-  rend.catch(()=>{});
  }catch(e){
   if(sess)await vrpc("cancel",[sess]).catch(()=>{});sess=null;
   say("⚠ Export failed: "+(e&&e.message||e));done="err";console.error(e);
  }finally{
   // restore the live player and the preview
-  for(const g of [c,d2]){try{delete g.lineWidth;delete g.shadowBlur}catch{}}
+  if(srcRef)srcRef.restore();
   EXP=null;MT=null;if(edBegan){try{ED.endExport()}catch(e){console.error(e)}}
-  ({ac,an,an3,anC,anN,anB,bus,fd,td,f3,pf3,fC,fN,tB,wkOn,nlm,lastKick,last,lastCh,rlast,lastF,lastSn,tNote,tKey,tBass}=snap);wkHit=0;
-  try{resetAn()}catch{}
   document.body.classList.remove("exporting");
   cv.style.width=cvStyle[0];cv.style.height=cvStyle[1];fit();
   $("xform").hidden=false;$("xcancel").hidden=true;$("xgo").hidden=false;$("xclose").disabled=false;$("xdlg").classList.remove("run");
