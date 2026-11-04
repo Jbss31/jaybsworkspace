@@ -63,7 +63,7 @@ function loop(now){
   VE.ensureVisible&&VE.ensureVisible();VE.redraw();VE.tick&&VE.tick();
   R.render(pg,tm,PW,PH);
  }else if(VE.need>0){
-  VE.need--;R.render(pg,VE.tm,PW,PH);
+  VE.need--;if(VE.VZ&&VE.VZ.sync)VE.VZ.sync(VE.tm,false);R.render(pg,VE.tm,PW,PH);
  }
 }
 VE.startLoop=()=>requestAnimationFrame(loop);

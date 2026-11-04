@@ -1,0 +1,256 @@
+/* Jaybs Video Editor - klip "Visualizer (pelny)": prawdziwy Jaybs Audio Visualizer (wszystkie tryby i ustawienia) jako silnik klatek.
+   Visualizer dziala w ukrytej ramce (../visualizer/index.html?vz=1), a Video Editor pyta go przez postMessage o kolejne klatki (RGBA).
+   Visualizer ma stan (czasteczki, ogniska), wiec renderuje klatki kolejno od wybranej chwili z rozbiegiem (warm-up); po przewinieciu liczy od nowa.
+   Podglad: niska rozdzielczosc, ok. 20 kl./s, moze nie nadazac za odtwarzaniem. Eksport: pelna rozdzielczosc, kazda klatka dokladnie (kolejno). */
+(function(){
+"use strict";
+const VE=window.VE,FX=window.VEFX,R=VE.R,clamp=FX.clamp;
+const VZ=VE.VZ={sess:new Map(),exCur:new Map(),enabled:true};
+const BLENDS=[["source-over","Normalny"],["screen","Ekran (jasne na ciemnym)"],["lighter","Dodawanie"]];
+VE.VZ_BLENDS=BLENDS;
+const PV_FPS=20,PV_W=480;
+const lang=()=>{try{return(window.JI18N&&JI18N.lang)||new URLSearchParams(location.search).get("lang")||"pl"}catch{return"pl"}};
+const url=()=>"../visualizer/index.html?vz=1&lang="+encodeURIComponent(lang());
+
+/* ---------- dane klipu ---------- */
+VE.cleanVz=function(v){
+ const o={op:1,blend:"source-over",set:{}};
+ if(v&&typeof v==="object"){
+  o.op=clamp(isFinite(+v.op)?+v.op:1,0,1);
+  if(BLENDS.some(b=>b[0]===v.blend))o.blend=v.blend;
+  const s=v.set;if(s&&typeof s==="object"&&!Array.isArray(s)){let n=0;
+   for(const k of Object.keys(s)){if(n>=200)break;if(!/^[A-Za-z0-9_]{1,24}$/.test(k))continue;const x=s[k];
+    if(typeof x==="number"&&isFinite(x)||typeof x==="boolean"||typeof x==="string"&&x.length<=300){o.set[k]=x;n++}}}
+ }
+ return o;
+};
+VE.mkViz2=(tr,s,d,asset)=>VE.mkClip("viz2",tr,s,d,{name:"Visualizer+",a:asset||"",vz:VE.cleanVz({})});
+const setKey=c=>JSON.stringify(c.vz&&c.vz.set||{});
+const assetOf=c=>VE.assets.get(c.a);
+
+/* ---------- sesja = jedna ramka z silnikiem ---------- */
+function getSess(key){
+ let s=VZ.sess.get(key);if(s)return s;
+ const f=document.createElement("iframe");
+ f.style.cssText="position:fixed;left:-10000px;top:0;width:1280px;height:720px;border:0;visibility:hidden;pointer-events:none";
+ f.setAttribute("aria-hidden","true");f.tabIndex=-1;f.setAttribute("allow","autoplay");
+ s={key,f,run:null,audio:new Map(),err:"",last:null,cvs:document.createElement("canvas"),used:performance.now(),nid:0,dead:false};
+ s.hello=new Promise(res=>{s.helloRes=res});
+ f.src=url();document.body.appendChild(f);
+ VZ.sess.set(key,s);return s;
+}
+function destroy(s){
+ if(!s||s.dead)return;s.dead=true;VZ.sess.delete(s.key);
+ try{s.f.contentWindow&&s.f.contentWindow.postMessage({type:"vz-cancel",id:s.run&&s.run.id},"*")}catch{}
+ try{s.f.remove()}catch{}
+ for(const w of s.audio.values()){try{w.rej&&w.rej(new Error("zamknięto"))}catch{}}
+ if(s.run&&s.run.fail)s.run.fail(new Error("zamknięto"));
+}
+const post=(s,m,t)=>{try{s.f.contentWindow.postMessage(m,"*",t||[])}catch{}};
+addEventListener("message",e=>{
+ const d=e.data;if(!d||typeof d.type!=="string"||d.type.indexOf("vz-")!==0)return;
+ let s=null;for(const x of VZ.sess.values())if(x.f.contentWindow===e.source){s=x;break}
+ if(!s)return;
+ if(d.type==="vz-hello")s.helloRes();
+ else if(d.type==="vz-audio-ok"){const w=s.audio.get(d.key);if(w){w.ok=true;w.res(d)}}
+ else if(d.type==="vz-frame"){const r=s.run;if(!r||r.id!==d.id)return;
+  r.frames.set(d.n,new ImageData(new Uint8ClampedArray(d.buf),d.w,d.h));r.count=Math.max(r.count,d.n+1);r.wake();
+  if(r.pv&&VE.rerender)VE.rerender()}
+ else if(d.type==="vz-done"){const r=s.run;if(r&&r.id===d.id){r.done=true;r.wake()}}
+ else if(d.type==="vz-err"){const r=s.run;s.err=d.err||"Błąd";if(r&&(r.id===d.id||true)){r.err=s.err;r.wake()}if(VE.rerender)VE.rerender()}
+});
+function ensureAudio(s,a){
+ let w=s.audio.get(a.id);if(w)return w.p;
+ w={ok:false};
+ w.p=(async()=>{
+  await s.hello;
+  const raw=await (a.cfile||a.file).arrayBuffer();
+  const pr=new Promise((res,rej)=>{w.res=res;w.rej=rej});
+  post(s,{type:"vz-audio",key:a.id,audio:raw},[raw]);
+  return await pr;
+ })();
+ w.p.catch(()=>{s.audio.delete(a.id)});
+ s.audio.set(a.id,w);return w.p;
+}
+// start renderu: audioT0 = chwila w dzwieku pierwszej klatki, frames = ile klatek, fps = 20/30/60 (dzielniki 60)
+function startRun(s,c,a,o){
+ if(s.run){post(s,{type:"vz-cancel",id:s.run.id});}
+ const id=++s.nid+":"+s.key;
+ const r={id,key:a.id,setKey:setKey(c),start:o.start,fps:o.fps,w:o.w,h:o.h,frames:new Map(),count:0,done:false,err:"",limit:0,pv:!!o.pv,wk:[]};
+ r.wake=()=>{const w=r.wk;r.wk=[];w.forEach(f=>f())};
+ r.wait=()=>new Promise(res=>r.wk.push(res));
+ r.fail=()=>{r.err=r.err||"przerwano";r.wake()};
+ s.run=r;s.err="";
+ ensureAudio(s,a).then(()=>{
+  if(s.run!==r||s.dead)return;
+  r.limit=o.limit0;
+  post(s,{type:"vz-render",id,key:a.id,settings:c.vz.set||{},start:o.start,frames:o.n,fps:o.fps,w:o.w,h:o.h,warm:o.pv?1:3});
+ }).catch(e=>{r.err=String(e&&e.message||e);s.err=r.err;r.wake();VE.rerender&&VE.rerender()});
+ return r;
+}
+function setLimit(s,r,max){if(max>r.limit){r.limit=max;post(s,{type:"vz-limit",id:r.id,max})}}
+const clipAudioT=(c,tm)=>c.in+(tm-c.s)*(c.speed||1);
+
+/* ---------- podglad ---------- */
+function pvSize(){const p=VE.proj;return{w:PV_W,h:Math.max(2,Math.round(PV_W*p.h/p.w))}}
+VZ.sync=function(tm,playing){
+ const now=performance.now();
+ let vis=new Set();
+ for(const it of R.plan(tm)){
+  const cs=it.kind==="clip"?[it.c]:[it.a,it.b];
+  for(const c of cs){
+   if(c.k!=="viz2")continue;const a=assetOf(c);if(!a||a.state!=="ready"||!a.hasA)continue;vis.add(c.id);
+   const s=getSess("pv:"+c.id);s.used=now;
+   const Ta=clipAudioT(c,tm),tEnd=Math.min(c.in+c.d*(c.speed||1),a.dur||1e9),sz=pvSize();
+   let r=s.run;
+   const sk=setKey(c);
+   const idx=r?Math.floor((Ta-r.start)*r.fps+1e-6):0;
+   const stale=!r||r.err||r.setKey!==sk||r.key!==a.id||r.w!==sz.w||r.h!==sz.h||Ta<r.start-1e-3||(!r.done&&Ta>r.start+(r.count/r.fps)+(playing?2:.6))||(r.done&&idx>=r.count&&Ta<tEnd-.1&&false);
+   if(stale&&!(r&&r.err&&r.setKey===sk&&r.key===a.id&&now-(r.errAt||(r.errAt=now))<4000)){
+    const n=Math.max(1,Math.ceil((tEnd-Ta)*PV_FPS)+1);
+    r=startRun(s,c,a,{start:Math.max(0,Ta),fps:PV_FPS,w:sz.w,h:sz.h,n,limit0:3,pv:true});
+   }
+   if(r&&!r.err){
+    const i2=Math.max(0,Math.floor((Ta-r.start)*r.fps+1e-6));
+    setLimit(s,r,i2+(playing?40:3));
+    for(const k of r.frames.keys())if(k<i2-1)r.frames.delete(k);
+   }
+  }
+ }
+ for(const [k,s] of VZ.sess){if(k.startsWith("pv:")&&!vis.has(k.slice(3))&&now-s.used>8000)destroy(s)}
+};
+function pvPick(c,tm){
+ const s=VZ.sess.get("pv:"+c.id);if(!s)return null;
+ const r=s.run,Ta=clipAudioT(c,tm);
+ if(r&&r.frames.size){
+  let n=Math.floor((Ta-r.start)*r.fps+1e-6);
+  if(n>=r.count)n=r.count-1;
+  if(n>=0){
+   let f=r.frames.get(n);
+   if(!f){let b=-1;for(const k of r.frames.keys())if(k<=n&&k>b)b=k;if(b<0)for(const k of r.frames.keys())if(b<0||k<b)b=k;f=r.frames.get(b)}
+   if(f)s.last=f;
+  }
+ }
+ return s.last||null;
+}
+
+/* ---------- eksport: klatki kolejno, w pelnej rozdzielczosci ---------- */
+VZ.exFrame=async function(c,tm,W,H){
+ const a=assetOf(c);if(!a||!a.hasA)throw new Error("Visualizer (pełny): brak źródła dźwięku.");
+ const key="ex:"+c.id,s=getSess(key),fps=R.exFps||VE.proj.fps,rf=fps>40?60:30;
+ const Ta=clipAudioT(c,tm);let r=s.run;
+ const ok=r&&r.setKey===setKey(c)&&r.key===a.id&&r.w===W&&r.h===H&&!r.err&&Ta>=r.start-1e-3&&(Math.round((Ta-r.start)*rf)<(r.done?r.count:1e9));
+ if(!ok){
+  if(r&&r.err)throw new Error("Visualizer (pełny): "+r.err);
+  const tEnd=Math.min(c.in+c.d*(c.speed||1),a.dur||1e9),n=Math.max(1,Math.ceil((tEnd-Ta)*rf)+2);
+  r=startRun(s,c,a,{start:Math.max(0,Ta),fps:rf,w:W,h:H,n,limit0:6,pv:false});
+ }
+ const n=Math.max(0,Math.round((Ta-r.start)*rf));
+ setLimit(s,r,n+8);
+ while(!r.frames.has(n)){
+  if(r.err)throw new Error("Visualizer (pełny): "+r.err);
+  if(r.done&&!r.frames.has(n)){ // koniec dzwieku: zostaje ostatnia klatka
+   let b=-1;for(const k of r.frames.keys())if(k>b)b=k;if(b<0)throw new Error("Visualizer (pełny): brak klatek.");
+   VZ.exCur.set(c.id,r.frames.get(b));return;
+  }
+  if(s.dead)throw new Error("Visualizer (pełny): przerwano.");
+  await Promise.race([r.wait(),new Promise(res=>setTimeout(res,1500))]);
+ }
+ VZ.exCur.set(c.id,r.frames.get(n));
+ for(const k of r.frames.keys())if(k<n)r.frames.delete(k);
+};
+VZ.endExport=function(){VZ.exCur.clear();for(const [k,s] of [...VZ.sess])if(k.startsWith("ex:"))destroy(s)};
+VZ.pauseAll=function(){for(const [k,s] of [...VZ.sess])if(k.startsWith("pv:"))destroy(s)};
+VZ.drop=function(id){for(const k of ["pv:"+id,"ex:"+id]){const s=VZ.sess.get(k);if(s)destroy(s)}VZ.exCur.delete(id)};
+// czy w przedziale klatek planu jest klip viz2 (eksport wywoluje exFrame tylko wtedy)
+VZ.planClips=tm=>{const out=[];for(const it of R.plan(tm)){for(const c of(it.kind==="clip"?[it.c]:[it.a,it.b]))if(c&&c.k==="viz2")out.push(c)}return out};
+
+/* ---------- rysowanie klipu ---------- */
+const CV=document.createElement("canvas");
+R.drawViz2=function(g,c,tm,W,H,pool){
+ const v=c.vz;let f=null;
+ if(pool===R.exPool)f=VZ.exCur.get(c.id)||null;else f=pvPick(c,tm);
+ if(!f){
+  const s=VZ.sess.get("pv:"+c.id),a=assetOf(c);
+  g.save();g.fillStyle="rgba(0,0,0,.35)";g.fillRect(0,0,W,H);g.fillStyle="#fff";g.globalAlpha=.8;g.font=`${Math.max(12,Math.round(H*.035))}px sans-serif`;g.textAlign="center";
+  const T=x=>{try{return window.JI18N?JI18N.t(x):x}catch{return x}};
+  g.fillText(!a||!a.hasA?T("Visualizer: wybierz źródło dźwięku"):(s&&s.err)?"Visualizer: "+String(s.err).slice(0,80):T("Visualizer: liczenie klatek…"),W/2,H/2);g.restore();return;
+ }
+ if(CV.width!==f.width||CV.height!==f.height){CV.width=f.width;CV.height=f.height}
+ CV.getContext("2d").putImageData(f,0,0);
+ g.globalAlpha=clamp(v.op,0,1);g.globalCompositeOperation=v.blend||"source-over";
+ g.drawImage(CV,0,0,W,H);
+};
+
+/* ---------- dodawanie klipu ---------- */
+function audioAssetFor(tm){
+ const p=VE.proj;
+ const under=p.clips.filter(c=>(c.k==="audio"||(c.k==="video"&&c.aud))&&c.a&&c.s<=tm&&tm<c.s+c.d)[0];
+ if(under)return under.a;
+ const any=p.clips.filter(c=>(c.k==="audio"||(c.k==="video"&&c.aud))&&c.a)[0];
+ if(any)return any.a;
+ for(const a of VE.assets.values())if(a.hasA)return a.id;
+ return "";
+}
+VE.opAddViz2=function(){
+ const asset=audioAssetFor(VE.tm);
+ if(!asset){VE.toast("Najpierw dodaj plik z dźwiękiem — Visualizer reaguje na muzykę.");return}
+ const p=VE.proj,tm=VE.tm;
+ const ac=p.clips.filter(c=>c.a===asset&&c.s<=tm&&tm<c.s+c.d)[0]||p.clips.filter(c=>c.a===asset)[0];
+ let s=tm,d=8,inn=0;if(ac){s=ac.s;d=ac.d;inn=ac.in}
+ const tr=VE.pickTrack?VE.pickTrack("v",s,d,null):null;
+ if(!tr){VE.toast("Nie udało się wybrać ścieżki.");return}
+ const c=VE.mkViz2(tr.id,s,Math.max(.5,d),asset);c.in=inn;
+ p.clips.push(c);VE.selectIds?VE.selectIds([c.id]):0;VE.commit("add");VE.rerender();VE.redraw();
+ VE.toast("Dodano Visualizer (pełny). Wygląd zmienisz w panelu po prawej: „Zmień wygląd…”.");
+};
+
+/* ---------- okno wyboru wygladu: prawdziwy interfejs Visualizera w ramce ---------- */
+VZ.openEditor=async function(c){
+ if(document.getElementById("vzdlg"))return;
+ const a=assetOf(c);if(!a||!a.hasA){VE.toast("Najpierw wybierz źródło dźwięku.");return}
+ if(VE.pause)VE.pause();
+ VZ.pauseAll();
+ const ov=document.createElement("div");ov.id="vzdlg";
+ ov.style.cssText="position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px";
+ const bar=document.createElement("div");bar.style.cssText="display:flex;gap:8px;align-items:center;color:var(--tx,#ddd);font:13px var(--font,sans-serif)";
+ const ttl=document.createElement("span");ttl.textContent="Wygląd Visualizera — wybierz tryb, preset i ustawienia, potem „Zastosuj”. (Obrazy i maskotka nie są przenoszone do klipu.)";
+ const ok=document.createElement("button");ok.textContent="Zastosuj";ok.id="vzok";const no=document.createElement("button");no.textContent="Anuluj";no.id="vzno";
+ bar.append(ttl,ok,no);
+ const k=Math.min((innerWidth-24)/1280,(innerHeight-70)/720,1);
+ const box=document.createElement("div");box.style.cssText=`width:${1280*k}px;height:${720*k}px;position:relative;overflow:hidden;border:1px solid var(--hi,#555)`;
+ const f=document.createElement("iframe");f.id="vzedit";f.style.cssText=`width:1280px;height:720px;border:0;transform-origin:0 0;transform:scale(${k});background:#000`;f.setAttribute("allow","autoplay; fullscreen");
+ box.appendChild(f);ov.append(bar,box);document.body.appendChild(ov);
+ const sess={f,key:"edit",dead:false};
+ const hello=new Promise(res=>{const h=e=>{if(e.source===f.contentWindow&&e.data&&e.data.type==="vz-hello"){removeEventListener("message",h);res()}};addEventListener("message",h)});
+ f.src=url();
+ const escH=e=>{if(e.source===f.contentWindow&&e.data&&e.data.type==="vz-esc")close()};addEventListener("message",escH);
+ const close=()=>{removeEventListener("message",escH);try{ov.remove()}catch{}VE.rerender&&VE.rerender()};
+ no.onclick=close;
+ ok.onclick=async()=>{
+  ok.disabled=true;
+  const req=Math.random();
+  const set=await new Promise(res=>{const t=setTimeout(()=>{removeEventListener("message",h);res(null)},4000);const h=e=>{if(e.source===f.contentWindow&&e.data&&e.data.type==="vz-settings"&&e.data.req===req){clearTimeout(t);removeEventListener("message",h);res(e.data.settings)}};addEventListener("message",h);f.contentWindow.postMessage({type:"vz-get",req},"*")});
+  if(!set){ok.disabled=false;VE.toast("Nie udało się odczytać ustawień z Visualizera.");return}
+  c.vz=VE.cleanVz({...c.vz,set});VZ.drop(c.id);VE.commit("viz");close();VE.inspect&&VE.inspect();VE.rerender();VE.redraw();
+ };
+ ov.addEventListener("keydown",e=>{if(e.key==="Escape"){e.stopPropagation();close()}},true);
+ await hello;
+ f.contentWindow.postMessage({type:"vz-set",settings:c.vz.set||{}},"*");
+ try{const raw=await (a.cfile||a.file).arrayBuffer();f.contentWindow.postMessage({type:"vz-play",audio:raw,name:a.name.replace(/\.[^.]+$/,""),mime:(a.file&&a.file.type)||"audio/wav"},"*",[raw])}catch{}
+ f.focus();
+};
+
+/* ---------- panel ---------- */
+VE.vizPanel2=function(root,c,h){
+ const b=h.section(root,"Visualizer (pełny)"),v=c.vz;
+ const btn=document.createElement("button");btn.textContent="Zmień wygląd…";btn.title="Otwiera prawdziwy Visualizer: tryb, preset, kolory i wszystkie ustawienia";btn.id="vzchange";btn.onclick=()=>VZ.openEditor(c);
+ const row=document.createElement("div");row.className="irow";row.append(btn);b.append(row);
+ const srcs=[["","(brak)"]];for(const a of VE.assets.values())if(a.hasA)srcs.push([a.id,a.name]);
+ h.select(b,"Źródło dźwięku",srcs,()=>c.a,x=>{c.a=x;VZ.drop(c.id)});
+ h.slider(b,"Krycie",{min:0,max:1,step:.01,get:()=>v.op,set:x=>{v.op=x},show:x=>Math.round(x*100),unit:" %",parse:x=>x/100});
+ h.select(b,"Mieszanie",BLENDS,()=>v.blend,x=>{v.blend=x});
+ const mode=(v.set&&v.set.mode)||"spectrum";
+ b.append(Object.assign(document.createElement("div"),{className:"irow note",textContent:`Tryb: ${mode}. To prawdziwy Visualizer: podgląd liczy się w małej rozdzielczości i może nie nadążać za odtwarzaniem (po przewinięciu chwilę trwa rozbieg). Eksport liczy każdą klatkę dokładnie w pełnej rozdzielczości, ale trwa dłużej. Klip nie gra dźwięku — użyj klipu audio na osi.`}));
+};
+})();

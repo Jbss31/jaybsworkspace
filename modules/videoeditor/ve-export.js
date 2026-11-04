@@ -77,6 +77,7 @@ async function runExport(o){
   const OC=document.createElement("canvas");OC.width=o.w;OC.height=o.h;
   const oc=OC.getContext("2d",{willReadFrequently:true});
   const pvc=$("pv").getContext("2d");
+  R.exW=o.w;R.exH=o.h;R.exFps=o.fps;if(VE.VZ){VE.VZ.pauseAll();VE.VZ.exCur.clear()}
   const t0=performance.now();let lastUi=0,inflight=Promise.resolve();const TM={seek:0,render:0,read:0,wait:0};
   const tmTxt=k=>{const f=Math.max(1,k),m=x=>Math.round(TM[x]/f);tmEl.textContent=`Średnio na klatkę: wczytanie klatek źródła ${m("seek")} ms · render ${m("render")} ms · odczyt obrazu ${m("read")} ms · czekanie na koder ${m("wait")} ms`};
   for(let i=0;i<frames;i++){
@@ -113,7 +114,7 @@ async function runExport(o){
   if(sess)await VE.rpc("cancel",[sess]).catch(()=>{});sess=null;
   finalMsg="⚠ Eksport nie powiódł się: "+(e&&e.message||e);console.error(e);
  }finally{
-  R.clearPool(R.exPool);
+  R.clearPool(R.exPool);R.exW=R.exH=R.exFps=0;if(VE.VZ)VE.VZ.endExport();
   VE.exporting=false;document.body.classList.remove("exporting");VE.rerender();
  }
  ui.done(finalMsg,ok);
