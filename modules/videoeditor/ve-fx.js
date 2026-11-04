@@ -4,11 +4,21 @@
 const FX=window.VEFX={beats:[]};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const hsh=x=>{const v=Math.sin(x*127.1+311.7)*43758.5453;return v-Math.floor(v)};
+// krzywa Beziera jak w CSS cubic-bezier(x1,y1,x2,y2): zwraca postep wartosci (moze wyjsc poza 0..1) dla postepu czasu u
+const BZX=(c,s)=>{const cx=3*c[0],bx=3*(c[2]-c[0])-cx,ax=1-cx-bx;return((ax*s+bx)*s+cx)*s};
+const BZY=(c,s)=>{const cy=3*c[1],by=3*(c[3]-c[1])-cy,ay=1-cy-by;return((ay*s+by)*s+cy)*s};
+function bezS(c,u){ // parametr s krzywej, dla ktorego x(s)=u
+ const cx=3*c[0],bx=3*(c[2]-c[0])-cx,ax=1-cx-bx;let s=u;
+ for(let i=0;i<8;i++){const x=BZX(c,s)-u;if(Math.abs(x)<1e-7)return s;const d=(3*ax*s+2*bx)*s+cx;if(Math.abs(d)<1e-6)break;s-=x/d}
+ let lo=0,hi=1;s=u;for(let i=0;i<40;i++){const x=BZX(c,s);if(Math.abs(x-u)<1e-7)break;if(x<u)lo=s;else hi=s;s=(lo+hi)/2}
+ return s;
+}
+function bezY(c,u){if(u<=0)return 0;if(u>=1)return 1;return BZY(c,bezS(c,u))}
 function kfEval(a,r,base){
  if(!a||!a.length)return base;
  if(r<=a[0].t)return a[0].v;const Ln=a[a.length-1];if(r>=Ln.t)return Ln.v;
  let i=1;while(a[i].t<r)i++;const A=a[i-1],B=a[i];if(A.e==="h")return A.v;
- const u=(r-A.t)/Math.max(1e-9,B.t-A.t),w=A.e==="l"?u:u*u*(3-2*u);return A.v+(B.v-A.v)*w;
+ const u=(r-A.t)/Math.max(1e-9,B.t-A.t),w=A.e==="l"?u:A.e==="b"&&A.c?bezY(A.c,u):u*u*(3-2*u);return A.v+(B.v-A.v)*w;
 }
 const iv=(it,key,base,tm)=>{const a=it.kf&&it.kf[key];return a&&a.length?kfEval(a,tm-it.s,base):base};
 function beatEnv(tm,decay){
@@ -39,6 +49,14 @@ const FXD={
  fade:{l:"Fade to / from color",amt:1,sel:["dir","Direction",["In from black","Out to black","In from white","Out to white"]]},
  letter:{l:"Letterbox",amt:.5},
  grain:{l:"Film grain",amt:.5}};
+function bezSplit(c,u){
+ if(!(u>0&&u<1))return null;const s=bezS(c,u),P=[[0,0],[c[0],c[1]],[c[2],c[3]],[1,1]];
+ const lerp=(p,q)=>[p[0]+(q[0]-p[0])*s,p[1]+(q[1]-p[1])*s];
+ const A=lerp(P[0],P[1]),B=lerp(P[1],P[2]),C=lerp(P[2],P[3]),D=lerp(A,B),E=lerp(B,C),F=lerp(D,E);
+ const ys=F[1];if(Math.abs(ys)<1e-6||Math.abs(1-ys)<1e-6||F[0]<=1e-6||F[0]>=1-1e-6)return null;
+ const L=[A[0]/F[0],A[1]/ys,D[0]/F[0],D[1]/ys],Rr=[(E[0]-F[0])/(1-F[0]),(E[1]-ys)/(1-ys),(C[0]-F[0])/(1-F[0]),(C[1]-ys)/(1-ys)];
+ return{l:L,r:Rr,y:ys};
+}
 const mkcn=()=>document.createElement("canvas");
 const size=(cn,w,h)=>{if(cn.width!==w||cn.height!==h){cn.width=w;cn.height=h}};
 const LA=mkcn(),LB=mkcn(),TMc=mkcn(),SC=[mkcn(),mkcn(),mkcn(),mkcn()];
@@ -174,5 +192,5 @@ function drawTextItem(ctx,it,tm,EW,EH){
  else{ctx.fillStyle=it.col;draw((l,yy)=>ctx.fillText(l,0,yy))}
  ctx.restore();
 }
-Object.assign(FX,{TRN,TRN_ALL,FXD,drawTrans,fxApply,drawTextItem,kfEval,iv,clamp,hsh,beatEnv,size});
+Object.assign(FX,{TRN,TRN_ALL,FXD,drawTrans,fxApply,drawTextItem,kfEval,bezY,bezSplit,iv,clamp,hsh,beatEnv,size});
 })();

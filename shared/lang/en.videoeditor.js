@@ -140,7 +140,7 @@ JI18N.add("en",{
 "Wklej  (Ctrl+V)":"Paste  (Ctrl+V)","Wpasuj (pasy)":"Fit (bars)","Wycisz ścieżkę":"Mute track","Wyciszony":"Muted",
 "Wypełnij (przytnij)":"Fill (crop)","Własny W×H":"Custom W×H","Własny…":"Custom…","Zamknij (Esc)":"Close (Esc)",
 "Zaznacz klip na osi, aby edytować jego tempo, dźwięk, transformacje, kolor i efekty. Skróty: przycisk „?” na pasku.":"Select a clip on the timeline to edit its speed, audio, transform, colour and effects. Shortcuts: the “?” button on the bar.",
-"Zwykły":"Normal","gładka":"smooth","liniowa":"linear","skokowa":"hold","ŚCIEŻKA":"TRACK","Ścieżka":"Track",
+"Zwykły":"Normal","gładka":"smooth","liniowa":"linear","skokowa":"hold","krzywa Beziera":"Bézier curve","ŚCIEŻKA":"TRACK","Ścieżka":"Track",
 "Źródło: {0} · {1}{2}{3}":"Source: {0} · {1}{2}{3}",
 "Pozycja":"Position","Zablokuj (bez edycji)":"Lock (no editing)","Rodzaj":"Kind","ZAZNACZONO:":"SELECTED:","Zaznaczenie":"Selection",
 "WIDEO":"VIDEO","OBRAZ":"IMAGE","TEKST":"TEXT","EFEKT":"EFFECT","KOLOR":"COLOUR","Transformacja":"Transform","Dopasowanie":"Fit","Kadrowanie":"Crop","Temperatura":"Temperature",
