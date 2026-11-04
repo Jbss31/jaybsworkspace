@@ -145,7 +145,9 @@ const hasCC=cc=>cc.bri||cc.con||cc.sat||cc.hue||cc.tmp;
 function drawMedia(g,c,tm,W,H,pool){
  const src=SRC(c,pool);if(!src||!src.w||!src.h)return;
  const t=c.tf;
- const sx=t.cl*src.w,sy=t.ct*src.h,sw=Math.max(2,(1-t.cl-t.cr)*src.w),sh=Math.max(2,(1-t.ct-t.cb)*src.h);
+ const kcl=VE.val(c,"cl",tm),kct=VE.val(c,"ct",tm),kcr=VE.val(c,"cr",tm),kcb=VE.val(c,"cb",tm);
+ const cc={bri:VE.val(c,"bri",tm),con:VE.val(c,"con",tm),sat:VE.val(c,"sat",tm),hue:VE.val(c,"hue",tm),tmp:VE.val(c,"tmp",tm)};
+ const sx=kcl*src.w,sy=kct*src.h,sw=Math.max(2,(1-kcl-kcr)*src.w),sh=Math.max(2,(1-kct-kcb)*src.h);
  let dw,dh;
  if(t.fit==="stretch"){dw=W;dh=H}
  else{const s=t.fit==="fill"?Math.max(W/sw,H/sh):Math.min(W/sw,H/sh);dw=sw*s;dh=sh*s}
@@ -153,14 +155,14 @@ function drawMedia(g,c,tm,W,H,pool){
  if(al<=.002)return;
  const fx=c.fx&&c.fx.length;
  g.save();g.globalAlpha=al;g.translate(x,y);g.rotate(rot*Math.PI/180);g.scale(sc,sc);
- if(!hasCC(c.cc)&&!fx){g.drawImage(src.img,sx,sy,sw,sh,-dw/2,-dh/2,dw,dh)}
+ if(!hasCC(cc)&&!fx){g.drawImage(src.img,sx,sy,sw,sh,-dw/2,-dh/2,dw,dh)}
  else{
   const bw=Math.max(2,Math.min(4096,Math.round(dw))),bh=Math.max(2,Math.min(4096,Math.round(dh)));
   sz(SC,bw,bh);const s=SC.getContext("2d");
   s.setTransform(1,0,0,1,0,0);s.globalAlpha=1;s.globalCompositeOperation="copy";s.filter="none";s.fillStyle="rgba(0,0,0,0)";s.fillRect(0,0,bw,bh);s.globalCompositeOperation="source-over";
-  s.filter=ccFilter(c.cc);s.drawImage(src.img,sx,sy,sw,sh,0,0,bw,bh);s.filter="none";
-  if(c.cc.tmp){const k=Math.abs(c.cc.tmp)/100*.32;s.globalCompositeOperation="source-atop";s.globalAlpha=1;s.fillStyle=c.cc.tmp>0?`rgba(255,150,40,${k})`:`rgba(60,140,255,${k})`;s.fillRect(0,0,bw,bh);s.globalCompositeOperation="source-over"}
-  for(const f of c.fx){FX.fxApply(s,{type:f.type,col:f.col,p:f.p,s:c.s,d:c.d},f.amt,tm,bw,bh)}
+  s.filter=ccFilter(cc);s.drawImage(src.img,sx,sy,sw,sh,0,0,bw,bh);s.filter="none";
+  if(cc.tmp){const k=Math.abs(cc.tmp)/100*.32;s.globalCompositeOperation="source-atop";s.globalAlpha=1;s.fillStyle=cc.tmp>0?`rgba(255,150,40,${k})`:`rgba(60,140,255,${k})`;s.fillRect(0,0,bw,bh);s.globalCompositeOperation="source-over"}
+  c.fx.forEach((f,i)=>{FX.fxApply(s,{type:f.type,col:f.col,p:f.p,s:c.s,d:c.d},i<8?VE.val(c,"fa"+i,tm):f.amt,tm,bw,bh)});
   g.drawImage(SC,0,0,bw,bh,-dw/2,-dh/2,dw,dh);
  }
  g.restore();
@@ -184,7 +186,7 @@ R.render=function(ctx,tm,W,H,pool){
  for(const it of plan){
   if(it.kind==="clip"&&it.c.k==="fx"){
    const c=it.c,amt=clamp(VE.val(c,"amt",tm),0,1);
-   FX.fxApply(ctx,c,amt,tm,W,H);continue;
+   FX.fxApply(ctx,VE.fxEval(c,tm),amt,tm,W,H);continue;
   }
   if(it.kind==="clip"){
    sz(LA,W,H);const g=LA.getContext("2d");g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation="copy";g.fillStyle="rgba(0,0,0,0)";g.fillRect(0,0,W,H);g.globalCompositeOperation="source-over";
