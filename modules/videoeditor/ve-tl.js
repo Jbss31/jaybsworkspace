@@ -18,6 +18,10 @@ function rgb(c){
 }
 function mix(a,b,k){const A=rgb(a),B=rgb(b);return`rgb(${px(A[0]+(B[0]-A[0])*k)},${px(A[1]+(B[1]-A[1])*k)},${px(A[2]+(B[2]-A[2])*k)})`}
 const KC={video:"#3b6fd4",audio:"#2a9d6a",image:"#a56ad0",text:"#d08a2a",fx:"#c8467a",solid:"#7a7f8c",viz:"#18a8b8"};
+// czytelny kolor tekstu na tle: tx, a gdy kontrast < 4.5 (np. jasny motyw z ciemnymi pasami) - lcd
+const lumOf=c=>{const A=rgb(c).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*A[0]+.7152*A[1]+.0722*A[2]};
+const contrastOf=(a,b)=>{const x=lumOf(a),y=lumOf(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+const legible=(fg,bg)=>contrastOf(fg,bg)>=4.5?fg:cols.lcd;
 const kcol=(k)=>cols?mix(cols.pg,KC[k]||"#888",.62):"#555";
 const kcolHi=(k)=>cols?mix(cols.tx,KC[k]||"#888",.45):"#aaa";
 
@@ -133,7 +137,7 @@ function draw(){
  // pasek przewijania pionowego
  if(TL.contentH>H){const th=Math.max(24,H*(H/TL.contentH)),ty=RULER+(H-RULER-th)*(TL.y0/(TL.contentH-H));g.fillStyle="rgba(255,255,255,.25)";g.fillRect(W-5,ty,4,th)}
  // pusty projekt
- if(!p.clips.length){g.fillStyle=cols.tx;g.globalAlpha=.7;g.textAlign="center";g.fillText(JI18N.t("Przeciągnij pliki wideo lub audio z panelu MEDIA (albo z Eksploratora) na oś czasu"),HEAD+(W-HEAD)/2,RULER+(H-RULER)/2);g.globalAlpha=1}
+ if(!p.clips.length){g.fillStyle=legible(cols.tx,mix(cols.lcdbg,cols.bg,.55));g.globalAlpha=.85;g.textAlign="center";g.fillText(JI18N.t("Przeciągnij pliki wideo lub audio z panelu MEDIA (albo z Eksploratora) na oś czasu"),HEAD+(W-HEAD)/2,RULER+(H-RULER)/2);g.globalAlpha=1}
 }
 function drawClip(c,r){
  const x0=tx(c.s),x1=tx(VE.endOf(c)),y=r.y+2,h=r.h-4,w=Math.max(1,x1-x0);
