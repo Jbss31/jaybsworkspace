@@ -98,6 +98,8 @@ function draw(){
   g.beginPath();g.moveTo(x0,r.y+3);g.lineTo(x1,r.y+3);g.lineTo(tx(b.s)+1,r.y+r.h/2);g.lineTo(x1,r.y+r.h-3);g.lineTo(x0,r.y+r.h-3);g.lineTo(tx(b.s)-1,r.y+r.h/2);g.closePath();g.fill();g.globalAlpha=1;
   g.strokeStyle=sel?cols.acc:cols.tx;g.lineWidth=1;g.stroke();
  }
+ // przeciąganie klipu: podświetlenie ścieżki docelowej (zielona/akcent = można, czerwona = nie można)
+ if(TL.dropRow){const r=rows.find(q=>q.tr.id===TL.dropRow.tr);if(r){g.fillStyle=TL.dropRow.ok?cols.acc:"#ff4646";g.globalAlpha=.16;g.fillRect(0,r.y,W,r.h);g.globalAlpha=1;g.strokeStyle=TL.dropRow.ok?cols.acc:"#ff4646";g.lineWidth=1.5;g.setLineDash([6,4]);g.strokeRect(1,r.y+1,W-2,r.h-2);g.setLineDash([])}}
  // linia przyciagania i duch
  if(TL.snapLine!=null){g.fillStyle=cols.acc;g.fillRect(px(tx(TL.snapLine)),RULER,1,H-RULER)}
  if(TL.ghost){const gh=TL.ghost,r=rows.find(q=>q.tr.id===gh.tr);if(r){g.fillStyle=gh.ok?"rgba(255,255,255,.18)":"rgba(255,70,70,.25)";g.fillRect(tx(gh.s),r.y+2,gh.d*TL.pps,r.h-4);g.strokeStyle=gh.ok?cols.acc:"#f55";g.strokeRect(tx(gh.s)+.5,r.y+2.5,gh.d*TL.pps-1,r.h-5)}}
@@ -318,6 +320,7 @@ addEventListener("mousemove",e=>{
   const mainC=VE.clipById(d.main);
   if(d.ids.length===1||true){
    const r=rowAt(m.y);
+   TL.dropRow=r&&mainC?{tr:r.tr.id,ok:r.tr.id===mainC.tr||(!r.tr.lock&&((r.tr.k==="a")===(mainC.k==="audio"))&&!VE.overlaps(r.tr.id,mainC.s,mainC.d,new Set([mainC.id])))}:null;
    if(r&&mainC&&r.tr.id!==mainC.tr&&!r.tr.lock&&((r.tr.k==="a")===(mainC.k==="audio"))){
     const ign=new Set([mainC.id]);
     if(!VE.overlaps(r.tr.id,mainC.s,mainC.d,ign)){mainC.tr=r.tr.id}
@@ -347,7 +350,7 @@ addEventListener("mousemove",e=>{
  }
 });
 addEventListener("mouseup",()=>{
- const d=TL.drag;if(!d)return;TL.drag=null;TL.snapLine=null;
+ const d=TL.drag;if(!d)return;TL.drag=null;TL.snapLine=null;if(TL.dropRow){TL.dropRow=null;VE.redraw()}
  if(d.k==="move"&&d.moved){VE.fixTrans();VE.commit("move")}
  else if((d.k==="trimL"||d.k==="trimR")&&d.moved)VE.commit("trim");
  else if((d.k==="fadein"||d.k==="fadeout")&&d.moved)VE.commit("fade");

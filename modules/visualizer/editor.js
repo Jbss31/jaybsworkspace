@@ -89,8 +89,9 @@ function moveCut(P,i,nt){
  for(const k in b.kf)for(const q of b.kf[k])q.t-=delta;
  chain(P);fixTrans(P);
 }
-function swapClips(P,i,dir){
- const j=i+dir;if(j<0||j>=P.clips.length)return false;
+function swapClips(P,i,dir){return swapAt(P,i,i+dir)}
+function swapAt(P,i,j){
+ if(i===j||i<0||j<0||i>=P.clips.length||j>=P.clips.length)return false;
  const a=P.clips[i],b=P.clips[j];
  for(const k of["snap","kf","name"]){const tmp=a[k];a[k]=b[k];b[k]=tmp}
  return true;
@@ -105,6 +106,7 @@ function fitDur(P,dur){
 /* ---------- history (undo / redo) ---------- */
 const strip=P=>JSON.stringify({...P,assets:0});
 function histReset(){ED.hist=[strip(ED.proj)];ED.hi=0;ED.hkey="";ED.htime=0}
+ED.commit=k=>commit(k); // używane też w testach
 function commit(key){
  const j=strip(ED.proj),now=performance.now();
  if(j===ED.hist[ED.hi])return;
@@ -655,6 +657,14 @@ function drawStatic(){
    ks.forEach((k,ki)=>{for(const q of cl.kf[k]){const x=t2x(cl.s+q.t);g.save();g.translate(x,R.y+R.h-22-ki*0);g.rotate(Math.PI/4);g.fillStyle="#fff";g.fillRect(-2.5,-2.5,5,5);g.strokeStyle="#000";g.strokeRect(-2.5,-2.5,5,5);g.restore()}});
    g.restore();
   }
+  // przeciąganie klipu: podświetlenie celu + duch klipu pod kursorem
+  {const d=TL.drag;if(d&&d.type==="cmove"&&d.moved){
+   const src=P.clips[d.i];
+   if(d.over>=0){const c=P.clips[d.over],a=Math.max(HDR,t2x(c.s)),b=t2x(c.s+c.d);g.fillStyle=C.acc;g.globalAlpha=.28;g.fillRect(a,R.y+1,Math.max(2,b-a),R.h-2);g.globalAlpha=1;g.strokeStyle=C.acc;g.lineWidth=2;g.setLineDash([5,3]);g.strokeRect(a+1,R.y+2,Math.max(2,b-a)-2,R.h-4);g.setLineDash([])}
+   const gw=Math.max(24,Math.min(160,t2x(src.s+src.d)-t2x(src.s))),gx=clamp(d.gx-gw/2,HDR,TL.w-gw);
+   const gr=g.createLinearGradient(gx,0,gx+gw,0);gr.addColorStop(0,src.snap.c1);gr.addColorStop(.5,src.snap.c2);gr.addColorStop(1,src.snap.c3);
+   g.globalAlpha=.8;g.fillStyle=gr;g.fillRect(gx,R.y+3,gw,R.h-6);g.globalAlpha=1;g.strokeStyle="#fff";g.lineWidth=1.5;g.strokeRect(gx+.5,R.y+3.5,gw-1,R.h-7);
+   g.save();g.beginPath();g.rect(gx+2,R.y,gw-4,R.h);g.clip();g.fillStyle="#fff";g.fillText(src.name,gx+5,R.y+12);g.restore()}}
   // transitions
   for(const tr of P.trans){
    const j=P.clips.findIndex(x=>x.id===tr.to);if(j<1)continue;
@@ -721,7 +731,7 @@ function hit(mx,my){
   for(const tr of P.trans){const j=P.clips.findIndex(x=>x.id===tr.to);if(j<1)continue;const b=P.clips[j].s,xa=t2x(b-tr.d/2),xb=t2x(b+tr.d/2);
    if(mx>=xa-2&&mx<=xb+2){const part=mx<xa+5?"l":mx>xb-5?"r":"b";return{k:"trans",id:tr.id,part,tr,xa,xb}}}
   for(let i=1;i<P.clips.length;i++){if(Math.abs(mx-t2x(P.clips[i].s))<=5)return{k:"cut",id:P.clips[i].id,i}}
-  for(let i=0;i<P.clips.length;i++){const cl=P.clips[i];if(mx>=t2x(cl.s)&&mx<t2x(cl.s+cl.d))return{k:"clip",id:cl.id,i,cl}}
+  for(let i=0;i<P.clips.length;i++){const cl=P.clips[i];if(mx>=t2x(cl.s)&&mx<t2x(cl.s+cl.d))return{k:"clip",id:cl.id,i,cl,strip:y<R.y+17}}
   return{k:"empty"}}
  if(y>=rows.a1.y&&y<rows.a1.y+rows.a1.h)return{k:"audio"};
  const sb=TL.sb;if(sb&&my>=sb.y)return{k:"scroll"};
@@ -753,7 +763,9 @@ function onDown(e){
  if(h.k==="ruler"||h.k==="audio"){TL.drag={type:"seek"};seekTo(snapVal(x2t(mx),snapCandidates(null),e.altKey));return}
  if(h.k==="scroll"){const sb=TL.sb;TL.drag={type:"sb",off:mx-sb.x};return}
  if(h.k==="clip"){
-  const tm=x2t(mx);select("clip",h.id);seekTo(clamp(tm,h.cl.s+.001,h.cl.s+h.cl.d-.001));TL.drag={type:"seek2"};return}
+  const tm=x2t(mx);select("clip",h.id);seekTo(clamp(tm,h.cl.s+.001,h.cl.s+h.cl.d-.001));
+  // pasek z nazwą klipu = uchwyt: przeciągnięcie na inny klip zamienia ich wygląd miejscami
+  TL.drag=h.strip?{type:"cmove",id:h.id,i:h.i,x0:mx,y0:my,moved:false,over:-1,gx:mx}:{type:"seek2"};return}
  if(h.k==="cut"){select("cut",h.id);TL.drag={type:"cut",i:h.i,moved:false};return}
  if(h.k==="trans"){select("trans",h.id);TL.drag={type:h.part==="b"?"none":"tdur",id:h.id};return}
  if(h.k==="fx"||h.k==="text"||h.k==="image"){
@@ -764,12 +776,15 @@ function onDown(e){
 function onMove(e){
  const r=TL.cn.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,d=TL.drag,P=ED.proj;
  if(!P)return;
- if(!d){const h=hit(mx,my);let cur="default";if(h.k==="cut"||(h.k==="trans"&&h.part!=="b")||((h.k==="fx"||h.k==="text"||h.k==="image")&&h.part!=="b"))cur="ew-resize";else if(h.k==="fx"||h.k==="text"||h.k==="image")cur="grab";else if(h.k==="clip"||h.k==="trans")cur="pointer";else if(h.k==="ruler"||h.k==="audio")cur="col-resize";TL.cn.style.cursor=cur;return}
+ if(!d){const h=hit(mx,my);let cur="default";if(h.k==="cut"||(h.k==="trans"&&h.part!=="b")||((h.k==="fx"||h.k==="text"||h.k==="image")&&h.part!=="b"))cur="ew-resize";else if(h.k==="fx"||h.k==="text"||h.k==="image")cur="grab";else if(h.k==="clip"&&h.strip)cur="grab";else if(h.k==="clip"||h.k==="trans")cur="pointer";else if(h.k==="ruler"||h.k==="audio")cur="col-resize";TL.cn.style.cursor=cur;return}
  const alt=e.altKey;
  if(d.type==="seek"){seekTo(snapVal(x2t(mx),snapCandidates(null),alt))}
  else if(d.type==="seek2"){const cl=P.clips.find(x=>x.id===ED.sel.id);if(cl)seekTo(clamp(x2t(mx),cl.s+.001,cl.s+cl.d-.001))}
  else if(d.type==="pan"){ED.t0=d.t0-(mx-d.x)/ED.pps;clampView();TL.dirty=true}
  else if(d.type==="sb"){const sb=TL.sb,total=Math.max(1,dur()),vis=Math.min(total,(TL.w-HDR)/ED.pps);const f=clamp((mx-d.off-HDR)/Math.max(1,sb.tw-sb.w),0,1);ED.t0=f*(total-vis);clampView();TL.dirty=true}
+ else if(d.type==="cmove"){
+  if(!d.moved&&Math.hypot(mx-d.x0,my-d.y0)<5)return;
+  d.moved=true;d.gx=mx;TL.cn.style.cursor="grabbing";const t=x2t(mx);let o=-1;P.clips.forEach((c,k)=>{if(t>=c.s&&t<c.s+c.d)o=k});d.over=o===d.i?-1:o;TL.dirty=true}
  else if(d.type==="cut"){const tm=snapVal(x2t(mx),snapCandidates(null).filter(v=>true),alt);moveCut(P,d.i,tm);d.moved=true;TL.dirty=true}
  else if(d.type==="tdur"){const tr=P.trans.find(x=>x.id===d.id);if(!tr)return;const j=P.clips.findIndex(x=>x.id===tr.to),b=P.clips[j].s;tr.d=Math.max(.1,2*Math.abs(x2t(mx)-b));fixTrans(P);d.moved=true;TL.dirty=true;ED.refreshInsp&&ED.refreshInsp()}
  else if(d.type==="move"){
@@ -788,7 +803,8 @@ function onMove(e){
 function onUp(){
  const d=TL.drag;TL.drag=null;TL.snapLine=null;
  if(!d)return;
- if(d.type==="trimL"||d.type==="trimR"||d.type==="move"){if(d.moved)commit("drag")}
+ if(d.type==="cmove"){if(d.moved&&d.over>=0&&swapAt(ED.proj,d.i,d.over)){const t2=ED.proj.clips[d.over];select("clip",t2.id);commit("swap");renderInspector()}}
+ else if(d.type==="trimL"||d.type==="trimR"||d.type==="move"){if(d.moved)commit("drag")}
  else if(d.type==="cut"||d.type==="tdur"){if(d.moved)commit("drag")}
  TL.dirty=true;
 }
@@ -1035,6 +1051,7 @@ function renderInspector(){
   box.append(h("div",{class:"hd"},"PROJECT"),h("div",{class:"r2"},h("span",{style:"width:78px"},"Name"),nm),
    h("div",{class:"hint"},`${P.clips.length} clip${P.clips.length===1?"":"s"} · ${P.trans.length} transition${P.trans.length===1?"":"s"} · ${P.text.length} text · ${P.image.length} image · ${P.fx.length} effect${P.fx.length===1?"":"s"}`+(ED.an&&ED.an.bpm?` · ≈${ED.an.bpm.toFixed(1)} BPM`:"")),
    h("div",{class:"hint"},"Select a clip, cut, transition, text, image or effect on the timeline to edit it. The visualizer controls below change the look of the clip under the playhead."),
+   h("div",{class:"hint"},"Drag the name strip of a clip onto another clip to swap their looks."),
    h("div",{class:"r2"},btn("÷2",()=>{if(ED.an&&ED.an.gridP){ED.an.gridP*=2;TL.dirty=true}},"Grid is twice too fast"),btn("×2",()=>{if(ED.an&&ED.an.gridP){ED.an.gridP/=2;TL.dirty=true}},"Grid is twice too slow"),h("span",{class:"hint"},"Beat grid tempo")));
   let au2=null;try{au2=JSON.parse(localStorage.jaybs_ed_auto_meta||"null")}catch{}
   if(au2)box.append(h("div",{class:"r2"},btn("↺ Restore autosave",restoreAuto,"Load the last autosaved timeline"),h("span",{class:"hint"},new Date(au2.at).toLocaleTimeString())));
