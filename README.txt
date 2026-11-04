@@ -1,17 +1,7 @@
 JAYBS WORKSPACE - jeden program .exe (hub: Audio Visualizer, Video Editor, Beat Renamer, LUFS Meter, Audio Converter)
 
-JAK WGRAĆ NA GITHUB (bez Node.js u siebie)
-1. Wgraj zawartość tego folderu do repozytorium: main.js, preload.js, host.js, package.json,
-   foldery converter, hub, shared, modules, scripts. package.json ma leżeć w głównym katalogu repozytorium
-   (nie w podfolderze), inaczej build zgłosi błąd "ENOENT package.json".
-2. Plik workflow: w repozytorium kliknij Add file -> Create new file, wpisz nazwę
-   .github/workflows/build.yml i wklej zawartość pliku github-workflow/build.yml z tej paczki.
-   (Folder .github jest ukryty w Eksploratorze, dlatego tworzymy go w przeglądarce.)
-3. Zakładka Actions -> "Build EXE" -> Run workflow. Po kilku minutach pobierz z Artifacts: Jaybs-Workspace
-   (w środku jest jeden plik .exe; przez wbudowany ffmpeg jest większy, ok. 70-80 MB więcej).
-
 STEROWANIE
-F2 powrót do huba (w Visualizerze też strzałka ◀ w pasku) · F8 motyw (wspólny dla całego programu) · F11 pełny ekran · w Visualizerze: F1 ludzik, F4 zapis presetu,
+F2 powrót do huba (w Visualizerze też strzałka ◀ w pasku) · F3 wybór języka · F8 motyw (wspólny dla całego programu) · F11 pełny ekran · w Visualizerze: F1 ludzik, F4 zapis presetu,
 F5 losowanie, Tab ukrywa interfejs, Spacja play/pauza.
 
 MODULY
@@ -51,8 +41,14 @@ MODULY
   postęp i anulowanie, weryfikacja bezstratności (MD5). Plik źródłowy nigdy nie jest nadpisywany, a gdy nazwa istnieje,
   wynik dostaje końcówkę (1), (2)...
 
+JĘZYKI
+Cały program jest po angielsku (British English) lub po polsku. F3 w dowolnym miejscu otwiera okno wyboru języka (flagi UK i PL);
+wybór jest zapamiętany i obejmuje hub oraz wszystkie moduły. Nazwy presetów (np. "Neon Tunnel") zostają po angielsku jako nazwy własne.
+Natywne okna wyboru plików systemu (tytuły okien) są na razie tylko po polsku.
+
 MOTYWY
-F8 przełącza motywy dla całego programu. Są 14: m.in. Old Skype, Nintendo 64 i Super Nintendo.
+F8 przełącza motywy dla całego programu. Jest 18: m.in. Old Skype, Nintendo 64 i Super Nintendo oraz nowe: Flat Dark, Flat Light
+(płaskie, ciemny i jasnoszary) i Retro Bevel Dark / Light (plastyczne "skośne" ramki w stylu Windows 95).
 
 MINI-ODTWARZACZ
 W dolnym lewym rogu huba widać, co aktualnie gra i w którym module. Start muzyki w jednym module automatycznie wstrzymuje pozostałe.

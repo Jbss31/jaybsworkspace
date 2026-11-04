@@ -98,8 +98,10 @@ function atNode(el,a){
 // narzędzie dla twórcy słowników: JI18N.missing zbiera teksty bez tłumaczenia (tylko gdy JI18N.collect=true)
 const missing=new Set();
 const SKIP={SCRIPT:1,STYLE:1,TEXTAREA:1,NOSCRIPT:1};
+const noI=n=>{const e=n&&(n.nodeType===1?n:n.parentNode);return !!(e&&e.closest&&e.closest("[data-noi18n]"))};  // elementy już gotowe (np. dymek podpowiedzi)
 function walk(root){
   if(!root)return;
+  if(noI(root))return;
   if(root.nodeType===3){if(!(root.parentNode&&SKIP[root.parentNode.nodeName]))txNode(root);return}
   if(root.nodeType!==1&&root.nodeType!==9&&root.nodeType!==11)return;
   if(root.nodeType===1){if(SKIP[root.nodeName])return;for(const a of ATTRS)atNode(root,a);if(root.nodeName==="INPUT"&&/^(button|submit|reset)$/i.test(root.type))atNode(root,"value")}
@@ -120,7 +122,7 @@ function startObserver(){
     try{
       for(const r of recs){
         if(r.type==="childList")r.addedNodes.forEach(walk);
-        else if(r.type==="characterData"){if(!(r.target.parentNode&&SKIP[r.target.parentNode.nodeName]))txNode(r.target)}
+        else if(r.type==="characterData"){if(!(r.target.parentNode&&SKIP[r.target.parentNode.nodeName])&&!noI(r.target))txNode(r.target)}
         else if(r.type==="attributes")atNode(r.target,r.attributeName);
       }
     }finally{resume()}
@@ -212,6 +214,8 @@ addEventListener("message",e=>{
 });
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
 
-const api={collect:!!window.__JI_COLLECT,missing,source:SOURCE,LANGS,add,t,get lang(){return lang},setLang,onChange(f){subs.push(f);return()=>{const i=subs.indexOf(f);if(i>=0)subs.splice(i,1)}},openDialog,closeDialog,apply:applyAll,known,hub:null};
+// tekst źródłowy atrybutu (przed tłumaczeniem) - dla modułów, które chwilowo zdejmują atrybut (np. podpowiedzi)
+function srcAttr(el,a){const cur=el.getAttribute(a);if(cur==null)return null;const m=recA.get(el),rec=m&&m[a];return rec&&cur===rec.out?rec.src:cur}
+const api={collect:!!window.__JI_COLLECT,missing,source:SOURCE,LANGS,add,t,get lang(){return lang},setLang,onChange(f){subs.push(f);return()=>{const i=subs.indexOf(f);if(i>=0)subs.splice(i,1)}},openDialog,closeDialog,apply:applyAll,srcAttr,known,hub:null};
 window.JI18N=api;
 })();

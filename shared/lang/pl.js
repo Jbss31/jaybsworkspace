@@ -40,6 +40,8 @@ const hub={
  "Flat Light":"Płaski jasny",
  "Retro Bevel Dark":"Retro ze skosem ciemny",
  "Retro Bevel Light":"Retro ze skosem jasny",
+ "Hints":"Podpowiedzi","How hints are shown when you hover over a control":"Jak pokazywać podpowiedzi po najechaniu na element",
+ "Bubble":"Dymek","Bottom panel":"Panel na dole","Bubble + panel":"Dymek + panel","Off":"Wyłączone",
  "Rejected":"Odrzucono",
  "Go to: {0}":"Przejdź do: {0}",
  "playing":"gra",
