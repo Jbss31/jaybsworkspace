@@ -3,6 +3,7 @@
 "use strict";
 const ED=window.ED={on:false,proj:null,sel:{k:"none",id:null},tm:0,pps:60,t0:0,snap:true,beatMode:"hits",hist:[],hi:-1,an:null,owner:null,ct:new Map(),P:new Map(),prevN:0,lastS:null,ownerClip:null,st:null,useInExport:true};
 const E$=id=>document.getElementById(id);
+const T=(x,...a)=>window.JI18N?JI18N.t(x,...a):x;  // tekst rysowany na canvasie / składany w kodzie
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 let seq=0;const uid=()=>"i"+(++seq).toString(36)+Math.random().toString(36).slice(2,5);
 const MINC=.2,MINI=.1;
@@ -589,7 +590,7 @@ function drawStatic(){
   if(an&&an.pk){const pk=an.pk;g.fillStyle=C.lcd;g.globalAlpha=.75;
    for(let x=HDR;x<TL.w;x++){const a=Math.max(0,Math.floor(x2t(x)*100)),b=Math.min(pk.length,Math.max(a+1,Math.floor(x2t(x+1)*100)));if(a>=pk.length)break;let m=0;for(let i=a;i<b;i++)if(pk[i]>m)m=pk[i];const hh=Math.max(1,Math.min(1,m)*(R.h/2-2));g.fillRect(x,mid-hh,1,hh*2)}
    g.globalAlpha=1}
-  else{g.fillStyle=C.tx;g.globalAlpha=.5;g.fillText(ED.anBusy?"Analysing audio…":"No audio analysis",HDR+8,mid);g.globalAlpha=1}
+  else{g.fillStyle=C.tx;g.globalAlpha=.5;g.fillText(T(ED.anBusy?"Analysing audio…":"No audio analysis"),HDR+8,mid);g.globalAlpha=1}
   if(bl.length){g.fillStyle=C.acc;for(const b of bl){if(b.t<vis0||b.t>vis1)continue;const x=Math.round(t2x(b.t));g.fillRect(x,R.y,b.bar?2:1,b.bar?10:6)}}
  }
  // overlay tracks
@@ -603,7 +604,7 @@ function drawStatic(){
    g.strokeStyle=sel?C.acc:"#0008";g.lineWidth=sel?2:1;g.strokeRect(L0+.5,ly+1.5,W0-1,LANE-3);
    if(it.kf){let any=false;for(const k in it.kf)if(it.kf[k]&&it.kf[k].length){any=true;g.fillStyle="#fff";for(const q of it.kf[k]){const x=t2x(it.s+q.t);if(x>L0&&x<L0+W0){g.save();g.translate(x,ly+LANE-5);g.rotate(Math.PI/4);g.fillRect(-2,-2,4,4);g.restore()}}}void any}
    g.save();g.beginPath();g.rect(L0+3,ly,Math.max(0,W0-6),LANE);g.clip();g.fillStyle="#fff";
-   const lab=id==="fx"?FXD[it.type].l:id==="text"?(it.txt||"").replace(/\n/g," "):"▣ image";g.fillText(lab,L0+5,ly+LANE/2+.5);g.restore();
+   const lab=id==="fx"?T(FXD[it.type].l):id==="text"?(it.txt||"").replace(/\n/g," "):T("▣ image");g.fillText(lab,L0+5,ly+LANE/2+.5);g.restore();
    if(sel){g.fillStyle=C.acc;g.fillRect(L0,ly+3,3,LANE-6);g.fillRect(L0+W0-3,ly+3,3,LANE-6)}
   }
  }
@@ -640,7 +641,7 @@ function drawStatic(){
  // track header column
  g.fillStyle=C.pg;g.fillRect(0,RULER,HDR,TL.h);
  g.save();g.beginPath();g.rect(0,RULER,HDR,bodyH-RULER);g.clip();g.translate(0,-TL.vy);
- for(const id of rowOrder){const R=rows[id];g.fillStyle=C.pg;g.fillRect(0,R.y,HDR-2,R.h);g.fillStyle=C.hi;g.fillRect(0,R.y,HDR-2,1);g.fillStyle=C.lo;g.fillRect(0,R.y+R.h-1,HDR-2,1);g.fillStyle=C.acc;g.font=`bold ${f}px ${C.font}`;g.fillText(rowLabel[id],8,R.y+Math.min(R.h/2,LANE/2)+1)}
+ for(const id of rowOrder){const R=rows[id];g.fillStyle=C.pg;g.fillRect(0,R.y,HDR-2,R.h);g.fillStyle=C.hi;g.fillRect(0,R.y,HDR-2,1);g.fillStyle=C.lo;g.fillRect(0,R.y+R.h-1,HDR-2,1);g.fillStyle=C.acc;g.font=`bold ${f}px ${C.font}`;g.fillText(T(rowLabel[id]),8,R.y+Math.min(R.h/2,LANE/2)+1)}
  g.restore();
  // ruler
  g.fillStyle=C.pg;g.fillRect(0,0,TL.w,RULER);g.fillStyle=C.lo;g.fillRect(0,RULER-1,TL.w,1);
@@ -651,7 +652,7 @@ function drawStatic(){
   for(const m of P.marks){const x=t2x(m);if(x<HDR||x>TL.w)continue;g.fillStyle="#ffd24a";g.beginPath();g.moveTo(x-4,RULER-9);g.lineTo(x+4,RULER-9);g.lineTo(x,RULER-2);g.closePath();g.fill()}
   if(dur()){const xe=t2x(dur());if(xe<TL.w){g.fillStyle="#0009";g.fillRect(xe,RULER,TL.w-xe,TL.h)}}
  }
- g.fillStyle=C.pg;g.fillRect(0,0,HDR,RULER);g.fillStyle=C.tx;g.globalAlpha=.7;g.font=`${f-1}px ${C.font}`;g.fillText(ED.beatMode==="grid"&&ED.an&&ED.an.bpm?ED.an.bpm.toFixed(1)+" BPM":ED.beatMode==="hits"&&ED.an?ED.an.hits.length+" hits":"",6,11);g.globalAlpha=1;
+ g.fillStyle=C.pg;g.fillRect(0,0,HDR,RULER);g.fillStyle=C.tx;g.globalAlpha=.7;g.font=`${f-1}px ${C.font}`;g.fillText(ED.beatMode==="grid"&&ED.an&&ED.an.bpm?ED.an.bpm.toFixed(1)+" BPM":ED.beatMode==="hits"&&ED.an?ED.an.hits.length+" "+T("hits"):"",6,11);g.globalAlpha=1;
  // scrollbar
  {const y=TL.h-8;g.fillStyle=C.lo;g.fillRect(HDR,y,TL.w-HDR,8);
   const total=Math.max(1,dur()),vis=Math.min(total,(TL.w-HDR)/ED.pps),tw=TL.w-HDR,th=Math.max(18,tw*vis/total),tx=HDR+(tw-th)*(ED.t0/Math.max(1e-6,total-vis||1));
@@ -1311,6 +1312,7 @@ au.addEventListener("loadedmetadata",()=>{
  fitDur(ED.proj,d);ED.an=null;ED.anUrl=null;resetRuntime();histReset();ED.sel={k:"none",id:null};
  fitView();TL.dirty=true;renderInspector();startAnalysis();toast("New track — the timeline was fitted to it");
 });
+if(window.JI18N)JI18N.onChange(()=>{TL.dirty=true;if(ED.on)renderInspector()});
 E$("edopen").onclick=()=>ED.on?ED.close():ED.open();
 ED._t={drawTrans,fxApply,drawTextItem,drawImageItem,t2x,x2t,HDR,RULER,LANE,rowsLayout,hit,sanitize,wrapProject,adoptProject,addText,addFx,doSplit,doDelete,addTransitionNear,toggleMark,beatsList,mkcn,SC};
 })();
