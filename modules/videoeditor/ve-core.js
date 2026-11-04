@@ -60,22 +60,38 @@ Object.assign(VE,{mkClip,mkText,mkFxClip,mkSolid});
 
 /* ---------- keyframes ---------- */
 const KFD={
- media:[["x","Pozycja X",-1,2,.002],["y","Pozycja Y",-1,2,.002],["sc","Skala",.02,8,.005],["rot","Obrót",-720,720,.5],["alpha","Krycie",0,1,.01]],
- text:[["alpha","Krycie",0,1,.01],["size","Rozmiar",.02,.6,.005],["x","X",0,1,.005],["y","Y",0,1,.005],["rot","Obrót",-180,180,1]],
- fx:[["amt","Siła",0,1,.01]],audio:[]};
+ media:[["x","Pozycja X",-1,2,.002],["y","Pozycja Y",-1,2,.002],["sc","Skala",.02,8,.005],["rot","Obrót",-720,720,.5],["alpha","Krycie",0,1,.01],
+  ["bri","Jasność",-100,100,1],["con","Kontrast",-100,100,1],["sat","Nasycenie",-100,100,1],["hue","Odcień",-180,180,1],["tmp","Temperatura",-100,100,1],
+  ["cl","Kadr: lewo",0,.9,.005],["ct","Kadr: góra",0,.9,.005],["cr","Kadr: prawo",0,.9,.005],["cb","Kadr: dół",0,.9,.005],
+  ...[0,1,2,3,4,5,6,7].map(i=>["fa"+i,"Siła efektu "+(i+1),0,1,.01])],
+ text:[["alpha","Krycie",0,1,.01],["size","Rozmiar",.02,.6,.005],["x","X",0,1,.005],["y","Y",0,1,.005],["rot","Obrót",-180,180,1],["pulse","Puls na beat",0,1,.01]],
+ fx:[["amt","Siła",0,1,.01],["p_hue","Odcień",-180,180,1],["p_sat","Nasycenie",0,300,1],["p_con","Kontrast",50,200,1],["p_bri","Jasność",50,200,1]],audio:[]};
+const CCK=new Set(["bri","con","sat","hue","tmp"]),CRK=new Set(["cl","ct","cr","cb"]);
+VE.faIdx=key=>/^fa[0-7]$/.test(key)?+key[2]:-1;
 VE.KFD=KFD;
 const kindGroup=c=>c.k==="text"?"text":c.k==="fx"?"fx":c.k==="audio"?"audio":"media";
 VE.kindGroup=kindGroup;
 function baseVal(c,key){
- if(c.k==="text"||c.k==="fx")return c.k==="fx"&&key==="amt"?c.amt:c[key];
+ if(c.k==="fx"){return key==="amt"?c.amt:key.startsWith("p_")?(c.p&&c.p[key.slice(2)]):c[key]}
+ if(c.k==="text")return c[key];
+ if(CCK.has(key))return c.cc[key];
+ if(CRK.has(key))return c.tf[key];
+ {const i=VE.faIdx(key);if(i>=0)return c.fx[i]?c.fx[i].amt:0}
  const t=c.tf;return key==="sc"?t.sc:key==="x"?t.x:key==="y"?t.y:key==="rot"?t.rot:t.alpha;
 }
 function setBase(c,key,v){
- if(c.k==="text"){c[key]=v;return}if(c.k==="fx"){c.amt=v;return}
+ if(c.k==="text"){c[key]=v;return}
+ if(c.k==="fx"){if(key==="amt")c.amt=v;else if(key.startsWith("p_")){c.p=c.p||{};c.p[key.slice(2)]=v}return}
+ if(CCK.has(key)){c.cc[key]=v;return}if(CRK.has(key)){c.tf[key]=v;return}
+ {const i=VE.faIdx(key);if(i>=0){if(c.fx[i])c.fx[i].amt=v;return}}
  const t=c.tf;if(key==="sc")t.sc=v;else if(key==="x")t.x=v;else if(key==="y")t.y=v;else if(key==="rot")t.rot=v;else t.alpha=v;
 }
 VE.baseVal=baseVal;VE.setBase=setBase;
 VE.val=(c,key,tm)=>FX.iv(c,key,baseVal(c,key),tm);
+// klip-warstwa korekcyjna: parametry p z automatyzacja (p_*) policzone dla czasu tm; bez automatyzacji zwraca sam klip
+// po usunieciu efektu o indeksie i: jego klucze fa<i> znikaja, wyzsze przesuwaja sie o jeden w dol
+VE.fxKfShift=(c,i)=>{for(let k=i;k<8;k++){const nk="fa"+(k+1),ck="fa"+k;if(c.kf[nk])c.kf[ck]=c.kf[nk];else delete c.kf[ck]}};
+VE.fxEval=(c,tm)=>{if(!c.kf)return c;let p=null;for(const k in c.kf){if(k.startsWith("p_")&&c.kf[k].length){p=p||{...c.p};p[k.slice(2)]=VE.val(c,k,tm)}}return p?{type:c.type,col:c.col,s:c.s,d:c.d,p}:c};
 function kfIndexAt(c,key,rel){const a=c.kf[key];if(!a)return -1;return a.findIndex(q=>Math.abs(q.t-rel)<1/(P().fps*2))}
 VE.kfIndexAt=kfIndexAt;
 VE.kfToggle=(c,key,tm)=>{

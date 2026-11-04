@@ -222,7 +222,7 @@ function clipPanel(root,top,c){
   if(c.k!=="solid"){
    select(b,"Dopasowanie",[["fit","Wpasuj (pasy)"],["fill","Wypełnij (przytnij)"],["stretch","Rozciągnij"]],()=>c.tf.fit,v=>{c.tf.fit=v});
    const k=section(root,"Kadrowanie",false);
-   for(const [key,lb] of[["cl","Lewo"],["ct","Góra"],["cr","Prawo"],["cb","Dół"]])slider(k,lb,{min:0,max:.9,step:.005,get:()=>c.tf[key],set:v=>{c.tf[key]=v},show:v=>Math.round(v*100),unit:" %",parse:v=>v/100,key:"crop"+key});
+   for(const [key,lb] of[["cl","Lewo"],["ct","Góra"],["cr","Prawo"],["cb","Dół"]])slider(k,lb,{min:0,max:.9,step:.005,get:()=>VE.val(c,key,VE.tm),set:v=>VE.setParam(c,key,v,VE.tm),kf:key,clip:c,show:v=>Math.round(v*100),unit:" %",parse:v=>v/100,key:"crop"+key});
   }
   buttons(b,[{label:"Resetuj transformację",fn:()=>{Object.assign(c.tf,{x:.5,y:.5,sc:1,rot:0,alpha:1});for(const k of["x","y","sc","rot","alpha"])delete c.kf[k];VE.commit("tf");VE.inspect();VE.rerender();VE.redraw()}}]);
  }
@@ -230,8 +230,8 @@ function clipPanel(root,top,c){
   const b=section(root,"Kolor",false);
   const cc=c.cc;
   for(const [key,lb,mn,mx] of[["bri","Jasność",-100,100],["con","Kontrast",-100,100],["sat","Nasycenie",-100,100],["hue","Odcień",-180,180],["tmp","Temperatura",-100,100]])
-   slider(b,lb,{min:mn,max:mx,step:1,get:()=>cc[key],set:v=>{cc[key]=v},key:"cc"+key});
-  buttons(b,[{label:"Resetuj kolor",fn:()=>{Object.assign(c.cc,VE.CC0());VE.commit("cc");VE.inspect();VE.rerender()}}]);
+   slider(b,lb,{min:mn,max:mx,step:1,get:()=>VE.val(c,key,VE.tm),set:v=>VE.setParam(c,key,v,VE.tm),kf:key,clip:c,key:"cc"+key});
+  buttons(b,[{label:"Resetuj kolor",fn:()=>{Object.assign(c.cc,VE.CC0());for(const k of["bri","con","sat","hue","tmp"])delete c.kf[k];VE.commit("cc");VE.inspect();VE.rerender()}}]);
   fxList(root,c);
  }
  if(c.k==="audio"||(c.k==="video"&&a&&a.hasA)){
@@ -263,8 +263,8 @@ function fxList(root,c){
  c.fx.forEach((f,i)=>{
   const D=FX.FXD[f.type];
   const h=E("div","irow fxh");h.append(E("b",null,D.l));
-  const rm=E("button",null,"✕");rm.title="Usuń efekt";rm.onclick=()=>{c.fx.splice(i,1);VE.commit("fx");VE.inspect();VE.rerender()};h.append(rm);b.append(h);
-  slider(b,"Siła",{min:0,max:1,step:.01,get:()=>f.amt,set:v=>{f.amt=v},key:"fxa"+i,show:v=>Math.round(v*100),unit:" %",parse:v=>v/100});
+  const rm=E("button",null,"✕");rm.title="Usuń efekt";rm.onclick=()=>{c.fx.splice(i,1);VE.fxKfShift(c,i);VE.commit("fx");VE.inspect();VE.rerender()};h.append(rm);b.append(h);
+  slider(b,"Siła",Object.assign({min:0,max:1,step:.01,get:()=>f.amt,set:v=>{f.amt=v},key:"fxa"+i,show:v=>Math.round(v*100),unit:" %",parse:v=>v/100},i<8?{get:()=>VE.val(c,"fa"+i,VE.tm),set:v=>VE.setParam(c,"fa"+i,v,VE.tm),kf:"fa"+i,clip:c}:{}));
   if(D.col)color(b,"Kolor",()=>f.col,v=>{f.col=v});
   (D.ps||[]).forEach(q=>slider(b,q[1],{min:q[2],max:q[3],step:q[4],get:()=>f.p[q[0]],set:v=>{f.p[q[0]]=v},key:"fxp"+i+q[0]}));
   if(D.sel)select(b,D.sel[1],D.sel[2].map((n,j)=>[String(j),n]),()=>String(f.p[D.sel[0]]|0),v=>{f.p[D.sel[0]]=+v});
@@ -291,7 +291,7 @@ function textPanel(root,c){
  color(s,"Kolor",()=>c.col,v=>{c.col=v});color(s,"Kolor 2",()=>c.col2,v=>{c.col2=v});
  select(s,"Styl",[["plain","Zwykły"],["neon","Neon"],["shadow","Cień"],["outline","Kontur"],["retro","Retro"]],()=>c.style,v=>{c.style=v});
  select(s,"Animacja",[["none","Brak"],["fade","Pojawianie"],["pop","Wyskok"],["rise","Wjazd"],["zoom","Powolny zoom"],["spin","Obrót"],["type","Maszyna do pisania"]],()=>c.anim,v=>{c.anim=v});
- slider(s,"Puls na beat",{min:0,max:1,step:.01,get:()=>c.pulse,set:v=>{c.pulse=v},key:"tpul",show:v=>Math.round(v*100),unit:" %",parse:v=>v/100});
+ slider(s,"Puls na beat",{min:0,max:1,step:.01,get:()=>VE.val(c,"pulse",VE.tm),set:v=>VE.setParam(c,"pulse",v,VE.tm),kf:"pulse",clip:c,key:"tpul",show:v=>Math.round(v*100),unit:" %",parse:v=>v/100});
 }
 VE.focusText=()=>{const t=$("txtarea");if(t){t.focus();t.select()}};
 function fxClipPanel(root,c){
@@ -303,7 +303,8 @@ function fxClipPanel(root,c){
  const D=FX.FXD[c.type];
  slider(b,"Siła",{min:0,max:1,step:.01,get:()=>VE.val(c,"amt",VE.tm),set:v=>VE.setParam(c,"amt",v,VE.tm),kf:"amt",clip:c,key:"famt",show:v=>Math.round(v*100),unit:" %",parse:v=>v/100});
  if(D.col)color(b,"Kolor",()=>c.col,v=>{c.col=v});
- (D.ps||[]).forEach(q=>slider(b,q[1],{min:q[2],max:q[3],step:q[4],get:()=>c.p[q[0]],set:v=>{c.p[q[0]]=v},key:"fp"+q[0]}));
+ (D.ps||[]).forEach(q=>{const ak=c.type==="grade"&&["hue","sat","con","bri"].includes(q[0])?"p_"+q[0]:null;
+  slider(b,q[1],Object.assign({min:q[2],max:q[3],step:q[4],get:()=>c.p[q[0]],set:v=>{c.p[q[0]]=v},key:"fp"+q[0]},ak?{get:()=>VE.val(c,ak,VE.tm),set:v=>VE.setParam(c,ak,v,VE.tm),kf:ak,clip:c}:{}))});
  if(D.sel)select(b,D.sel[1],D.sel[2].map((n,j)=>[String(j),n]),()=>String(c.p[D.sel[0]]|0),v=>{c.p[D.sel[0]]=+v});
  b.append(E("div","irow note","Efekt działa na wszystko, co leży na niższych ścieżkach wideo w czasie trwania tego klipu."));
 }
