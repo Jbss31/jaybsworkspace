@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pl"><head><meta charset="utf-8"><script src="../../shared/i18n.js"></script><script src="../../shared/tips.js"></script><script src="../../shared/icons.js"></script><script src="../../shared/keys.js"></script><script src="../../shared/lang/pl.js"></script><script src="../../shared/lang/en.common.js"></script><script src="../../shared/lang/en.videoeditor.js"></script><title>Jaybs Video Editor</title>
+<html lang="pl"><head><meta charset="utf-8"><script src="../../shared/i18n.js"></script><script src="../../shared/tips.js"></script><script src="../../shared/icons.js"></script><script src="../../shared/keys.js"></script><script src="../../shared/scrub.js"></script><script src="../../shared/lang/pl.js"></script><script src="../../shared/lang/en.common.js"></script><script src="../../shared/lang/en.videoeditor.js"></script><title>Jaybs Video Editor</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{--bg:#17181c;--pg:#26282f;--hi:#4a4e5a;--lo:#0c0d10;--lcd:#9dff5e;--lcdbg:#0a1608;--acc:#ff9d2e;--tx:#c9ccd6;--tlh:300px}
@@ -52,6 +52,10 @@ input[type=color]{width:46px;height:22px;padding:0;border:2px solid var(--hi);ba
 .irow .il{width:92px;flex:none;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .irow input[type=text]:not(.nb),.irow select,.irow textarea{flex:1;min-width:0;width:100%}
 .irow input.nb{width:58px;flex:none;text-align:right}
+.irow.sl{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto auto;column-gap:5px;row-gap:1px;align-items:center}
+.irow.sl .il{width:auto}.irow.sl input.nb{width:64px}
+.irow.sl input[type=range]{grid-column:1/-1;width:100%;margin:0;height:16px}
+.irow.sl .kfb{padding:0 6px}
 .irow.chk{cursor:pointer}.irow.chk input{accent-color:var(--acc)}
 .irow.note{color:var(--tx);opacity:.7;line-height:1.4;font-size:calc(11px*var(--fs,1))}
 .irow.warn{color:#ffb24a;line-height:1.4}

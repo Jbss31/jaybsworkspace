@@ -71,3 +71,9 @@ Klawisze F1, F2, F3, F8 i F11 są zarezerwowane i nie można ich przypisać. Ust
 ZWIJANE GRUPY (Visualizer)
 Grupy w panelu bocznym (Presets, Visualizer, Colors…) zwija się i rozwija klikając ich nagłówek (albo Enter na nagłówku).
 Alt+klik zwija lub rozwija wszystkie grupy naraz. Stan jest zapamiętywany.
+
+STEROWANIE WARTOŚCIAMI (suwaki)
+W panelach z suwakami liczbę obok nazwy można przeciągać myszką w lewo i w prawo (Shift = precyzyjnie, Ctrl = szybko);
+klik w liczbę pozwala wpisać wartość (Enter zatwierdza, Esc anuluje), dwuklik przywraca wartość domyślną (tam, gdzie jest znana).
+Suwak z przytrzymanym Shift lub Ctrl też działa precyzyjnie / szybko. W Video Editorze suwak leży pod nazwą na całą szerokość panelu.
+Kliknięcie prawym przyciskiem na nagłówku ścieżki daje "Przesuń ścieżkę wyżej / niżej"; w edytorze Visualizera przeciągnięcie paska z nazwą klipu na inny klip zamienia ich wygląd.
