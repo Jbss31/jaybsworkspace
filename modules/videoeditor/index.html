@@ -66,7 +66,7 @@ textarea{resize:vertical}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--lcdbg);color:var(--lcd);padding:8px 14px;border:2px solid var(--hi);z-index:60;opacity:0;pointer-events:none;transition:opacity .2s;max-width:80vw;white-space:pre-wrap;text-shadow:var(--glow,0 0 6px var(--lcd))}
 #toast.on{opacity:1}
 #ctx{position:fixed;z-index:50;display:flex;flex-direction:column;padding:3px;min-width:200px}#ctx[hidden]{display:none}
-#ctx button{text-align:left;border:0;background:transparent;padding:4px 10px;border-radius:0}#ctx button:hover{background:var(--acc);color:var(--lcdbg)}
+#ctx button{text-align:left;border:0;background:transparent;padding:4px 10px;border-radius:0}#ctx button:hover{background:var(--acc);color:var(--lcdbg)}#ctx button:disabled{opacity:.4;pointer-events:none}
 .ovl{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;padding-top:8vh;background:#0007;z-index:55;overflow:auto}
 .ovl.run{background:#0004}
 .mbox{width:min(560px,94vw);display:flex;flex-direction:column}

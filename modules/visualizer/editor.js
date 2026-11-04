@@ -532,6 +532,26 @@ function laneAssign(items){
 }
 // kolejność pasów na osi czasu (P.order) - tylko układ widoku; zapisywana w projekcie
 function rowIds(){const o=ED.proj&&ED.proj.order;return Array.isArray(o)&&o.length===5&&rowOrder.every(x=>o.includes(x))?o:rowOrder}
+// menu pod prawym przyciskiem na nagłówku pasa (Move track up / down), nieaktywne gdy ruch niemożliwy
+function ctxMenu(x,y,items){
+ let m=E$("ed_ctx");if(m)m.remove();
+ if(!E$("ed_ctx_css")){const st=document.createElement("style");st.id="ed_ctx_css";st.textContent="#ed_ctx{position:fixed;z-index:2147482000;display:flex;flex-direction:column;min-width:170px;padding:3px;background:var(--pg);color:var(--tx);border:2px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);border-radius:var(--r);box-shadow:0 4px 14px rgba(0,0,0,.5);font:inherit}#ed_ctx button{text-align:left;border:0;background:transparent;color:inherit;padding:4px 10px;border-radius:0;font:inherit;cursor:pointer}#ed_ctx button:hover:not(:disabled){background:var(--acc);color:var(--lcdbg)}#ed_ctx button:disabled{opacity:.4;cursor:default}";document.head.appendChild(st)}
+ m=document.createElement("div");m.id="ed_ctx";m.setAttribute("role","menu");
+ const close=()=>{m.remove();document.removeEventListener("mousedown",away,true);document.removeEventListener("keydown",esc,true)};
+ const away=e=>{if(!m.contains(e.target))close()},esc=e=>{if(e.key==="Escape"){e.stopImmediatePropagation();e.preventDefault();close()}};
+ for(const [label,fn,off,ico] of items){const b=document.createElement("button");b.textContent=label;b.setAttribute("role","menuitem");if(ico)b.setAttribute("data-ico",ico);if(off)b.disabled=true;b.onclick=()=>{close();fn()};m.append(b)}
+ document.body.append(m);
+ m.style.left=Math.max(4,Math.min(x,innerWidth-m.offsetWidth-6))+"px";m.style.top=Math.max(4,Math.min(y,innerHeight-m.offsetHeight-6))+"px";
+ document.addEventListener("mousedown",away,true);document.addEventListener("keydown",esc,true);
+}
+function onCtx(e){
+ const r=TL.cn.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+ if(mx>=HDR||my<RULER||my>=TL.h-8)return;
+ const rows=TL.rows||rowsLayout(),y=my+TL.vy,ids=rowIds();
+ const id=ids.find(k=>rows[k]&&y>=rows[k].y&&y<rows[k].y+rows[k].h);if(!id)return;
+ e.preventDefault();const i=ids.indexOf(id);
+ ctxMenu(e.clientX,e.clientY,[["Move track up",()=>moveRow(id,-1),i===0,"up"],["Move track down",()=>moveRow(id,1),i===ids.length-1,"down"]]);
+}
 function moveRow(id,dir){
  const o=rowIds().slice(),i=o.indexOf(id),j=i+dir;if(i<0||j<0||j>=o.length)return;
  [o[i],o[j]]=[o[j],o[i]];mut(P=>{P.order=o},"roworder",true);
@@ -878,6 +898,7 @@ function build(){
  TL.cn.addEventListener("pointerdown",onDown);TL.cn.addEventListener("pointermove",onMove);
  TL.cn.addEventListener("pointerup",onUp);TL.cn.addEventListener("pointercancel",onUp);
  TL.cn.addEventListener("wheel",onWheel,{passive:false});
+ TL.cn.addEventListener("contextmenu",onCtx);
  new ResizeObserver(()=>{TL.dirty=true}).observe(E$("edtl"));
  new MutationObserver(()=>setTimeout(()=>{readCols();TL.dirty=true},30)).observe(document.body,{attributes:true,attributeFilter:["data-theme"]});
  ED.onChange=(structural)=>{TL.dirty=true;syncBar();if(structural)renderInspector();scheduleAutosave()};
@@ -1015,12 +1036,6 @@ function renderInspector(){
    h("div",{class:"hint"},`${P.clips.length} clip${P.clips.length===1?"":"s"} · ${P.trans.length} transition${P.trans.length===1?"":"s"} · ${P.text.length} text · ${P.image.length} image · ${P.fx.length} effect${P.fx.length===1?"":"s"}`+(ED.an&&ED.an.bpm?` · ≈${ED.an.bpm.toFixed(1)} BPM`:"")),
    h("div",{class:"hint"},"Select a clip, cut, transition, text, image or effect on the timeline to edit it. The visualizer controls below change the look of the clip under the playhead."),
    h("div",{class:"r2"},btn("÷2",()=>{if(ED.an&&ED.an.gridP){ED.an.gridP*=2;TL.dirty=true}},"Grid is twice too fast"),btn("×2",()=>{if(ED.an&&ED.an.gridP){ED.an.gridP/=2;TL.dirty=true}},"Grid is twice too slow"),h("span",{class:"hint"},"Beat grid tempo")));
-  box.append(h("div",{class:"hd"},"TRACK ORDER"));
-  rowIds().forEach((rid,i,arr)=>{
-   const up=btn("Up",()=>moveRow(rid,-1),"Move this track up");up.setAttribute("data-ico","up");if(i===0)up.disabled=true;
-   const dn=btn("Down",()=>moveRow(rid,1),"Move this track down");dn.setAttribute("data-ico","down");if(i===arr.length-1)dn.disabled=true;
-   box.append(h("div",{class:"r2"},h("span",{style:"width:78px"},rowLabel[rid]),up,dn));
-  });
   let au2=null;try{au2=JSON.parse(localStorage.jaybs_ed_auto_meta||"null")}catch{}
   if(au2)box.append(h("div",{class:"r2"},btn("↺ Restore autosave",restoreAuto,"Load the last autosaved timeline"),h("span",{class:"hint"},new Date(au2.at).toLocaleTimeString())));
   box.append(h("div",{class:"r2"},btn("Keyboard shortcuts…",openKeys,"Show and change the keyboard shortcuts (? or /)"),h("span",{class:"hint"},"? or /")));
@@ -1184,7 +1199,7 @@ ED.openKeys=openKeys;
 let jTimer=0,lRate=1;
 function stopJ(){if(jTimer){clearInterval(jTimer);jTimer=0}}
 function keyHandler(e){
- if(!ED.on||(typeof XR!=="undefined"&&XR)||E$("jkeys-ovl"))return;
+ if(!ED.on||(typeof XR!=="undefined"&&XR)||E$("jkeys-ovl")||E$("ed_ctx"))return;
  const tg=e.target,tn=tg&&tg.tagName,ty=tg&&tg.type;
  if(["dlg","xdlg","cfm","gdl","wrn"].some(id=>{const el=E$(id);return el&&getComputedStyle(el).display!=="none"}))return;
  const typing=(tn==="INPUT"&&!/^(range|checkbox|button|color|radio)$/.test(ty))||tn==="TEXTAREA";

@@ -139,8 +139,6 @@ function trackPanel(root,top){
  text(b,"Nazwa",()=>t.n,v=>{t.n=v.slice(0,12)},12);
  checkbox(b,t.k==="v"?"Ukryj ścieżkę":"Wycisz ścieżkę",()=>t.k==="v"?t.hide:t.mute,v=>{t[t.k==="v"?"hide":"mute"]=v});
  checkbox(b,"Zablokuj (bez edycji)",()=>t.lock,v=>{t.lock=v});
- buttons(b,[{label:"Wyżej",ico:"up",title:"Zamień tę ścieżkę miejscami z wyższą ścieżką tego samego rodzaju",fn:()=>VE.opMoveTrack(-1)},{label:"Niżej",ico:"down",title:"Zamień tę ścieżkę miejscami z niższą ścieżką tego samego rodzaju",fn:()=>VE.opMoveTrack(1)}]);
- if(t.k==="v")b.append(E("div","irow note","Wyższa ścieżka wideo leży na wierzchu (przykrywa niższe)."));
  buttons(b,[{label:"Usuń pustą ścieżkę",fn:()=>VE.opDelTrack()}]);
 }
 function transPanel(root,top){
@@ -350,11 +348,13 @@ VE.showCtx=function(x,y,h,t){
   if(h.c.k==="video")items.push(["Klatka stop",()=>VE.opFreeze()],["Odłącz / rozłącz audio",()=>VE.opDetach()]);
  }else if(h.k==="head"){
   items.push(["Dodaj ścieżkę wideo",()=>{VE.newTrack("v");VE.commit("trk");VE.redraw()}],["Dodaj ścieżkę audio",()=>{VE.newTrack("a");VE.commit("trk");VE.redraw()}]);
-  VE.selTrack=h.tr.id;items.push(["Przesuń ścieżkę wyżej",()=>VE.opMoveTrack(-1)],["Przesuń ścieżkę niżej",()=>VE.opMoveTrack(1)],["Usuń tę ścieżkę (jeśli pusta)",()=>VE.opDelTrack()]);
+  VE.selTrack=h.tr.id;
+  const same=VE.proj.tracks.filter(x=>x.k===h.tr.k),ix=same.indexOf(h.tr);
+  items.push(["Przesuń ścieżkę wyżej",()=>VE.opMoveTrack(-1),ix<=0],["Przesuń ścieżkę niżej",()=>VE.opMoveTrack(1),ix>=same.length-1],["Usuń tę ścieżkę (jeśli pusta)",()=>VE.opDelTrack()]);
  }else{
   items.push(["Wklej  (Ctrl+V)",()=>VE.opPaste(t)],["Dodaj znacznik  (M)",()=>VE.opMarker()],["Dopasuj zoom  (0)",()=>VE.zoomFit()]);
  }
- for(const [l,fn] of items){const b=E("button",null,l);b.onclick=()=>{VE.hideCtx();fn()};m.append(b)}
+ for(const [l,fn,off] of items){const b=E("button",null,l);if(off)b.disabled=true;b.onclick=()=>{VE.hideCtx();fn()};m.append(b)}
  m.hidden=false;
  const w=window.innerWidth,hh=window.innerHeight;m.style.left=Math.min(x,w-m.offsetWidth-6)+"px";m.style.top=Math.min(y,hh-m.offsetHeight-6)+"px";
 };
