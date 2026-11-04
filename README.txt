@@ -102,3 +102,13 @@ jest w 1/4 widoku; gdy cały projekt mieści się w oknie, oś w ogóle się nie
 Ctrl+kółko lub Alt+kółko = zoom względem kursora myszy; przyciski/klawisze zoomu trzymają kursor odtwarzania w tym samym miejscu ekranu.
 Przeciąganie kursora, klipu, przycięcia lub fade przy lewej/prawej krawędzi osi automatycznie przewija widok.
 Napis "Upuść pliki..." znika zawsze po upuszczeniu (także na oś czasu), po Esc i po opuszczeniu okna.
+
+VISUALIZER+ W VIDEO EDITORZE (etap 17)
+Przycisk "Visualizer+" dodaje klip, który używa prawdziwego Jaybs Audio Visualizera (wszystkie tryby, presety i ustawienia) jako silnika klatek.
+Obok zostaje stary, prosty klip "Visualizer" (szybki, wbudowany). Źródło dźwięku to plik audio z projektu (domyślnie ten pod kursorem).
+Przycisk "Zmień wygląd…" w panelu klipu otwiera okno z prawdziwym interfejsem Visualizera (presety, tryb, kolory, suwaki) - po "Zastosuj" ustawienia
+zapisują się w klipie (i w projekcie). Obrazy i maskotka z Visualizera nie są przenoszone do klipu. Krycie i mieszanie ustawia się w panelu.
+Technicznie: Visualizer działa w ukrytej ramce (modules/visualizer/vzhost.js) i oddaje klatki RGBA przez postMessage. Visualizer ma stan (cząsteczki itp.),
+więc liczy klatki kolejno od wybranej chwili z rozbiegiem; po przewinięciu podgląd liczy od nowa (chwila czekania). Podgląd jest w małej rozdzielczości
+(ok. 20 kl./s) i na wolnym komputerze może nie nadążać; eksport liczy każdą klatkę dokładnie w pełnej rozdzielczości (trwa dłużej niż zwykły eksport).
+Podział klipu, przycinanie, zapis i odczyt projektu działają jak przy innych klipach. Klip nie gra dźwięku - muzykę gra klip audio na osi.

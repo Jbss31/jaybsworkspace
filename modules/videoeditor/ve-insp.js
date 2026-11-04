@@ -172,7 +172,7 @@ function multiPanel(root,top,cs){
 /* ---------- panel pojedynczego klipu ---------- */
 function clipPanel(root,top,c){
  const a=VE.asset(c);
- const kn={video:"WIDEO",audio:"AUDIO",image:"OBRAZ",text:"TEKST",fx:"EFEKT",solid:"KOLOR",viz:"VISUALIZER"}[c.k]||c.k;
+ const kn={video:"WIDEO",audio:"AUDIO",image:"OBRAZ",text:"TEKST",fx:"EFEKT",solid:"KOLOR",viz:"VISUALIZER",viz2:"VISUALIZER+"}[c.k]||c.k;
  top.append(E("b",null,kn),E("span","sub"," "+(c.name||(a?a.name:"")).slice(0,26)));
  const b0=section(root,"Klip");
  text(b0,"Nazwa",()=>c.name,v=>{c.name=v.slice(0,60)},60);
@@ -210,6 +210,7 @@ function clipPanel(root,top,c){
   buttons(b,bt);
  }
  if(c.k==="viz"&&VE.vizPanel)VE.vizPanel(root,c,{section,slider,select,color,checkbox,text,buttons});
+ if(c.k==="viz2"&&VE.vizPanel2)VE.vizPanel2(root,c,{section,slider,select,color,checkbox,text,buttons});
  if(c.k==="video"||c.k==="image"||c.k==="solid"||c.k==="viz"){
   const b=section(root,"Transformacja");
   if(c.k!=="solid"){

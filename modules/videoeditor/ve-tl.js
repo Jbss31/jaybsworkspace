@@ -17,7 +17,7 @@ function rgb(c){
  const cv2=rgb.cv||(rgb.cv=document.createElement("canvas"));cv2.width=cv2.height=1;const x=cv2.getContext("2d",{willReadFrequently:true});x.clearRect(0,0,1,1);x.fillStyle="#000";x.fillStyle=c;x.fillRect(0,0,1,1);const d=x.getImageData(0,0,1,1).data;return[d[0],d[1],d[2]];
 }
 function mix(a,b,k){const A=rgb(a),B=rgb(b);return`rgb(${px(A[0]+(B[0]-A[0])*k)},${px(A[1]+(B[1]-A[1])*k)},${px(A[2]+(B[2]-A[2])*k)})`}
-const KC={video:"#3b6fd4",audio:"#2a9d6a",image:"#a56ad0",text:"#d08a2a",fx:"#c8467a",solid:"#7a7f8c",viz:"#18a8b8"};
+const KC={video:"#3b6fd4",audio:"#2a9d6a",image:"#a56ad0",text:"#d08a2a",fx:"#c8467a",solid:"#7a7f8c",viz:"#18a8b8",viz2:"#10c0a0"};
 // czytelny kolor tekstu na tle: tx, a gdy kontrast < 4.5 (np. jasny motyw z ciemnymi pasami) - lcd
 const lumOf=c=>{const A=rgb(c).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*A[0]+.7152*A[1]+.0722*A[2]};
 const contrastOf=(a,b)=>{const x=lumOf(a),y=lumOf(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};

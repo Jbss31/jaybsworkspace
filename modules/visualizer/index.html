@@ -750,7 +750,7 @@ function xFrameSource(o,buf,start,frames,useEd,snap,ctl){
  let oac=null,failMsg="",rend=null;
  async function* gen(){
   // ---- offline audio graph (same filters and analysers as the live player) ----
-  const warm=Math.min(start,3),tpf=60/o.fps,warmTicks=Math.round(warm*60),ticks=warmTicks+frames*Math.round(tpf);
+  const warm=Math.min(start,o.warm!=null?o.warm:3),tpf=60/o.fps,warmTicks=Math.round(warm*60),ticks=warmTicks+frames*Math.round(tpf);
   const G=xGraph(buf,start-warm,warm+frames/o.fps+.5);oac=G.o;
   const EXPW=o.w,EXPH=o.h,refH=Math.max(2,MH),refW=Math.max(2,MW);
   const PX=Math.max(.5,Math.sqrt(EXPW*EXPH/(refW>=64&&refH>=64?refW*refH:960*540)));
@@ -868,4 +868,5 @@ $("xgo").onclick=xRun;
   const tg=e=>{e.preventDefault();const c=!f.classList.contains("closed");if(e.altKey)fs.forEach(g=>set(g,c));else set(f,c);save()};
   l.addEventListener("click",tg);l.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.stopPropagation();tg(e)}})});}
 </script>
+<script src="vzhost.js"></script>
 </body></html>

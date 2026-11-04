@@ -171,7 +171,7 @@ function cloneKfSplit(c,right,rel){
 function splitOne(c,tm){
  const rel=tm-c.s;if(!(rel>minD()-EPS&&c.d-rel>minD()-EPS))return null;
  const r=JSON.parse(JSON.stringify(c));r.id=uid();r.s=tm;r.d=c.d-rel;r.kf={};
- if(c.k==="viz"){r.in=c.in+rel*c.speed}
+ if(c.k==="viz"||c.k==="viz2"){r.in=c.in+rel*c.speed}
  else if(c.k==="video"||c.k==="audio"){
   if(c.freeze){}
   else if(c.rev){const L=rel;c.in=c.in+(c.d-L)*c.speed;/* lewa czesc = pozniejszy fragment zrodla */}
@@ -325,7 +325,7 @@ VE.audioItems=(r0,r1)=>{
 /* ---------- sanitize (projekt moze pochodzic z nieznanego pliku) ---------- */
 const numIn=(v,d,lo,hi)=>{v=+v;return isFinite(v)&&typeof v!=="boolean"?clamp(v,lo,hi):d};
 const isHex=v=>typeof v==="string"&&/^#[0-9a-fA-F]{6}$/.test(v);
-const KINDS=["video","audio","image","text","fx","solid","viz"];
+const KINDS=["video","audio","image","text","fx","solid","viz","viz2"];
 const FIT=["fit","fill","stretch"];
 const STYLES=["plain","neon","shadow","outline","retro"],ANIMS=["none","fade","pop","rise","zoom","spin","type"];
 const safeId=(old,used)=>{let id=typeof old==="string"&&/^[\w-]{1,24}$/.test(old)&&!used.has(old)?old:uid();used.add(id);return id};
@@ -378,6 +378,7 @@ VE.sanitize=function(o){
   const n=mkClip(c.k,trId,numIn(c.s,0,0,86400),d);n.id=id;
   n.name=String(c.name||"").slice(0,60);
   if(c.k==="video"||c.k==="audio"||c.k==="image")n.a=c.a;
+  if(c.k==="viz2")n.a=(typeof c.a==="string"&&/^[\w-]{1,24}$/.test(c.a)&&!c.a.startsWith("__"))?c.a:"";
   n.in=numIn(c.in,0,0,360000);n.speed=numIn(c.speed,1,.25,4);n.rev=!!c.rev;n.freeze=!!c.freeze;
   n.vol=numIn(c.vol,1,0,4);n.mute=!!c.mute;n.fi=numIn(c.fi,0,0,600);n.fo=numIn(c.fo,0,0,600);n.aud=!!c.aud;
   if(c.tf&&typeof c.tf==="object"){const t=n.tf;t.x=numIn(c.tf.x,.5,-2,3);t.y=numIn(c.tf.y,.5,-2,3);t.sc=numIn(c.tf.sc,1,.02,8);t.rot=numIn(c.tf.rot,0,-720,720);t.alpha=numIn(c.tf.alpha,1,0,1);
@@ -396,6 +397,7 @@ VE.sanitize=function(o){
    Object.assign(n,{type:ty,amt:numIn(c.amt,D.amt,0,1),col:isHex(c.col)?c.col:(D.col||"#ffffff"),p:pp});
   }else if(c.k==="solid"){n.col=isHex(c.col)?c.col:"#202020"}
   else if(c.k==="viz"){n.viz=cleanViz(c.viz)}
+  else if(c.k==="viz2"){n.vz=VE.cleanVz?VE.cleanVz(c.vz):{op:1,blend:"source-over",set:{}}}
   n.kf=cleanKf(c.kf,kindGroup(n));
   if(typeof c.grp==="string"&&c.grp){if(!gmap.has(c.grp))gmap.set(c.grp,uid());n.grp=gmap.get(c.grp)}
   out.clips.push(n);

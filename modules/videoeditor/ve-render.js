@@ -61,7 +61,7 @@ R.trimPool=function(pool,keep){
  for(const [id,e] of arr){if(pool.size<=keep)break;disposeEl(e);pool.delete(id)}
 };
 R.clearPool=function(pool){for(const e of pool.values())disposeEl(e);pool.clear()};
-R.dropClip=id=>{for(const pl of [R.pvPool,R.exPool]){const e=pl.get(id);if(e){disposeEl(e);pl.delete(id)}}};
+R.dropClip=id=>{if(VE.VZ)VE.VZ.drop(id);for(const pl of [R.pvPool,R.exPool]){const e=pl.get(id);if(e){disposeEl(e);pl.delete(id)}}};
 
 /* ---------- dzwiek podgladu ---------- */
 let AC=null,master=null;
@@ -120,6 +120,7 @@ R.sync=function(tm,playing,rate){
   if(e.gain)e.gain.gain.value=(aud&&moving&&rt===1)?gainAt(c,tm):0;
  }
  R.trimPool(R.pvPool,14);
+ if(VE.VZ&&VE.VZ.sync)VE.VZ.sync(tm,playing);
 };
 R.pauseAll=function(){for(const e of R.pvPool.values()){try{e.el.pause()}catch{}if(e.gain)e.gain.gain.value=0}};
 
@@ -173,6 +174,7 @@ function drawLayer(g,c,tm,W,H,pool){
   if(c.k==="text")FX.drawTextItem(g,c,tm,W,H);
   else if(c.k==="solid"){const al=clamp(VE.val(c,"alpha",tm),0,1);g.globalAlpha=al;g.fillStyle=c.col;g.fillRect(0,0,W,H)}
   else if(c.k==="viz"){if(R.drawViz)R.drawViz(g,c,tm,W,H)}
+  else if(c.k==="viz2"){if(R.drawViz2)R.drawViz2(g,c,tm,W,H,pool)}
   else drawMedia(g,c,tm,W,H,pool);
  }finally{g.restore()}
 }
@@ -223,6 +225,7 @@ function whenReady(el){
 }
 R.seekPlan=async function(tm){
  const fps=VE.proj.fps,jobs=[];
+ if(VE.VZ&&VE.VZ.planClips){const W=R.exW||VE.proj.w,H=R.exH||VE.proj.h;for(const c of VE.VZ.planClips(tm))jobs.push(VE.VZ.exFrame(c,tm,W,H))}
  for(const it of R.plan(tm)){
   const cs=it.kind==="clip"?[it.c]:[it.a,it.b];
   for(const c of cs){
