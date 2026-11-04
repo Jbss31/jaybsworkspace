@@ -65,6 +65,7 @@ Stare projekty muszą się wczytywać (sanitize uzupełnia brakujące pola).
 
 ## 4. Lista zadań — status
 
+Stan sprawdzony w kodzie lokalnym: **`main` = `d63f3c9` (Merge PR #21), pobrane 2026-11-04 17:22.**
 Stan sprawdzony w kodzie lokalnym: **`main` = `84cfed6` (Merge PR #24), Pull 2026-11-04 20:23.** Lokalny folder = GitHub `main` (te same commity, buildy #22–#24 zielone).
 
 ### Zrobione (jest w kodzie)
@@ -80,6 +81,17 @@ Stan sprawdzony w kodzie lokalnym: **`main` = `84cfed6` (Merge PR #24), Pull 202
 - A1 etap 1 (PR #20): `xFrameSource` w Visualizerze (wydzielone źródło klatek eksportu).
 - A3 etap 2 (PR #21): krzywe Béziera między kluczami (ostatni commit w lokalnym `main`).
 
+<<<<<<< HEAD
+### Niejasne — opisane w przekazaniu jako „scalone”, ale BRAK ich w lokalnym kodzie
+- **Etap 16 (PR #22):** nawigacja po osi czasu VE (blokada lewej krawędzi na 0, pasek poziomy, auto-przewijanie, zoom względem kursora, Alt+kółko, napis „Upuść pliki”).
+  W kodzie: oś nadal pozwala przewinąć do −5 s, brak tych zmian.
+- **Etap 17 (PR #23):** klip „Visualizer+” w VE — brak plików `modules/videoeditor/ve-vz.js` i `modules/visualizer/vzhost.js`.
+- **Etap 18 (PR #24):** edytor krzywych pod osią czasu — brak pliku `modules/videoeditor/ve-crv.js`.
+- → Do wyjaśnienia: czy wystarczy zrobić Pull (zmiany są na GitHubie), czy te etapy nigdy nie trafiły do repozytorium.
+
+### Do zrobienia
+- **A2** szybkość renderu VE: czeka na liczby z linii pomiaru eksportu z prawdziwego komputera. Kandydaci: enkoder GPU (NVENC/QSV/AMF z awaryjnym x264), szybsza korekcja kolorów.
+=======
 - Etap 16 (PR #22): nawigacja po osi czasu VE (blokada lewej krawędzi na 0, limit z prawej, pasek poziomy, auto-przewijanie, zoom względem kursora, Alt+kółko, naprawa napisu „Upuść pliki”).
 - Etap 17 (PR #23): klip „Visualizer+” w VE (`ve-vz.js`, `modules/visualizer/vzhost.js`; silnik klatek w ukrytej ramce `?vz=1`, okno „Zmień wygląd…”).
 - Etap 18 (PR #24): edytor krzywych automatyzacji pod osią czasu (`ve-crv.js`, przycisk „Krzywe” / ∿).
@@ -89,18 +101,40 @@ Stan sprawdzony w kodzie lokalnym: **`main` = `84cfed6` (Merge PR #24), Pull 202
 
 ### Do zrobienia
 - **A2** szybkość renderu VE — **odłożone, nie jest priorytetem (decyzja użytkownika 2026-11-04)**. Gdy wrócimy: potrzebne liczby z linii „Średnio na klatkę”. Kandydaci: enkoder GPU (NVENC/QSV/AMF z awaryjnym x264), szybsza korekcja kolorów.
+>>>>>>> 4f7ffff7945a50484451de6eb187e842a71b5a4e
 - **A4**: drobne bezpieczne dodatki (propozycje: eksport GIF / H.265, napisy SRT) — każdy do akceptacji. Poza zakresem na razie: proxy, mikser/EQ, maski, tracking, multicam, zagnieżdżone klipy.
 - Po testach użytkownika: Visualizer+ (obrazy/maskotka, szybszy podgląd), skok do następnego klipu, minimapa osi czasu, skrót do edytora krzywych.
 - Tłumaczenie natywnych tytułów okien dialogowych (proces główny).
 
 ## 5. Znane błędy i ryzyka
 
+<<<<<<< HEAD
+=======
 - Okno „Zmień wygląd…” (Visualizer+): przy pierwszym otwarciu pokazuje się ostrzeżenie dla osób światłoczułych z Visualizera
   (znika po „Rozumiem” / „Nie pokazuj ponownie”, pamięć wspólna z modułem Visualizer). Do decyzji użytkownika, czy to zmieniać.
+>>>>>>> 4f7ffff7945a50484451de6eb187e842a71b5a4e
 - Rzadkie, niewyjaśnione niepowodzenia testów z poprzedniej sesji: „freeze constant” (render VE), tytuł podpowiedzi po zmianie języka.
 - VE: głośność z klatek kluczowych nie jest uwzględniana w eksportowanym dźwięku (stała głośność + fade’y).
 - Podgląd z dużą liczbą efektów może zwalniać (eksport liczony klatka po klatce, więc wynik się nie zmienia).
 - Nigdy nie przetestowano: prawdziwy `.exe` na Windows, ffmpeg na Windows, wydajność CPU/GPU, touchpad, natywne okna Electrona, prawdziwy F11.
+<<<<<<< HEAD
+- Testy automatyczne z poprzednich sesji (w `/tmp` tamtej sesji) **przepadły** — trzeba je odtworzyć; nie wolno twierdzić, że przechodzą.
+
+## 6. Otwarte pytania
+
+1. Etapy 16–18: Pull czy brak w repozytorium? (patrz sekcja 4).
+2. Pełny zapis poprzedniej rozmowy oraz listy zadań (prompt główny i prompt z poprawkami) — nie zostały dołączone do nowej sesji.
+3. Liczby z pomiaru eksportu (A2) z prawdziwego komputera.
+
+## 7. Sprawdzenia wykonane w tej sesji (2026-11-04)
+
+- Składnia wszystkich plików `.js` (`node --check`): bez błędów.
+- Każda strona (hub + 5 modułów) otwarta w przeglądarce Chromium (poza Electronem): 0 błędów w konsoli.
+  Konwerter pokazuje „Cannot connect to the conversion engine” — to oczekiwane poza Electronem.
+- NIE uruchomiono `npm start` / Electrona (brak dostępu do wiersza poleceń na komputerze użytkownika).
+
+## 8. Dziennik zmian sesji
+=======
 - Testy z poprzednich sesji (w `/tmp` tamtej sesji) przepadły. Nowe testy etapów 16–18 są w repozytorium: `tests/ve/`.
   Starsze zakresy (render, eksport ogólny, Visualizer, motywy itd.) nie mają jeszcze odtworzonych testów.
 
@@ -138,8 +172,12 @@ Stan sprawdzony w kodzie lokalnym: **`main` = `84cfed6` (Merge PR #24), Pull 202
 - NIE uruchomiono `npm start` / Electrona / .exe.
 
 ## 9. Dziennik zmian sesji
+>>>>>>> 4f7ffff7945a50484451de6eb187e842a71b5a4e
 
 | Data | Etap | Pliki | Opis |
 |---|---|---|---|
 | 2026-11-04 | 0 | `PROJEKT.md` | Utworzenie tego pliku (bez zmian w kodzie). |
+<<<<<<< HEAD
+=======
 | 2026-11-04 | 19 | `tests/ve/*`, `PROJEKT.md` | Testy automatyczne etapów 16–18 w repozytorium (bez zmian w programie). |
+>>>>>>> 4f7ffff7945a50484451de6eb187e842a71b5a4e
