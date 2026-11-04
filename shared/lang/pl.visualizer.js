@@ -77,6 +77,7 @@ const V={
 /* ---- motywy ---- */
 "Classic Winamp":"Klasyczny Winamp","Y2K Chrome":"Y2K Chrome","Frutiger Aero":"Frutiger Aero","Vaporwave 98":"Vaporwave 98","Outrun Neon":"Outrun Neon","Chrome Metal":"Chromowany metal",
 "Terminal":"Terminal","VHS Night":"Noc VHS","PSX BIOS":"PSX BIOS","Game Boy DMG":"Game Boy DMG","Amber CRT":"Bursztynowy CRT","Old Skype":"Stary Skype","Nintendo 64":"Nintendo 64","Super Nintendo":"Super Nintendo",
+"Flat Dark":"Płaski ciemny","Flat Light":"Płaski jasny","Retro Bevel Dark":"Retro ze skosem ciemny","Retro Bevel Light":"Retro ze skosem jasny",
 /* ---- eksport wideo ---- */
 "Export video":"Eksport wideo","🎬 EXPORT VIDEO":"🎬 EKSPORT WIDEO","Close (Esc)":"Zamknij (Esc)","Platform / size":"Platforma / rozmiar",
 "16:9 · 4K · 3840×2160":"16:9 · 4K · 3840×2160","16:9 · 1440p · 2560×1440":"16:9 · 1440p · 2560×1440","16:9 · 1080p · 1920×1080":"16:9 · 1080p · 1920×1080","16:9 · 720p · 1280×720":"16:9 · 720p · 1280×720",
