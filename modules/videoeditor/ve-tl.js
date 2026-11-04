@@ -133,7 +133,7 @@ function draw(){
  // pasek przewijania pionowego
  if(TL.contentH>H){const th=Math.max(24,H*(H/TL.contentH)),ty=RULER+(H-RULER-th)*(TL.y0/(TL.contentH-H));g.fillStyle="rgba(255,255,255,.25)";g.fillRect(W-5,ty,4,th)}
  // pusty projekt
- if(!p.clips.length){g.fillStyle=cols.tx;g.globalAlpha=.7;g.textAlign="center";g.fillText("Przeciągnij pliki wideo lub audio z panelu MEDIA (albo z Eksploratora) na oś czasu",HEAD+(W-HEAD)/2,RULER+(H-RULER)/2);g.globalAlpha=1}
+ if(!p.clips.length){g.fillStyle=cols.tx;g.globalAlpha=.7;g.textAlign="center";g.fillText(JI18N.t("Przeciągnij pliki wideo lub audio z panelu MEDIA (albo z Eksploratora) na oś czasu"),HEAD+(W-HEAD)/2,RULER+(H-RULER)/2);g.globalAlpha=1}
 }
 function drawClip(c,r){
  const x0=tx(c.s),x1=tx(VE.endOf(c)),y=r.y+2,h=r.h-4,w=Math.max(1,x1-x0);

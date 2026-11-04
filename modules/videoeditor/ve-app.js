@@ -48,7 +48,7 @@ async function confirmDiscard(){
 async function newDialog(first){
  const body=E("div","mbody xform");
  const row=(l,el)=>{const r=E("div","xr");r.append(E("span",null,l),el);body.append(r);return el};
- const nm=E("input");nm.type="text";nm.value="Mój film";nm.maxLength=60;row("Nazwa",nm);
+ const nm=E("input");nm.type="text";nm.value=JI18N.t("Mój film");nm.maxLength=60;row("Nazwa",nm);
  const ps=E("select");VE.PRESETS.forEach((x,i)=>{const o=E("option",null,x[0]);o.value=i;ps.append(o)});row("Format",ps);
  const fp=E("select");VE.FPS.forEach(f=>{const o=E("option",null,f+" kl./s");o.value=f;fp.append(o)});fp.value="30";row("Klatki/s",fp);
  body.append(E("div","irow note","Format i liczbę klatek można później zmienić w ustawieniach projektu (zaznacz pustą przestrzeń na osi)."));
@@ -145,7 +145,7 @@ $("tprev").onclick=()=>VE.opJumpEdit(-1);$("tnext").onclick=()=>VE.opJumpEdit(1)
 $("tvol").oninput=()=>R.setMaster(+$("tvol").value);
 $("tq").onchange=()=>{VE.pvq=$("tq").value;VE.pvSize();VE.rerender()};
 function helpDialog(){
- const rows=[["Spacja","odtwarzaj / pauza"],["J K L","wstecz / pauza / do przodu (kilka razy = szybciej)"],["← →","klatka wstecz / naprzód (Shift = 1 s)"],["↑ ↓","poprzednie / następne cięcie"],["Home / End","początek / koniec"],["B","podziel w kursorze"],["C / V","żyletka / wskaźnik"],["Delete","usuń (Shift+Delete: usuń i zamknij lukę)"],["Ctrl+C V X D","kopiuj, wklej, wytnij, duplikuj"],["Ctrl+A","zaznacz wszystko"],["Ctrl+Z / Y","cofnij / ponów"],["Ctrl+S / O / N","zapisz / otwórz / nowy projekt"],["Ctrl+E","eksport MP4"],["I / O / Alt+X","początek / koniec zakresu eksportu / wyczyść"],["M","znacznik"],["N","przyciąganie"],["[  ]","przytnij początek / koniec do kursora"],["+ − 0","zoom osi: więcej / mniej / dopasuj"],["Ctrl + kółko","zoom osi"],["Shift + kółko","przewijanie osi w poziomie"],["Kółko środkowe","przeciąganie osi"],["F2 / F8 / F11","hub / motyw / pełny ekran"]];
+ const rows=[["Spacja","odtwarzaj / pauza"],["J K L","wstecz / pauza / do przodu (kilka razy = szybciej)"],["← →","klatka wstecz / naprzód (Shift = 1 s)"],["↑ ↓","poprzednie / następne cięcie"],["Home / End","początek / koniec"],["B","podziel w kursorze"],["C / V","żyletka / wskaźnik"],["Delete","usuń (Shift+Delete: usuń i zamknij lukę)"],["Ctrl+C V X D","kopiuj, wklej, wytnij, duplikuj"],["Ctrl+A","zaznacz wszystko"],["Ctrl+Z / Y","cofnij / ponów"],["Ctrl+S / O / N","zapisz / otwórz / nowy projekt"],["Ctrl+E","eksport MP4"],["I / O / Alt+X","początek / koniec zakresu eksportu / wyczyść"],["M","znacznik"],["N","przyciąganie"],["[  ]","przytnij początek / koniec do kursora"],["+ − 0","zoom osi: więcej / mniej / dopasuj"],["Ctrl + kółko","zoom osi"],["Shift + kółko","przewijanie osi w poziomie"],["Kółko środkowe","przeciąganie osi"],["? lub /","ta lista skrótów"],["F2 / F3 / F8 / F11","hub / język / motyw / pełny ekran"]];
  const b=E("div","mbody keys");for(const r of rows){b.append(E("b",null,r[0]),E("span",null,r[1]))}
  VE.modal("Skróty klawiszowe",b,[{label:"Zamknij",val:true,pri:true}]);
 }
@@ -224,10 +224,11 @@ function postNow(force){
 setInterval(()=>postNow(false),1000);
 
 /* ---------- start (na koncu skryptu) ---------- */
-VE.proj=VE.newProject(1920,1080,30,"Mój film");VE.histReset();
+VE.proj=VE.newProject(1920,1080,30,JI18N.t("Mój film"));VE.histReset();
 VE.pvSize();VE.fixSizes&&VE.fixSizes();
 VE.TL.fitSizes();VE.zoomFit();VE.inspect();VE.renderPool();VE.setTitle();VE.tick();
 VE.startLoop();
+JI18N.onChange(()=>{try{VE.redraw&&VE.redraw();VE.setTitle&&VE.setTitle()}catch{}}); // tekst rysowany na canvasie trzeba odświeżyć
 if(EMB){
  $("back").hidden=false;$("back").onclick=()=>parent.postMessage({type:"jaybs-back"},"*");
  setTheme(0,true);parent.postMessage({type:"jaybs-ready",module:"videoeditor"},"*");
