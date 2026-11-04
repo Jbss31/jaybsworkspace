@@ -1,0 +1,16 @@
+// Etapy 16-18 po angielsku: brak polskich napisów w nowym UI (panel Visualizer+, edytor krzywych, okno wyglądu).
+const H=require("./harness");
+(async()=>{const c=H.checker("t_i18n_new");const s=await H.launch({lang:process.env.L||"en"});const ve=s.ve,P=s.page;
+ await H.importMedia(ve,["beat.wav","clip.webm"]);
+ await ve.evaluate(async()=>{for(const a of VE.assets.values())await VE.opAddAsset(a.id,0,null,true);VE.seek(1)});
+ await ve.click("#bviz2");await P.waitForTimeout(300);
+ const PL=/[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]|\b(Zmień|wygląd|Źródło|Krycie|Mieszanie|Tryb|czas|wartość|Dopasuj|Krzywe|Zastosuj|Anuluj|klatek|liczenie|Zaznacz|Płynność)\b/;
+ const scan=async tag=>{const t=await ve.evaluate(()=>{const out=[];const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const el=n.parentElement;if(!el||el.closest("#plist")||!el.offsetParent&&getComputedStyle(el).position!=="fixed")continue;const x=n.textContent.trim();if(x)out.push(x)}document.querySelectorAll("[title]").forEach(e=>{if(e.offsetParent)out.push("title:"+e.title)});return out});
+  const bad=t.filter(x=>PL.test(x)&&!/beat|clip|Mój film/.test(x));c.ok(bad.length===0,tag+": brak polskich napisów",bad.slice(0,8));};
+ await scan("panel Visualizer+");
+ await ve.click("#bcrv");await P.waitForTimeout(200);await scan("edytor krzywych");
+ await ve.evaluate(()=>{const v=VE.proj.clips.find(x=>x.k==="viz2");VE.selectIds([v.id])});await P.waitForTimeout(150);
+ await ve.click("#vzchange");await ve.waitForSelector("#vzdlg");await P.waitForTimeout(600);await scan("okno wyglądu");
+ const ed=await (await ve.$("#vzedit")).contentFrame();
+ const vt=await ed.evaluate(()=>document.body.innerText.slice(0,400));c.ok(!/Wizualizacja|Presety|Kolory/.test(vt),"Visualizer w oknie wyglądu po angielsku",vt.slice(0,120));
+ await P.screenshot({path:H.OUT + "/i18n_en.png"});c.done(s.errors);await s.close()})().catch(e=>{console.error(e);process.exit(2)});

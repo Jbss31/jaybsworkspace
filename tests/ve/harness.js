@@ -1,0 +1,100 @@
+// Harness testowy (uruchamianie: tests/ve/run.sh; wymaga Node, Playwright z Chromium i ffmpeg w PATH).
+// Harness testowy Jaybs Workspace (Video Editor) - Playwright + Chromium + prawdziwy ffmpeg.
+// Hub ładowany z pliku, window.jaybs podmienione na most do converter/video.js i media.js (Node).
+const path = require("path"), fs = require("fs"), os = require("os"), cp = require("child_process");
+const { chromium } = require("playwright");
+const ROOT = process.env.JROOT || path.resolve(__dirname, "../..");
+const FF = process.env.FFMPEG || "ffmpeg";
+const BASE = process.env.JTEST_DIR || path.join(os.tmpdir(), "jaybs-tests");
+const OUT = path.join(BASE, "out"), MEDIA = path.join(BASE, "media");
+fs.mkdirSync(OUT, { recursive: true }); fs.mkdirSync(MEDIA, { recursive: true });
+// media testowe generowane przez ffmpeg (tylko gdy ich brak)
+function genMedia() {
+  const run = a => cp.execFileSync(FF, ["-loglevel", "error", "-y", ...a]);
+  const f = n => path.join(MEDIA, n);
+  if (!fs.existsSync(f("beat.wav"))) run(["-f", "lavfi", "-i", "sine=f=110:d=8,volume=0.6", "-f", "lavfi", "-i", "aevalsrc='0.8*sin(2*PI*60*t)*exp(-12*mod(t\\,0.5))':d=8", "-filter_complex", "amix=inputs=2", "-ar", "44100", f("beat.wav")]);
+  if (!fs.existsSync(f("clip.webm"))) run(["-f", "lavfi", "-i", "testsrc2=s=320x180:r=30:d=4", "-c:v", "libvpx-vp9", "-b:v", "300k", f("clip.webm")]);
+  if (!fs.existsSync(f("pic.png"))) run(["-f", "lavfi", "-i", "testsrc=s=200x200:d=1", "-frames:v", "1", f("pic.png")]);
+}
+genMedia();
+
+let vexp = null, vmed = null;
+function backend() {
+  if (vexp) return;
+  const ff = FF;
+  vmed = require(path.join(ROOT, "converter/media")).createMedia({ ffmpegPath: ff });
+  vexp = require(path.join(ROOT, "converter/video")).createVideoExporter({ ffmpegPath: ff, isMedia: vmed.isRegistered });
+}
+const dec = a => Array.isArray(a) ? a.map(dec) : a && a.__b64 !== undefined ? Buffer.from(a.__b64, "base64") : a;
+async function vid(name, args) {
+  backend(); args = dec(args);
+  try {
+    switch (name) {
+      case "caps": return { ok: true, value: await vexp.capabilities() };
+      case "pickSave": return { ok: true, value: path.join(OUT, String(args[0] || "out.mp4").replace(/[\\/]/g, "_")) };
+      case "begin": return { ok: true, value: await vexp.begin(args[0]) };
+      case "start": return { ok: true, value: await vexp.start(args[0]) };
+      case "frame": return { ok: true, value: await vexp.frame(args[0], new Uint8Array(args[1]).buffer) };
+      case "finish": return { ok: true, value: await vexp.finish(args[0]) };
+      case "cancel": return { ok: true, value: await vexp.cancel(args[0]) };
+      case "audio": return { ok: true, value: await vexp.audio(args[0], args[1]) };
+      case "reveal": return { ok: true, value: false };
+      default: return { ok: false, err: "harness: nieobsługiwane " + name };
+    }
+  } catch (e) { return { ok: false, err: String(e && e.message || e) }; }
+}
+const INIT = `(()=>{const enc=a=>{if(a instanceof ArrayBuffer||ArrayBuffer.isView(a)){const u=a instanceof ArrayBuffer?new Uint8Array(a):new Uint8Array(a.buffer,a.byteOffset,a.byteLength);let s="";for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return{__b64:btoa(s)}}return Array.isArray(a)?a.map(enc):a};
+ if(window===window.top)window.jaybs={vid:(n,a)=>window.__vid(n,enc(a)),conv:async()=>({ok:false,err:"harness"}),host:async()=>({ok:false,err:"harness"}),pathsFor:f=>[...f].map(()=>""),onConv(){},onFullscreen(){}};})();`;
+
+async function launch(o = {}) {
+  const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
+  const ctx = await browser.newContext({ viewport: { width: o.w || 1500, height: o.h || 900 }, acceptDownloads: true });
+  const errors = [];
+  await ctx.exposeFunction("__vid", vid);
+  await ctx.addInitScript(INIT);
+  await ctx.addInitScript(`try{localStorage.setItem("jaybs_ws_lang",${JSON.stringify(o.lang || "pl")})}catch{}`);
+  const page = await ctx.newPage();
+  page.on("pageerror", e => errors.push("PAGEERR " + e.message));
+  page.on("console", m => { if (m.type() === "error") errors.push("CONSOLE " + m.text().slice(0, 200)); });
+  await page.goto("file://" + ROOT + "/hub/index.html");
+  await page.waitForTimeout(500);
+  // otwórz moduł Video Editor przez hub
+  await page.evaluate(() => show("videoeditor"));
+  const fr = await waitFrame(page, "videoeditor");
+  await fr.waitForFunction(() => window.VE && document.querySelector(".ovl"), null, { timeout: 15000 });
+  await page.waitForTimeout(300);
+  await fr.locator(".ovl").first().press("Enter").catch(() => {});
+  await fr.waitForFunction(() => !document.querySelector(".ovl"), null, { timeout: 5000 }).catch(() => {});
+  const ve = fr;
+  return { browser, ctx, page, ve, errors, close: () => browser.close() };
+}
+async function waitFrame(page, name) {
+  for (let i = 0; i < 100; i++) {
+    const f = page.frames().find(x => /modules\/videoeditor\/index\.html/.test(x.url()));
+    if (f) return f;
+    await page.waitForTimeout(100);
+  }
+  throw new Error("brak ramki " + name);
+}
+// import plików przez prawdziwe pole <input type=file>
+async function importMedia(ve, names) {
+  await ve.setInputFiles("#fin", names.map(n => path.join(MEDIA, n)));
+  await ve.waitForFunction(n => { const a = [...VE.assets.values()]; return a.length >= n && a.every(x => x.state === "ready" || x.state === "err"); }, names.length, { timeout: 30000 });
+  return ve.evaluate(() => [...VE.assets.values()].map(a => ({ id: a.id, name: a.name, state: a.state, msg: a.msg, kind: a.kind })));
+}
+// pozycja elementu ramki w układzie strony (do prawdziwej myszy)
+async function box(ve, sel) {
+  const el = await ve.$(sel); if (!el) throw new Error("brak " + sel);
+  return el.boundingBox();
+}
+// prosty licznik kontroli
+function checker(name) {
+  let pass = 0, fail = 0; const fails = [];
+  const ok = (cond, msg, extra) => { if (cond) pass++; else { fail++; fails.push(msg + (extra !== undefined ? " -> " + JSON.stringify(extra) : "")); console.log("  ✗ " + msg, extra !== undefined ? JSON.stringify(extra) : ""); } };
+  const done = (errors) => {
+    if (errors && errors.length) { fail++; fails.push("błędy konsoli: " + errors.slice(0, 5).join(" | ")); console.log("  ✗ błędy konsoli:", errors.slice(0, 5)); }
+    console.log(`${name}: ${pass} OK, ${fail} BŁĄD`); process.exitCode = fail ? 1 : 0; return { pass, fail, fails };
+  };
+  return { ok, done };
+}
+module.exports = { launch, importMedia, box, checker, ROOT, OUT, MEDIA, FF };
