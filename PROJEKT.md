@@ -181,3 +181,100 @@ g
 =======
 | 2026-11-04 | 19 | `tests/ve/*`, `PROJEKT.md` | Testy automatyczne etapów 16–18 w repozytorium (bez zmian w programie). |
 >>>>>>> 4f7ffff7945a50484451de6eb187e842a71b5a4e
+
+## 10. Git — zasady obowiązkowe (od 2026-11-05)
+Powód: 2026-11-04 do commita na `main` przypadkiem trafił `node_modules` (m.in. `electron.exe` 180 MB) i GitHub odrzucił wysyłkę.
+- **Nigdy** nie dodajemy do Gita: `node_modules/`, plików wygenerowanych (zbudowane `.exe`, instalatory, `dist/`), modeli AI
+  pobieranych osobno (`*.onnx` itp.), cache, logów, sampli testowych.
+- Przed zaproponowaniem commita Claude sprawdza `git status` (lub listę zmienionych plików) i upewnia się, że nie ma tam takich plików
+  ani plików większych niż kilka MB. W propozycji commita podaje **dokładną listę plików** do dodania (bez „stage all”).
+- Modele AI: nie w repozytorium. Mały model Basic Pitch pobiera skrypt `scripts/get-models.js` (`npm run models`, sprawdzanie SHA-256) —
+  lokalnie i przy `npm run dist` (także w GitHub Actions), więc trafia do .exe. Duży model Demucs pobiera program przy pierwszym użyciu (sekcja 11).
+  Folder `midi/models/` ma własny `.gitignore` (`*.onnx` itd.), `test-samples/` też.
+- **Claude nie robi `git push`** (ani commitów). Commit i wysyłkę na GitHuba robi użytkownik.
+
+## 11. MIDI Extractor (gałąź `midi-extractor`, folder `F:\JAYBS-WORKSPACE\jaybsworkspace-midi`)
+
+Równolegle inny czat pracuje nad Video Editorem na `main`. Ten moduł: jak najwięcej w nowych plikach, Video Editora nie ruszamy.
+
+### Ustalenia (zaakceptowane przez użytkownika 2026-11-04)
+- Jedna zakładka **MIDI EXTRACTOR** z dwoma widokami w środku: **NOTES** (audio → MIDI) i **STEMS** (rozdzielanie ścieżek).
+- Audio → MIDI: **Basic Pitch** (Spotify, Apache 2.0), model ONNX. Surowe prawdopodobieństwa (note/onset/contour) → mapa cieplna, suwak progu.
+- Ścieżki: **HTDemucs** (Meta, MIT), ONNX, 4 ścieżki (wokal, perkusja, bas, reszta). 6 ścieżek ewentualnie później.
+- Silnik: **onnxruntime-node** (MIT) w osobnym procesie w tle, DirectML (GPU) z awaryjnym CPU.
+- Model Demucs (~88 MB fp16): **pobierany jednorazowo** przy pierwszym użyciu z własnego publicznego repozytorium GitHub (np. `jaybs-models`, Release; zapas: Hugging Face), z kontrolą SHA-256, zapis w `%APPDATA%\Jaybs Workspace\models`; przycisk „Mam ten plik…” dla komputerów bez sieci. Repozytorium zakładamy przy etapie d1. Pliki użytkownika nigdy nie są wysyłane.
+- Model Basic Pitch (mały) NIE jest w repozytorium: pobiera go `npm run models` do `midi/models/basic-pitch/nmp.onnx` (w Git tylko `NOTICE.txt`).
+- MIDI: jedna ścieżka, tempo z wykrytego BPM, velocity z siły wykrycia, pitch bend jako opcja (domyślnie wyłączony).
+- Przeciąganie do DAW: `webContents.startDrag` (Electron).
+- Logika analizy oddzielona od UI (`modules/midi/core/`), opisana w `modules/midi/ALGORYTM.md` — pod przyszłą wtyczkę VST3 (C++), której teraz NIE robimy.
+- Sprzęt użytkownika: Ryzen 5 5600X, RTX 3070 Ti 8 GB, 16 GB RAM.
+- Testy: użytkownik uruchamia `npm install` / `npm start` według kroków, wyniki przez zrzuty ekranu. Sample testowe: `test-samples/` (nie trafiają do gita).
+
+### Etapy
+a) zakładka, kafelek, pusty ekran — **zrobione (2026-11-04)** · b) prototyp: wczytanie, analiza, widok nut, eksport .mid — **kod gotowy, czeka na test z prawdziwym modelem** ·
+c1) edycja nut · c2) odsłuch · c3) tempo, tonacja, kwantyzacja, parametry · c4) przeciąganie do DAW ·
+d1) silnik Demucs + postęp · d2) odtwarzacz ścieżek, eksport WAV · d3) „ścieżka → MIDI”.
+
+### Zmiany we WSPÓLNYCH plikach (do łączenia gałęzi)
+`hub/index.html` (etap a), dokładnie:
+1. linia 3: po `<script src="../shared/lang/pl.js"></script>` dodane `<script src="../shared/lang/pl.midi.js"></script>`;
+2. CSS po `#tabs .sp{flex:1}`: nowa linia `#tabs{min-width:0}#tabs select{flex:0 1 auto;min-width:64px;text-overflow:ellipsis}` (przy wąskim oknie listy „Hints”/„Theme” zwężają się zamiast wypychać pasek poza ekran — problem istniał już przy 900 px);
+3. po przycisku `t-converter`: przycisk `<button id="t-midi" role="tab" data-v="midi">MIDI EXTRACTOR</button>`;
+4. po kafelku AUDIO CONVERTER: nowy kafelek `<section class="card bevel">…MIDI EXTRACTOR…data-open="midi"…</section>`;
+5. `MODS`: dopisane `midi:"../modules/midi/index.html"`;
+6. `syncFs`: `cur==="visualizer"` → `(cur==="visualizer"||cur==="midi")` (F11 ukrywa paski huba także w MIDI Extractorze);
+7. `NAMES`: dopisane `midi:"MIDI Extractor"`.
+
+`hub/index.html` (etap b):
+8. w obsłudze wiadomości od modułów, przed `else if(d.type==="jaybs-rpc"){`: nowy blok `else if(d.type==="jaybs-midi"){…}` —
+   przekazuje `status`, `infer`, `saveMid` z modułu `midi` do `window.jaybs.midi` i odsyła `jaybs-midi-result`.
+
+`main.js` (etap b): przed `app.whenReady()` jedna instrukcja (w `try/catch`): `require("./midi/engine").register({ ipcMain, dialog, app, getWin: () => win })`.
+Cała logika jest w `midi/engine.js` (kanał IPC `midi`).
+
+`preload.js` (etap b): w `window.jaybs` dopisane `midi: (name, args) => ipcRenderer.invoke("midi", …)`.
+
+`package.json` (etap b):
+- `build.files`: dopisane `"midi/**/*"`, `"node_modules/onnxruntime-node/**/*"`, `"node_modules/onnxruntime-common/**/*"`;
+- `build.asarUnpack`: dopisane `"node_modules/onnxruntime-node/**/*"` (biblioteka natywna musi leżeć poza archiwum asar);
+- `scripts`: dopisane `"models": "node scripts/get-models.js"`;
+- `dependencies`: `onnxruntime-node` — dopisuje je użytkownik komendą `npm install onnxruntime-node` (zmienia też `package-lock.json`).
+- `scripts.dist`: na początku `node scripts/get-models.js && ` — modele pobierane przed budowaniem .exe (lokalnie i w GitHub Actions, bez zmiany `build.yml`).
+
+Nie zmieniono: `shared/lang/pl.js`, `shared/themes.js`, `shared/keys.js`, nic w Video Editorze.
+
+### Nowe pliki
+- `modules/midi/index.html` — moduł (motyw, język, podpowiedzi, F2/F8 do huba, `jaybs-ready`), widoki NOTES/STEMS (wybór w `localStorage.jaybs_midi_view`).
+- `modules/midi/app.js` — logika: wczytanie (przycisk, upuszczenie), dekodowanie, analiza paczkami po 8 okien z paskiem postępu,
+  Web Worker liczący nuty (dane wysyłane raz, potem tylko parametry), suwaki (zapis w `localStorage.jaybs_midi_params`), eksport .mid.
+- `modules/midi/roll.js` — piano roll z mapą cieplną (canvas), nawigacja: kółko, Shift/Ctrl/Alt+kółko, przeciąganie, dwuklik = dopasuj.
+- `modules/midi/core/bp.js` — rdzeń analizy Basic Pitch (okna, sklejanie, nuty); `core/midifile.js` — zapis MIDI. Bez DOM (pod C++/VST3).
+- `modules/midi/ALGORYTM.md` — opis algorytmów i parametrów.
+- `midi/engine.js` — proces główny: onnxruntime-node (CPU), model Basic Pitch, okno zapisu .mid.
+- `midi/models/basic-pitch/NOTICE.txt` — licencja modelu (Apache-2.0); `midi/models/.gitignore` — modele poza Gitem.
+- `scripts/get-models.js` — pobieranie modeli z kontrolą SHA-256 (`npm run models`).
+- `shared/lang/pl.midi.js` — polskie tłumaczenia kafelka i modułu.
+- `test-samples/` — folder na sample testowe z własnym `.gitignore` (audio nie trafia do repozytorium).
+
+### Sprawdzenia etapu a (Chromium poza Electronem)
+Hub i moduł: 0 błędów w konsoli; F8 z modułu zmienia motyw; F2 wraca do huba; język PL tłumaczy kafelek i moduł; dymek podpowiedzi działa;
+motywy 0, 1, 2, 9, 10, 15 wyglądają poprawnie; pasek zakładek mieści się przy 900, 1024, 1100, 1280 px (EN i PL).
+NIE sprawdzono w prawdziwym Electronie (robi to użytkownik).
+
+### Sprawdzenia etapu b (Chromium poza Electronem, z zaślepką silnika)
+- Testy rdzenia w Node (okna/czas klatek, nuty, MIDI): wszystkie przechodzą.
+- Pełna ścieżka w przeglądarce z dźwiękiem testowym o znanych nutach i zaślepką modelu (detektor Goertzla): nuty we właściwych
+  miejscach (błąd startu ~10–20 ms), suwak progu działa na żywo, eksport tworzy poprawny plik MIDI, 0 błędów w konsoli, motyw jasny/ciemny, PL/EN.
+- 2026-11-05: **prawdziwy model** (onnxruntime-node 1.31.1, `nmp.onnx` sha256 `2c3c1d14…a0ec`, 230 444 B) uruchomiony w sesji Claude
+  na bibliotece z komputera użytkownika (wersja linux): dźwięk testowy 11/11 nut trafionych (start ±25 ms), 1 słaba nuta nadmiarowa
+  (alikwot akordu, siła 35%); 3 min audio = ~4 s pracy modelu na 2 rdzeniach. Nazwy i kształty wejść/wyjść modelu zgodne z kodem.
+- `package.json` `build.files`: wykluczone binaria onnxruntime dla macOS, Linuksa i Windows ARM (do .exe trafia tylko win32/x64, ~68 MB).
+- NIE sprawdzono jeszcze: Electron na Windows (`npm start`), okno zapisu .mid, prawdziwe sample użytkownika.
+
+### Przeniesienie gałęzi na poprawiony `main` (2026-11-05)
+Gałąź powstała z lokalnego `main` z przypadkowym commitem `node_modules` (7485 plików, 655 MB, `electron.exe` 189 MB).
+Naprawa (wykonał użytkownik): kopia `midi-extractor-kopia` (tylko lokalnie, nie wysyłać) → `git reset --hard origin/main` (`4f7ffff`)
+→ przywrócone nowe pliki MIDI z kopii → zmiany we wspólnych plikach naniesione od nowa na wersje z `main`.
+Gałąź ma `.gitignore` z `main` (`node_modules/`). Kopię usunąć po sprawdzeniu: `git branch -D midi-extractor-kopia`.
+Uwaga: `PROJEKT.md` na `main` (`4f7ffff`) zawiera nierozwiązane znaczniki konfliktu (`<<<<<<<`/`=======`/`>>>>>>>`, sekcje 4–9) —
+do naprawy na `main`; sekcje 10–11 dopisane na końcu, bez ruszania tamtych fragmentów.

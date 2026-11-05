@@ -1,0 +1,20 @@
+Basic Pitch model (nmp.onnx)
+Copyright 2022 Spotify AB
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+Source: https://github.com/spotify/basic-pitch (basic_pitch/saved_models/icassp_2022/nmp.onnx)
+Paper: "A Lightweight Instrument-Agnostic Model for Polyphonic Note Transcription and Multipitch Estimation", ICASSP 2022.
+
+Jaybs Workspace uses this model unchanged. The note-creation algorithm in modules/midi/core/bp.js is a JavaScript port of
+basic_pitch/note_creation.py (Apache-2.0, Copyright Spotify AB), with the changes described in modules/midi/ALGORYTM.md.
