@@ -86,8 +86,25 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
 - Etap 17 (PR #23): klip „Visualizer+” w VE (`ve-vz.js`, `modules/visualizer/vzhost.js`; silnik klatek w ukrytej ramce `?vz=1`, okno „Zmień wygląd…”).
 - Etap 18 (PR #24): edytor krzywych automatyzacji pod osią czasu (`ve-crv.js`, przycisk „Krzywe” / ∿).
 
+- Etap 22 (2026-11-05): okno „Zmień wygląd…” Visualizer+ w naturalnej wielkości (bez pomniejszania); głośność w Visualizerze:
+  suwak 150 px + przeciągane pole „80%” (jak w panelach; dwuklik na suwaku = 80 %); ostrzeżenie dla osób światłoczułych raz na
+  uruchomienie programu (`sessionStorage.jaybs_warn_shown`), po „Don't show this again” nigdy (`localStorage.jaybs_warn`);
+  naprawa: ukryty silnik Visualizer+ (adres z `&eng=1`) pokazywał ostrzeżenie i zabierał fokus — spacja przestawała działać w VE.
+
 ### Czeka na test użytkownika (w prawdziwym programie)
-- Etapy 16–18 jeszcze nie sprawdzone przez użytkownika w .exe / `npm start` (testy automatyczne przechodzą — sekcja 8).
+- Etapy 16–18: użytkownik sprawdził 2026-11-05 — działają. Visualizer+ „działa średnio” (dwa błędy poniżej).
+- Etap 22 — czeka na test użytkownika.
+
+### W trakcie (plan zatwierdzony 2026-11-05)
+- **Zacinanie Visualizer+ przy przechodzeniu między klipami** (zgłoszenie użytkownika). Odtworzone: na granicy klipu nowy silnik
+  startuje dopiero wtedy (ładowanie ramki + wczytanie CAŁEGO pliku wideo + dekodowanie dźwięku + rozbieg) — zmierzone 0,34 s
+  (mały plik) do 3,1 s (plik 346 MB) bez obrazu. Przyczyny: (1) brak przygotowania z wyprzedzeniem, (2) zamykanie silnika po 8 s
+  i ponowne dekodowanie, (3) błąd dekodowania = obietnica, która nigdy się nie kończy (klip stoi na stałe),
+  (4) gdy silnik nie nadąża — restart z rozbiegiem co ~2 s (kółko restartów). Plan: przygotowanie następnego klipu ~3 s wcześniej
+  (dwa silniki na zmianę), dźwięk dekodowany raz na uruchomienie (z limitem pamięci), komunikat zamiast zawieszenia,
+  adaptacyjna liczba klatek podglądu (20→15→10) zamiast restartów, test z kilkoma klipami i dużym plikiem.
+- **Źródło dźwięku „cała oś czasu (miks)”** dla Visualizer+ — użytkownik używa JEDNEGO długiego klipu Visualizer+ na całą oś
+  (dziś klip słucha tylko jednego pliku i za jego końcem obraz staje). Plan do akceptacji przed rozpoczęciem.
 
 ### Do zrobienia
 - **A2** szybkość renderu VE — **odłożone, nie jest priorytetem (decyzja użytkownika 2026-11-04)**. Gdy wrócimy: potrzebne liczby z linii „Średnio na klatkę”. Kandydaci: enkoder GPU (NVENC/QSV/AMF z awaryjnym x264), szybsza korekcja kolorów.
@@ -97,8 +114,6 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
 
 ## 5. Znane błędy i ryzyka
 
-- Okno „Zmień wygląd…” (Visualizer+): przy pierwszym otwarciu pokazuje się ostrzeżenie dla osób światłoczułych z Visualizera
-  (znika po „Rozumiem” / „Nie pokazuj ponownie”, pamięć wspólna z modułem Visualizer). Do decyzji użytkownika, czy to zmieniać.
 - Rzadkie, niewyjaśnione niepowodzenia testów z poprzedniej sesji: „freeze constant” (render VE), tytuł podpowiedzi po zmianie języka.
 - VE: głośność z klatek kluczowych nie jest uwzględniana w eksportowanym dźwięku (stała głośność + fade’y).
 - Podgląd z dużą liczbą efektów może zwalniać (eksport liczony klatka po klatce, więc wynik się nie zmienia).
@@ -110,15 +125,16 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
 
 1. Kolejność dalszej pracy (A4: GIF / H.265 / napisy SRT, poprawki po teście etapów 16–18) — do ustalenia z użytkownikiem.
 2. Pełne treści pierwotnych instrukcji (prompt główny, poprawki) znane tylko ze streszczenia w `ZAPIS_ROZMOWY` — jeśli coś będzie niejasne, pytać.
-3. Ostrzeżenie dla osób światłoczułych w oknie „Zmień wygląd…” — zostawić czy ukryć (sekcja 5).
 
 Rozwiązane (2026-11-04): etapy 16–18 były na GitHubie (wystarczył Pull); zapis poprzedniej rozmowy dostarczony;
 A2 odłożone — szybszy eksport nie jest teraz priorytetem.
+Rozwiązane (2026-11-05): A4 zaczyna się od eksportu GIF (po poprawkach Visualizer+); ostrzeżenie — raz na uruchomienie programu,
+po „Nie pokazuj ponownie” nigdy; suwak głośności — chodziło o okno „Zmień wygląd…”.
 
 ## 7. Sposób pracy i zasady (aktualne od 2026-11-05)
 
 ### Kto co robi
-- Claude zmienia pliki **w folderze użytkownika** `F:\JAYBS-WORKSPACE\jaybsworkspace` (gałąź `main`), testuje je
+- Claude zmienia pliki **w folderze użytkownika** `F:\JAYBS-WORKSPACE\jaybsworkspace` (gałąź `video-editor`, patrz niżej), testuje je
   na kopii w chmurze i po każdym etapie proponuje mały commit z opisem.
 - **Commit i push robi wyłącznie użytkownik** (VS Code). Claude nie robi `git push`.
 - (Historia: 2026-11-04 przez krótko obowiązywał „sposób A” — Claude wysyłał gałąź + PR i scalał po zielonym buildzie; tak powstał PR #25.
@@ -129,9 +145,23 @@ A2 odłożone — szybszy eksport nie jest teraz priorytetem.
 - Pliki na dysku użytkownika mają końce linii CRLF (Git dla Windows je zamienia); nowe/zmieniane pliki zapisywać też z CRLF.
 - Gałęzie kopii zapasowych: `backup-przed-etapem-1`, `backup-przed-etapem-a`.
 
+### Gałęzie (od 2026-11-05)
+| Gałąź | Do czego | Kto |
+|---|---|---|
+| `video-editor` | **Cała praca tego czatu** (Video Editor i przydzielone zadania). Folder `F:\JAYBS-WORKSPACE\jaybsworkspace`. | ten czat (Claude) + commity/push użytkownika |
+| `main` | Stabilna wersja programu. Zmiany trafiają tu **dopiero po testach użytkownika, przez Pull Request na GitHubie** (robi to użytkownik). | użytkownik |
+| `midi-extractor` | Moduł MIDI Extractor, folder `F:\JAYBS-WORKSPACE\jaybsworkspace-midi`. **Nie ruszać.** | inny czat |
+
+- Claude pracuje wyłącznie na `video-editor`: nie przełącza się na `main` ani inne gałęzie i nie łączy gałęzi bez zgody użytkownika.
+- Claude nie robi `git push` — wysyłanie robi użytkownik.
+- Claude nie ma wiersza poleceń na komputerze użytkownika: aktualną gałąź sprawdza, czytając plik `.git/HEAD`
+  (odpowiednik `git branch --show-current`) **przed każdym zapisem plików**. Gdy folder jest na innej gałęzi niż `video-editor`
+  — nic nie zapisuje i pyta użytkownika. Gałąź `video-editor` utworzona 2026-11-05 z `main` (`1b63032`).
+
 ### Praca równoległa: moduł MIDI EXTRACTOR (inny czat)
 - Inny czat buduje moduł **MIDI Extractor** (audio → MIDI, rozdzielanie ścieżek; osobna zakładka i kafelek w hubie)
-  w folderze `F:\JAYBS-WORKSPACE\jaybsworkspace-midi`, na gałęzi `midi-extractor`. Na koniec zostanie połączony z `main`.
+  w folderze `F:\JAYBS-WORKSPACE\jaybsworkspace-midi`, na gałęzi `midi-extractor`. Na koniec zostanie połączony z `main`
+  (tak samo jak `video-editor` — przez Pull Request po testach użytkownika).
 - Ten czat (Video Editor) pracuje tak, aby to połączenie było jak najprostsze:
   1. Zajmuje się tylko Video Editorem i przydzielonymi zadaniami. **Nic związanego z MIDI Extractorem.**
   2. **Nie wchodzi** do folderu `jaybsworkspace-midi` i niczego w nim nie zmienia ani nie usuwa.
@@ -170,6 +200,10 @@ A2 odłożone — szybszy eksport nie jest teraz priorytetem.
   - `t_crv` 21 — etap 18, prawdziwa mysz (dwuklik, przeciąganie, prawy przycisk, uchwyty Béziera, wstawianie bez zmiany kształtu,
     pola liczbowe, Delete, undo, zoom wartości, ∿ w panelu, Esc, zapis);
   - `t_i18n_nowe` 4 — nowe UI po angielsku (detektor sprawdzony: na wersji PL zgłasza błędy).
+  - `t_vz_okno` 19 (2026-11-05, etap 22) — fokus/spacja po dodaniu Visualizer+, ostrzeżenie w 3 „uruchomieniach” programu
+    (profil przeglądarki zachowuje localStorage), naturalna wielkość okna, głośność myszą (przeciąganie, Shift, klik w suwak,
+    dwuklik, wpisanie wartości), moduł Visualizer. Na kodzie sprzed etapu 22 wykrywa 5 błędów.
+  - Cały zestaw 2026-11-05 po etapie 22: **85 kontroli, 0 błędów**. Harness: opcja `profile` (trwały profil przeglądarki).
 - NIE uruchomiono `npm start` / Electrona / .exe.
 
 ## 9. Dziennik zmian sesji
@@ -179,6 +213,8 @@ A2 odłożone — szybszy eksport nie jest teraz priorytetem.
 | 2026-11-04 | 0 | `PROJEKT.md` | Utworzenie tego pliku (bez zmian w kodzie). |
 | 2026-11-04 | 19 | `tests/ve/*`, `PROJEKT.md` | Testy automatyczne etapów 16–18 w repozytorium (bez zmian w programie). |
 | 2026-11-05 | 20 | `.gitignore`, `PROJEKT.md` | `.gitignore` uzupełniony o pliki wygenerowane; PROJEKT.md połączony w jedną wersję + zasady pracy równoległej. |
+| 2026-11-05 | 21 | `PROJEKT.md` | Zapisana organizacja gałęzi (`video-editor` / `main` / `midi-extractor`). |
+| 2026-11-05 | 22 | `modules/videoeditor/ve-vz.js`, `modules/visualizer/index.html`, `tests/ve/*`, `PROJEKT.md` | Okno „Zmień wygląd…” w naturalnej wielkości, głośność jak suwaki w panelach, ostrzeżenie raz na uruchomienie, naprawa fokusu/spacji. |
 
 ## 10. Zmiany we wspólnych plikach
 
@@ -191,5 +227,6 @@ konfiguracja repozytorium) — plik, co zmieniono i po co. Ułatwia łączenie z
 | 2026-11-04 | `tests/ve/*` (nowe) | Testy automatyczne VE; nie trafiają do .exe. | Sprawdzanie etapów 16–18. |
 | 2026-11-05 | `.gitignore` | Dopisane na końcu: `dist/`, `.fontcache/`, `modules/visualizer/fonts/*.woff2`, `*.log`, `npm-debug.log*`, `Thumbs.db`, `desktop.ini`, `.DS_Store`. Wpis `node_modules/` bez zmian. | Żeby wyniki budowania, cache czcionek, logi i pliki systemowe nie trafiały do repozytorium. |
 
-W tej sesji (od przejęcia 2026-11-04) **nie zmieniono** żadnego pliku programu: hub, `shared/*`, `main.js`, `preload.js`, `host.js`,
-`package.json` i moduły są bez zmian względem `84cfed6`.
+Pliki wspólne programu (hub, `shared/*`, `main.js`, `preload.js`, `host.js`, `package.json`, `.github/`) — **bez zmian** od przejęcia
+(stan 2026-11-05). Zmiany w modułach (nie są plikami wspólnymi, ale dla porządku): etap 22 — `modules/videoeditor/ve-vz.js`,
+`modules/visualizer/index.html` (pasek odtwarzacza: grupa „VOL” + pole `#volv`; ostrzeżenie `#wrn`).
