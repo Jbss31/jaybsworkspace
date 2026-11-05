@@ -1,14 +1,18 @@
-/* MIDI Extractor - widok piano roll z mapą cieplną (canvas). Tylko rysowanie i nawigacja; dane dostaje z app.js.
+/* MIDI Extractor - widok piano roll z mapą cieplną (canvas) i edycja nut. Dane i historię (cofanie) prowadzi app.js.
  * Oś X: czas (s), oś Y: wysokość (MIDI 21..108). Mapa cieplna = prawdopodobieństwo nuty z modelu dla każdej klatki i wysokości.
  * Nawigacja: kółko = góra/dół, Shift+kółko = w bok, Ctrl+kółko = zoom czasu (wokół kursora), Alt+kółko = wysokość wierszy,
- * przeciąganie lewym przyciskiem = przesuwanie widoku, dwuklik = dopasuj do okna.
+ *   środkowy przycisk albo przeciąganie po linijce czasu = przesuwanie widoku, dwuklik na linijce = dopasuj.
+ * Edycja (jak w FL Studio): lewy klik w puste miejsce = nowa nuta (na jasnym śladzie mapy dopasowuje się do jego długości;
+ *   przeciągnięcie = długość), przeciąganie nuty = przesuwanie, przeciąganie prawego brzegu = długość, prawy klik = usuń
+ *   (przeciąganie z prawym przyciskiem usuwa kolejne), Shift+klik = dodaj/odejmij od zaznaczenia, Ctrl+przeciąganie = zaznacz obszar.
+ * Nazwy wysokości jak w FL Studio: MIDI 60 = C5.
  */
 (function(){
 "use strict";
 const LO=21,HI=108,KW=46,RH=18;   // zakres MIDI, szerokość klawiatury, wysokość linijki czasu
 const BLACK=[0,1,0,1,0,0,1,0,1,0,1,0];
 const NAMES=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
-const noteName=p=>NAMES[p%12]+(Math.floor(p/12)-1);   // MIDI 60 = C4
+const noteName=p=>NAMES[p%12]+Math.floor(p/12);   // jak w FL Studio: MIDI 60 = C5
 function css(v,def){const s=getComputedStyle(document.documentElement).getPropertyValue(v).trim();return s||def}
 // pierwszy kolor #rrggbb z wartości zmiennej (motywy mają czasem gradienty)
 function hex(v,def){const m=css(v,"").match(/#([0-9a-f]{6}|[0-9a-f]{3})\b/i);if(!m)return def;let h=m[1];if(h.length===3)h=h.split("").map(c=>c+c).join("");return"#"+h}
@@ -17,7 +21,9 @@ const rgb=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.sli
 function JRoll(cv,opt){
   opt=opt||{};
   const ctx=cv.getContext("2d");
-  const st={nF:0,fps:86.1328125,note:null,dur:0,notes:[],thr:0.3,t0:0,pps:100,rowH:10,pTop:84,col:null,heat:[],dpr:1,hover:null,drag:null};
+  const st={nF:0,fps:86.1328125,note:null,dur:0,notes:[],sel:new Set(),thr:0.3,t0:0,pps:100,rowH:10,pTop:84,col:null,heat:[],dpr:1,hover:null,drag:null,box:null,lastLen:0.25};
+  const cb=k=>(...a)=>{if(opt[k])return opt[k](...a)};
+  const before=cb("before"),changed=cb("changed"),selChanged=cb("onSelect");
   function colors(){
     st.col={bg:hex("--lcdbg","#0a1608"),fg:hex("--lcd","#9dff5e"),acc:hex("--lacc","#ff9d2e"),hi:hex("--hi","#555a68"),lo:hex("--lo","#0c0d10"),pg:hex("--pg","#26282f"),tx:hex("--tx","#d3d6df"),font:css("--font","monospace")};
   }
@@ -93,9 +99,13 @@ function JRoll(cv,opt){
     const hr=st.hover;
     for(const n of st.notes){
       const x=xOf(n.t0),x1=xOf(n.t1);if(x1<KW||x>w)continue;const y=yOf(n.p);if(y>h||y+st.rowH<RH)continue;
-      ctx.fillStyle=c.acc;ctx.globalAlpha=n===hr?1:0.85;ctx.fillRect(x,y+1,Math.max(2,x1-x),Math.max(2,st.rowH-2));
-      ctx.globalAlpha=1;ctx.strokeStyle=c.bg;ctx.lineWidth=1;ctx.strokeRect(Math.round(x)+0.5,Math.round(y+1)+0.5,Math.max(2,x1-x)-1,Math.max(2,st.rowH-2)-1);
+      const sel=st.sel.has(n),nw=Math.max(2,x1-x),nh=Math.max(2,st.rowH-2);
+      ctx.fillStyle=c.acc;ctx.globalAlpha=sel||n===hr?1:0.85;ctx.fillRect(x,y+1,nw,nh);ctx.globalAlpha=1;
+      if(sel){ctx.strokeStyle=c.tx;ctx.lineWidth=2;ctx.strokeRect(Math.round(x)+1,Math.round(y+1)+1,nw-2,nh-2);ctx.lineWidth=1}
+      else{ctx.strokeStyle=c.bg;ctx.lineWidth=1;ctx.strokeRect(Math.round(x)+0.5,Math.round(y+1)+0.5,nw-1,nh-1)}
     }
+    // prostokąt zaznaczania
+    if(st.box){const b=st.box,x0=Math.min(b.x0,b.x1),y0=Math.min(b.y0,b.y1);ctx.strokeStyle=c.tx;ctx.setLineDash([4,3]);ctx.strokeRect(x0+0.5,y0+0.5,Math.abs(b.x1-b.x0),Math.abs(b.y1-b.y0));ctx.setLineDash([])}
     ctx.restore();
     // linijka czasu
     ctx.fillStyle=c.pg;ctx.fillRect(0,0,w,RH);ctx.fillStyle=c.lo;ctx.fillRect(0,RH-1,w,1);
@@ -142,26 +152,112 @@ function JRoll(cv,opt){
     else st.pTop-=d/st.rowH/2;
     clamp();redraw();
   },{passive:false});
-  cv.addEventListener("pointerdown",e=>{if(e.button!==0||!st.nF)return;cv.setPointerCapture(e.pointerId);st.drag={x:e.clientX,y:e.clientY,t0:st.t0,p:st.pTop};cv.style.cursor="grabbing"});
+  // ---------- edycja ----------
+  const QF=t=>Math.round(t*st.fps)/st.fps;            // czas do klatki modelu (11,6 ms)
+  const MINLEN=1/st.fps*2;
+  const heatAt=(t,p)=>{const f=Math.floor(t*st.fps);return p>=LO&&p<=HI&&f>=0&&f<st.nF?st.note[f*88+(p-LO)]:0};
+  // nowa nuta: na jasnym śladzie mapy rozciąga się na ciągły fragment śladu (>= połowa jasności w miejscu kliknięcia)
+  function smartNote(t,p){
+    const f=Math.floor(t*st.fps),v=heatAt(t,p);
+    if(v>=0.15){
+      const lim=Math.max(0.1,v*0.5),b=p-LO;let a=f,z=f,gap=0;
+      for(let i=f-1;i>=0;i--){if(st.note[i*88+b]>=lim){a=i;gap=0}else if(++gap>2)break}
+      gap=0;for(let i=f+1;i<st.nF;i++){if(st.note[i*88+b]>=lim){z=i;gap=0}else if(++gap>2)break}
+      if(z-a>=2){let sum=0;for(let i=a;i<=z;i++)sum+=st.note[i*88+b];return{t0:a/st.fps,t1:(z+1)/st.fps,p,a:sum/(z-a+1),m:1}}
+    }
+    const t0=Math.max(0,QF(t));return{t0,t1:Math.min(st.dur,t0+st.lastLen),p,a:Math.max(0.5,v),m:1};
+  }
+  const nearEdge=(n,x)=>{const x1=xOf(n.t1),wpx=x1-xOf(n.t0);return x>=x1-Math.min(7,Math.max(3,wpx*0.3))};
+  function setCursor(x,y){
+    if(!st.nF){cv.style.cursor="";return}
+    if(y<RH)cv.style.cursor="grab";
+    else if(x<KW)cv.style.cursor="default";
+    else{const n=hit(x,y);cv.style.cursor=n?(nearEdge(n,x)?"ew-resize":"move"):"crosshair"}
+  }
+  function delAt(x,y){const n=hit(x,y);if(!n)return false;if(!st.drag.saved){before();st.drag.saved=true}st.notes.splice(st.notes.indexOf(n),1);st.sel.delete(n);if(st.hover===n)st.hover=null;return true}
+  const pos=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+  cv.addEventListener("contextmenu",e=>e.preventDefault());
+  cv.addEventListener("pointerdown",e=>{
+    if(!st.nF)return;
+    const {x,y}=pos(e);cv.setPointerCapture(e.pointerId);cv.focus&&cv.focus();
+    if(e.button===1||(e.button===0&&y<RH)){e.preventDefault();st.drag={mode:"pan",x:e.clientX,y:e.clientY,t0:st.t0,p:st.pTop};cv.style.cursor="grabbing";return}
+    if(x<KW)return;
+    if(e.button===2){st.drag={mode:"del"};if(delAt(x,y))redraw();return}
+    if(e.button!==0)return;
+    const n=hit(x,y);
+    if(e.ctrlKey||e.metaKey){st.drag={mode:"box",add:e.shiftKey};st.box={x0:x,y0:y,x1:x,y1:y};if(!e.shiftKey){st.sel.clear();selChanged(0)}redraw();return}
+    if(n){
+      if(e.shiftKey){st.sel.has(n)?st.sel.delete(n):st.sel.add(n);selChanged(st.sel.size);redraw();st.drag={mode:"none"};return}
+      if(!st.sel.has(n)){st.sel.clear();st.sel.add(n);selChanged(1)}
+      const list=[...st.sel].map(m=>({n:m,t0:m.t0,t1:m.t1,p:m.p}));
+      st.drag={mode:nearEdge(n,x)?"len":"move",x,y,list,saved:false,anchor:n};redraw();return;
+    }
+    // puste miejsce: nowa nuta (od razu zaznaczona); przeciąganie ustala długość
+    before();
+    const nn=smartNote(tOf(x),pOf(y));
+    if(nn.p<LO||nn.p>HI)return;
+    st.notes.push(nn);st.sel.clear();st.sel.add(nn);selChanged(1);
+    st.drag={mode:"new",x,y,n:nn,t0:nn.t0,t1:nn.t1,saved:true,moved:false};
+    changed("add");redraw();
+  });
   cv.addEventListener("pointermove",e=>{
-    const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
-    if(st.drag){st.t0=st.drag.t0-(e.clientX-st.drag.x)/st.pps;st.pTop=st.drag.p+(e.clientY-st.drag.y)/st.rowH;clamp();redraw();return}
+    const {x,y}=pos(e),d=st.drag;
+    if(d&&d.mode==="pan"){st.t0=d.t0-(e.clientX-d.x)/st.pps;st.pTop=d.p+(e.clientY-d.y)/st.rowH;clamp();redraw();return}
+    if(d&&d.mode==="del"){if(delAt(x,y)){changed("delete");redraw()}return}
+    if(d&&d.mode==="box"){st.box.x1=x;st.box.y1=y;redraw();return}
+    if(d&&(d.mode==="move"||d.mode==="len")){
+      if(!d.saved){if(Math.abs(x-d.x)<3&&Math.abs(y-d.y)<3)return;before();d.saved=true}
+      let dt=QF((x-d.x)/st.pps);
+      if(d.mode==="move"){
+        let dp=Math.round((d.y-y)/st.rowH);
+        let lo=Infinity,hi=-Infinity,tmin=Infinity,tmax=-Infinity;for(const o of d.list){lo=Math.min(lo,o.p);hi=Math.max(hi,o.p);tmin=Math.min(tmin,o.t0);tmax=Math.max(tmax,o.t1)}
+        dp=Math.max(LO-lo,Math.min(HI-hi,dp));dt=Math.max(-tmin,Math.min(st.dur-tmax,dt));
+        for(const o of d.list){o.n.t0=o.t0+dt;o.n.t1=o.t1+dt;o.n.p=o.p+dp}
+      }else{
+        for(const o of d.list){o.n.t1=Math.min(st.dur,Math.max(o.t0+MINLEN,o.t1+dt))}
+        st.lastLen=d.anchor.t1-d.anchor.t0;
+      }
+      redraw();if(opt.onHover)opt.onHover(info(x,y));return;
+    }
+    if(d&&d.mode==="new"){
+      if(!d.moved&&Math.abs(x-d.x)<4)return;d.moved=true;
+      const t=QF(tOf(x));d.n.t1=Math.min(st.dur,Math.max(d.n.t0+MINLEN,t));st.lastLen=d.n.t1-d.n.t0;redraw();return;
+    }
+    if(d)return;
+    setCursor(x,y);
     const i=info(x,y),nh=i&&i.note||null;
     if(nh!==st.hover){st.hover=nh;redraw()}
     if(opt.onHover)opt.onHover(i);
   });
-  const end=e=>{if(st.drag){st.drag=null;cv.style.cursor=""}};
+  const end=e=>{
+    const d=st.drag;if(!d)return;st.drag=null;
+    if(d.mode==="pan"){const {x,y}=pos(e);setCursor(x,y)}
+    if(d.mode==="box"){
+      const b=st.box;st.box=null;
+      const t0=tOf(Math.min(b.x0,b.x1)),t1=tOf(Math.max(b.x0,b.x1)),pHi=pOf(Math.min(b.y0,b.y1)),pLo=pOf(Math.max(b.y0,b.y1));
+      for(const n of st.notes)if(n.p>=pLo&&n.p<=pHi&&n.t1>=t0&&n.t0<=t1)st.sel.add(n);
+      selChanged(st.sel.size);redraw();
+    }
+    if((d.mode==="move"||d.mode==="len")&&d.saved)changed(d.mode);
+    if(d.mode==="new"&&d.moved)changed("length");
+  };
   cv.addEventListener("pointerup",end);cv.addEventListener("pointercancel",end);
   cv.addEventListener("pointerleave",()=>{if(st.hover){st.hover=null;redraw()}if(opt.onHover)opt.onHover(null)});
-  cv.addEventListener("dblclick",()=>fit());
+  cv.addEventListener("dblclick",e=>{const {y}=pos(e);if(y<RH)fit()});
   new ResizeObserver(()=>{clamp();draw()}).observe(cv);
   return{
     setData(d){st.nF=d.nF;st.fps=d.fps;st.note=d.note;st.dur=d.dur;st.notes=[];colors();buildHeat();fit()},
     clear(){st.nF=0;st.note=null;st.heat=[];st.notes=[];st.dur=0;redraw()},
-    setNotes(list,keepView){st.notes=list||[];st.hover=null;keepView?redraw():fit()},
+    setNotes(list,keepView){st.notes=list||[];st.hover=null;st.sel.clear();selChanged(0);keepView?redraw():fit()},
+    get selection(){return[...st.sel]},
+    selectAll(){for(const n of st.notes)st.sel.add(n);selChanged(st.sel.size);redraw()},
+    clearSelection(){if(!st.sel.size)return;st.sel.clear();selChanged(0);redraw()},
+    deleteSelected(){if(!st.sel.size)return false;before();st.notes=st.notes.filter(n=>!st.sel.has(n));st.sel.clear();selChanged(0);changed("delete",st.notes);redraw();return true},
+    transposeSelected(d){if(!st.sel.size)return false;const l=[...st.sel];const lo=Math.min(...l.map(n=>n.p)),hi=Math.max(...l.map(n=>n.p));d=Math.max(LO-lo,Math.min(HI-hi,d));if(!d)return false;before();for(const n of l)n.p+=d;changed("move");redraw();return true},
     setThreshold(v){if(v===st.thr)return;st.thr=v;buildHeat();redraw()},
     theme(){colors();buildHeat();redraw()},
-    fit,redraw,noteName,get hasData(){return st.nF>0}
+    fit,redraw,noteName,get hasData(){return st.nF>0},get notes(){return st.notes},
+    toXY(t,p){return{x:xOf(t),y:yOf(p)+st.rowH/2}}   // pozycja na płótnie (testy)
   };
 }
 window.JRoll=JRoll;

@@ -59,7 +59,38 @@ const D={
  "Saved: {0}":"Zapisano: {0}",
  "The analysis engine is missing (onnxruntime-node). In the project folder run: npm install":"Brak silnika analizy (onnxruntime-node). W folderze projektu uruchom: npm install",
  "The Basic Pitch model is missing. In the project folder run: npm run models":"Brak modelu Basic Pitch. W folderze projektu uruchom: npm run models",
- "Piano roll":"Piano roll"
+ "Piano roll":"Piano roll",
+ /* etap c1: edycja nut, historia, skróty */
+ "Then: left click = add a note, drag = move or change length, right click = delete, Ctrl+Z = undo.":"Potem: lewy klik = dodaj nutę, przeciąganie = przesuń albo zmień długość, prawy klik = usuń, Ctrl+Z = cofnij.",
+ "Fit the whole sample in the window (also: 0 or double-click the time ruler)":"Dopasuj cały sampel do okna (też: 0 albo dwuklik na linijce czasu)",
+ "Undo (Ctrl+Z)":"Cofnij (Ctrl+Z)","Redo (Ctrl+Y)":"Ponów (Ctrl+Y)","Undo":"Cofnij","Redo":"Ponów","Shortcuts":"Skróty",
+ "Mouse and keyboard: how to edit notes, list of shortcuts (?)":"Mysz i klawiatura: jak edytować nuty, lista skrótów (?)",
+ "selected: {0}":"zaznaczone: {0}","edited":"edytowane",
+ "detection re-run – Ctrl+Z brings back your edits":"wykrywanie od nowa – Ctrl+Z przywraca Twoje zmiany",
+ "Editing":"Edycja","View":"Widok","Mouse and program":"Mysz i program",
+ "undo":"cofnij","redo":"ponów","delete selected notes":"usuń zaznaczone nuty","select all notes":"zaznacz wszystkie nuty",
+ "selected notes: semitone up":"zaznaczone nuty: półton w górę","selected notes: semitone down":"zaznaczone nuty: półton w dół",
+ "selected notes: octave up":"zaznaczone nuty: oktawa w górę","selected notes: octave down":"zaznaczone nuty: oktawa w dół",
+ "open sample":"otwórz sampel","export .mid":"eksport .mid","fit the sample in the window":"dopasuj sampel do okna",
+ "this list of shortcuts":"ta lista skrótów","deselect":"odznacz",
+ "new note (click on an empty spot; on a bright trace it takes the trace's length)":"nowa nuta (klik w puste miejsce; na jasnym śladzie dostaje jego długość)",
+ "move a note / drag its right edge to change the length":"przesuń nutę / przeciągnij prawy brzeg, by zmienić długość",
+ "delete a note (drag to delete more)":"usuń nutę (przeciąganie usuwa kolejne)",
+ "add to / remove from the selection":"dodaj do zaznaczenia / odejmij z zaznaczenia",
+ "select an area":"zaznacz obszar","move the view (or drag the time ruler)":"przesuń widok (albo przeciągnij linijkę czasu)",
+ "zoom time / row height / sideways":"zoom czasu / wysokość wierszy / w bok",
+ "hub":"hub","language":"język","theme":"motyw","fullscreen":"pełny ekran",
+ "Left click":"Lewy klik","Left drag":"Przeciąganie lewym","Right click":"Prawy klik","Middle drag":"Przeciąganie środkowym",
+ "Shift + click":"Shift + klik","Ctrl + drag":"Ctrl + przeciąganie","Ctrl + wheel":"Ctrl + kółko","Alt + wheel":"Alt + kółko","Shift + wheel":"Shift + kółko",
+ /* okno skrótów (shared/keys.js, teksty angielskie) */
+ "Keyboard shortcuts":"Skróty klawiszowe",
+ "Click a shortcut, then press the new key combination. Esc cancels, Backspace clears. F1, F2, F3, F8 and F11 are reserved.":"Kliknij skrót, a potem naciśnij nową kombinację klawiszy. Esc anuluje, Backspace usuwa skrót. F1, F2, F3, F8 i F11 są zarezerwowane.",
+ "Restore defaults":"Przywróć domyślne","Close":"Zamknij","Press a key…":"Naciśnij klawisz…",
+ "This key is reserved by the application.":"Ten klawisz jest zarezerwowany przez program.",
+ "That shortcut is fixed for: ":"Ten skrót jest na stałe przypisany do: ","Taken from: ":"Zabrano z: ",
+ "Shortcut cleared.":"Skrót usunięty.","Defaults restored.":"Przywrócono domyślne.",
+ "Click, then press a new key combination":"Kliknij, a potem naciśnij nową kombinację","This shortcut is fixed":"Ten skrót jest stały",
+ "Restore the default for this action":"Przywróć domyślny skrót tej akcji"
 };
 JI18N.add("pl",D);
 })();

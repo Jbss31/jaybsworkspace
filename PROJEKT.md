@@ -211,8 +211,8 @@ Równolegle inny czat pracuje nad Video Editorem na `main`. Ten moduł: jak najw
 - Testy: użytkownik uruchamia `npm install` / `npm start` według kroków, wyniki przez zrzuty ekranu. Sample testowe: `test-samples/` (nie trafiają do gita).
 
 ### Etapy
-a) zakładka, kafelek, pusty ekran — **zrobione (2026-11-04)** · b) prototyp: wczytanie, analiza, widok nut, eksport .mid — **kod gotowy, czeka na test z prawdziwym modelem** ·
-c1) edycja nut · c2) odsłuch · c3) tempo, tonacja, kwantyzacja, parametry · c4) przeciąganie do DAW ·
+a) zakładka, kafelek, pusty ekran — **zrobione (2026-11-04)** · b) prototyp: wczytanie, analiza, widok nut, eksport .mid — **zrobione (2026-11-05, commit `8450c3b` na `midi-extractor`)** ·
+c1) edycja nut — **kod gotowy (2026-11-05), czeka na test użytkownika** · c2) odsłuch · c3) tempo, tonacja, kwantyzacja, parametry · c4) przeciąganie do DAW ·
 d1) silnik Demucs + postęp · d2) odtwarzacz ścieżek, eksport WAV · d3) „ścieżka → MIDI”.
 
 ### Zmiany we WSPÓLNYCH plikach (do łączenia gałęzi)
@@ -278,3 +278,20 @@ Naprawa (wykonał użytkownik): kopia `midi-extractor-kopia` (tylko lokalnie, ni
 Gałąź ma `.gitignore` z `main` (`node_modules/`). Kopię usunąć po sprawdzeniu: `git branch -D midi-extractor-kopia`.
 Uwaga: `PROJEKT.md` na `main` (`4f7ffff`) zawiera nierozwiązane znaczniki konfliktu (`<<<<<<<`/`=======`/`>>>>>>>`, sekcje 4–9) —
 do naprawy na `main`; sekcje 10–11 dopisane na końcu, bez ruszania tamtych fragmentów.
+
+### Etap c1 — edycja nut (2026-11-05)
+- Ustalenie: nazwy wysokości **jak w FL Studio: MIDI 60 = C5** (`roll.js`, `noteName`).
+- Mysz (jak w FL): lewy klik w puste miejsce = nowa nuta (na jasnym śladzie mapy rozciąga się na ciągły ślad ≥ 50% jasności
+  w miejscu kliknięcia, przerwy ≤ 2 klatki; poza śladem długość ostatnio użytej nuty, start 0,25 s); przeciąganie zaraz po
+  dodaniu = długość; przeciąganie nuty = przesuwanie (czas co klatkę modelu 11,6 ms, wysokość co półton, cała grupa zaznaczonych);
+  prawy brzeg = długość; prawy klik / przeciąganie prawym = usuwanie; Shift+klik = zaznaczanie; Ctrl+przeciąganie = ramka;
+  środkowy przycisk lub linijka czasu = przesuwanie widoku; dwuklik na linijce = dopasuj.
+- Klawiatura (moduł `midi` we wspólnym edytorze skrótów `shared/keys.js`, przycisk „⌨ ?” albo `?`): Ctrl+Z / Ctrl+Y,
+  Delete, Ctrl+A, ↑/↓ (półton), Shift+↑/↓ (oktawa), Ctrl+O, Ctrl+E, 0 (dopasuj), Esc. F1–F3, F8, F11 nietknięte.
+- Historia: migawki listy nut (max 200). Suwaki po ręcznej edycji liczą nuty od nowa, ale **zapisują stan przed zmianą**
+  (Ctrl+Z przywraca ręczne zmiany); pasek stanu o tym informuje.
+- Test w Chromium z prawdziwym modelem (`c1.js` w sesji): 19 kontroli, wszystkie przechodzą (dodawanie, „inteligentne” dodanie
+  na śladzie, cofanie/ponawianie, przesuwanie, długość, usuwanie, Shift+klik, Delete, Ctrl+A + strzałki, Esc, ramka,
+  suwak po edycji + Ctrl+Z, nazwa C5, eksport po edycji, okno skrótów po polsku, 0 błędów w konsoli).
+- Zmiany tylko w plikach modułu: `modules/midi/{app.js,roll.js,index.html}`, `shared/lang/pl.midi.js`. Wspólne pliki bez zmian
+  (`shared/keys.js` jest tylko wczytywany).

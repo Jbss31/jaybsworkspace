@@ -22,6 +22,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,#stage:focus-visib
 input[type=range]{accent-color:var(--pacc);width:110px}
 .seg{display:flex;gap:0}
 .seg button{min-width:86px;font-weight:bold;letter-spacing:2px}
+#bUndo,#bRedo{min-width:40px;font-size:1.2em;padding:2px 8px}
 .seg button+button{margin-left:-2px}
 .ro{background:var(--lcdbg);color:var(--lcd);padding:2px 8px;min-width:64px;text-align:center;text-shadow:var(--glow,0 0 6px var(--lcd))}
 .ro small{color:var(--lacc);text-shadow:none;margin-right:6px;letter-spacing:1px}
@@ -64,6 +65,8 @@ input[type=range]{accent-color:var(--pacc);width:110px}
   <button id="vNotes" role="tab" data-view="notes" title="Notes: heat map of every detected note and the notes you keep">NOTES</button>
   <button id="vStems" role="tab" data-view="stems" title="Stems: split the sample into vocals, drums, bass and the rest">STEMS</button>
  </div>
+ <span class="seg"><button id="bUndo" disabled title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button id="bRedo" disabled title="Redo (Ctrl+Y)" aria-label="Redo">↷</button></span>
+ <button id="bKeys" title="Mouse and keyboard: how to edit notes, list of shortcuts (?)" aria-label="Shortcuts">⌨ ?</button>
  <span class="sp"></span>
  <span class="ro inset" title="Detected tempo (you will be able to correct it)"><small>BPM</small>—</span>
  <span class="ro inset" title="Detected key (you will be able to correct it)"><small>KEY</small>—</span>
@@ -76,6 +79,7 @@ input[type=range]{accent-color:var(--pacc);width:110px}
   <div class="empty" id="empty"><div class="box">
    <b>DROP A SAMPLE HERE</b>
    <span>Loops, bass lines, chords or a whole song fragment. Every detected note will appear here as a heat map, and you decide which notes to keep.</span>
+   <span>Then: left click = add a note, drag = move or change length, right click = delete, Ctrl+Z = undo.</span>
    <span>Click here or use “Open sample…”. The file stays on this computer.</span>
   </div></div>
  </section>
@@ -93,7 +97,7 @@ input[type=range]{accent-color:var(--pacc);width:110px}
  <label title="Note split sensitivity: how confident a note start must be. Lower = more repeated (split) notes, higher = fewer, longer notes">Split <input id="pSplit" type="range" min="0.05" max="0.95" step="0.01" aria-label="Split"><span id="oSplit" class="val"></span></label>
  <label title="Shortest note that is kept">Min length <input id="pLen" type="range" min="12" max="500" step="1" aria-label="Min length"><span id="oLen" class="val"></span></label>
  <button id="bReset" title="Restore the default detection settings">Defaults</button>
- <button id="bFit" title="Fit the whole sample in the window (also: double-click the piano roll). Piano roll: wheel = up/down, Shift+wheel = sideways, Ctrl+wheel = zoom time, Alt+wheel = row height, drag = move">Fit</button>
+ <button id="bFit" title="Fit the whole sample in the window (also: 0 or double-click the time ruler)">Fit</button>
  <span class="sp"></span>
  <button id="bExport" disabled title="Save the detected notes as a .mid file (tempo 120 BPM for now – times match the sample)">Export .mid</button>
  <button disabled title="Drag the MIDI straight into your DAW (e.g. FL Studio)">⠿ Drag to DAW</button>
@@ -101,7 +105,7 @@ input[type=range]{accent-color:var(--pacc);width:110px}
 
 <div><div id="prog" hidden><i></i></div><div id="sline"><div id="status" class="inset" role="status" aria-live="polite"></div><div id="hover" class="inset" aria-hidden="true"></div></div></div>
 </main>
-<script src="../../shared/themes.js"></script>
+<script src="../../shared/themes.js"></script><script src="../../shared/keys.js"></script>
 <script src="core/bp.js"></script><script src="core/midifile.js"></script><script src="roll.js"></script>
 <script>
 "use strict";
