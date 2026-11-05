@@ -1,0 +1,31 @@
+// Zrzuty modułu we wszystkich motywach i obu językach (do obejrzenia; nie jest to test z wynikiem OK/błąd).
+// Użycie: node tests/image/shots.js <folder_na_zrzuty>
+"use strict";
+const path = require("path"), fs = require("fs"), os = require("os");
+const sharp = require("sharp");
+const { launch } = require("./harness");
+const { makeSamples } = require("./samples");
+
+(async () => {
+  const outDir = process.argv[2] || path.join(os.tmpdir(), "jimg-shots"); fs.mkdirSync(outDir, { recursive: true });
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jimgsh-"));
+  const S = await makeSamples(sharp, dir);
+  const H = await launch({ w: 1280, h: 800 });
+  const { page, fr, st } = H;
+  st.pick = [S.png, S.gif, S.photo, S.broken]; await fr.click("#bAdd");
+  await fr.waitForFunction(() => document.getElementById("cmp").classList.contains("has") && document.getElementById("pbusy").hidden, null, { timeout: 20000 });
+  await fr.selectOption("#panel select", "jpg");
+  await fr.waitForFunction(() => /^JPG/.test(document.getElementById("fA").textContent), null, { timeout: 20000 });
+  await fr.click("#zIn"); await fr.click("#zIn");
+  const n = await page.evaluate(() => JTHEMES.names.length);
+  for (const lang of ["en", "pl"]) {
+    await page.evaluate(l => JI18N.setLang(l, { broadcast: true }), lang); await page.waitForTimeout(200);
+    for (let t = 0; t < n; t++) {
+      await page.evaluate(i => { const s = document.getElementById("theme"); s.value = i; s.dispatchEvent(new Event("change")); }, t);
+      await page.waitForTimeout(120);
+      await page.screenshot({ path: path.join(outDir, `img_${lang}_${t}.png`) });
+    }
+  }
+  console.log("errors:", H.errors);
+  await H.close(); fs.rmSync(dir, { recursive: true, force: true });
+})().catch(e => { console.error(e); process.exit(1); });

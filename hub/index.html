@@ -171,6 +171,15 @@ addEventListener("message",async e=>{
     try{const r=await window.jaybs.midi(d.name,d.args);r.ok?reply({ok:true,value:r.value}):reply({ok:false,err:r.err})}
     catch(err){reply({ok:false,err:String(err&&err.message||err)})}
   }
+  else if(d.type==="jaybs-img"){
+    const reply=o=>e.source.postMessage(Object.assign({type:"jaybs-img-result",id:d.id},o),"*");
+    if(src!=="image"||!["caps","probe","preview","start","cancel","pickFiles","pickDir","reveal","pathsFor"].includes(d.name)||!Array.isArray(d.args))return reply({ok:false,err:"Rejected"});
+    if(!window.jaybs||!window.jaybs.img)return reply({ok:false,err:"The image converter only works inside the Jaybs Workspace app."});
+    try{
+      if(d.name==="pathsFor"){const fl=d.args[0];if(!Array.isArray(fl)||fl.length>5000||!fl.every(f=>f instanceof File))return reply({ok:false,err:"Rejected"});reply({ok:true,value:window.jaybs.pathsFor(fl)});return}
+      const r=await window.jaybs.img(d.name,d.args);r.ok?reply({ok:true,value:r.value}):reply({ok:false,err:r.err})}
+    catch(err){reply({ok:false,err:String(err&&err.message||err)})}
+  }
   else if(d.type==="jaybs-rpc"){
     const reply=(o)=>e.source.postMessage(Object.assign({type:"jaybs-rpc-result",id:d.id},o),"*");
     if(src!=="renamer"||!RPC.has(d.name)||!Array.isArray(d.args))return reply({ok:false,err:"Rejected"});
@@ -179,6 +188,7 @@ addEventListener("message",async e=>{
     catch(err){reply({ok:false,err:String(err&&err.message||err)})}
   }
 });
+if(window.jaybs&&window.jaybs.onImg)window.jaybs.onImg(ev=>{const f=frames.image;if(f&&f.contentWindow)f.contentWindow.postMessage({type:"jaybs-img-event",ev},"*")});
 if(window.jaybs&&window.jaybs.onConv)window.jaybs.onConv(ev=>{const f=frames.converter;if(f&&f.contentWindow)f.contentWindow.postMessage({type:"jaybs-conv-event",ev},"*")});
 // F11 toggles window fullscreen. "Stage fullscreen" applies only to the Audio Visualizer module when it is open.
 let isFs=false;

@@ -320,7 +320,7 @@ Gałąź utworzona 2026-11-05 z `main` = `ca3443a` (Merge PR #27, MIDI Extractor
   wspólne wzorce nazw z Beat Renamerem, „Wyślij do Image Convertera” z innych modułów.
 
 ### Etapy
-a) zakładka, kafelek, pusty ekran — **zrobione (2026-11-05), czeka na test użytkownika** · b) silnik, pojedynczy plik, ustawienia formatów, podgląd przed/po ·
+a) zakładka, kafelek, pusty ekran — **zrobione i sprawdzone przez użytkownika (2026-11-05, commit `7cc26a5`)** · b) silnik, pojedynczy plik, ustawienia formatów, podgląd przed/po — **kod gotowy (2026-11-05), czeka na test użytkownika** ·
 c) kolejka, foldery, wielowątkowość, anulowanie/ponawianie, nadpisywanie, raport · d) rozmiar, presety rozmiarów, kadrowanie, obrót, odbicie, EXIF, DPI ·
 e) metadane/GPS, ICC/sRGB, znak wodny, ZIP, wzorce nazw, BMP/ICO/PSD · f) presety ustawień, pamięć ustawień, dopracowanie.
 
@@ -338,14 +338,59 @@ e) metadane/GPS, ICC/sRGB, znak wodny, ZIP, wzorce nazw, BMP/ICO/PSD · f) prese
 6. `syncFs`: dopisane `||cur==="image"`;
 7. `NAMES`: dopisane `image:"Image Converter"`.
 
-Nie zmieniono: `main.js`, `preload.js`, `package.json`, `shared/lang/pl.js`, `shared/themes.js`, `shared/keys.js`.
+`hub/index.html` (etap b):
+8. w obsłudze wiadomości od modułów, przed `else if(d.type==="jaybs-rpc"){`: nowy blok `else if(d.type==="jaybs-img"){…}` —
+   przekazuje `caps`, `probe`, `preview`, `start`, `cancel`, `pickFiles`, `pickDir`, `reveal`, `pathsFor` z modułu `image` do `window.jaybs.img`
+   i odsyła `jaybs-img-result`;
+9. przed linią `if(window.jaybs&&window.jaybs.onConv)…`: nowa linia `if(window.jaybs&&window.jaybs.onImg)window.jaybs.onImg(…)` —
+   przekazuje zdarzenia silnika (`img-event`) do ramki `image` jako `jaybs-img-event`.
+
+`main.js` (etap b): po bloku MIDI Extractora jedna instrukcja (w `try/catch`):
+`require("./image/engine").register({ ipcMain, dialog, shell, utilityProcess: require("electron").utilityProcess, getWin: () => win })`.
+
+`preload.js` (etap b): w `window.jaybs` dopisane `img: (name, args) => ipcRenderer.invoke("img", …)` i `onImg: cb => ipcRenderer.on("img-event", …)`.
+
+`package.json`:
+- `dependencies`: `"sharp": "^0.35.5"` — dopisał `npm install sharp` (użytkownik, 2026-11-05; zmienia też `package-lock.json`);
+- `build.files` (etap b): dopisane `"image/**/*"`, `"node_modules/sharp/**/*"`, `"node_modules/@img/**/*"`, `"node_modules/detect-libc/**/*"`, `"node_modules/semver/**/*"`;
+- `build.asarUnpack` (etap b): dopisane `"node_modules/sharp/**/*"`, `"node_modules/@img/**/*"` (biblioteka natywna libvips musi leżeć poza archiwum asar).
+
+Nie zmieniono: `shared/lang/pl.js`, `shared/themes.js`, `shared/keys.js`, `shared/scrub.js` (tylko wczytywany), `.github/workflows/build.yml`.
 
 ### Nowe pliki
-- `modules/image/index.html` — moduł (motyw, język, podpowiedzi, F2/F8 do huba, `jaybs-ready`); etap a: układ docelowy bez działania
-  (pasek narzędzi, KOLEJKA, PODGLĄD, zakładki ustawień zapamiętywane w `localStorage.jaybs_img_tab`).
+- `modules/image/index.html` — wygląd modułu (motyw, język, podpowiedzi, F2/F8 do huba, `jaybs-ready`).
+- `modules/image/app.js` — logika interfejsu: lista plików (dodawanie oknem i upuszczaniem), zakładki ustawień, panel FORMAT (suwaki z
+  `shared/scrub.js`), podgląd (jedno żądanie naraz + ostatnie oczekujące), konwersja po kolei (etap c: równolegle), komunikaty liczone
+  przy każdym odświeżeniu (zmiana języka). Zapis: `localStorage.jaybs_img_settings` (ustawienia + folder), `jaybs_img_tab`, `jaybs_img_cmp`.
+- `modules/image/compare.js` — porównanie przed/po (`JCMP`): suwak albo obok siebie, zoom kółkiem wokół kursora, 100% = piksele ekranu,
+  dopasowanie (też dwuklik), przesuwanie przeciąganiem, piksele widoczne od 200%; szachownica przezroczystości z kolorów motywu.
+- `image/core/formats.js` — formaty, ustawienia domyślne, `sanitize`, opcje sharp. Bez zależności — wczytywany też przez moduł w ramce
+  (`<script>` z atrapą `module`), więc domyślne ustawienia są w jednym miejscu.
+- `image/core/pipeline.js` — `probe` (wymiary po obrocie EXIF, klatki, alfa; czytelne komunikaty dla HEIC/BMP/ICO/PSD/uszkodzonych) i
+  `build` (obrót wg EXIF, tło dla formatów bez alfy, animacja, format). sharp przekazywany z zewnątrz.
+- `image/core/outname.js` — ścieżka wyniku: obok źródła albo w folderze, numer „ (2)” przy kolizji, nigdy nadpisanie źródła.
+- `image/worker.js` — proces w tle (Electron `utilityProcess`; w testach `child_process.fork`) z sharp: `caps`, `probe`, `preview`
+  (prawdziwy wynik = dokładny rozmiar; „przed” = oryginalne bajty albo PNG; TIFF pokazywany jako PNG), `convert` (zapis do pliku tymczasowego
+  `.<nazwa>.<id>.part` i zmiana nazwy na końcu), `cancel`.
+- `image/engine.js` — proces główny: kanał IPC `img`, okna wyboru, nazwy wyników, `reveal` tylko dla plików modułu, restart procesu
+  w tle po awarii (zadania przypisane do konkretnego procesu). `UV_THREADPOOL_SIZE` = liczba rdzeni (4–16).
 - `shared/lang/pl.image.js` — polskie tłumaczenia kafelka i modułu.
+- `tests/image/` — `run.sh`, `t_core.js` (rdzeń + proces w tle z prawdziwym sharp), `t_ui.js` (hub + moduł w Chromium z prawdziwym
+  silnikiem), `harness.js`, `samples.js` (pliki testowe generowane w locie), `shots.js` (zrzuty we wszystkich motywach).
 
 ### Sprawdzenia etapu a (Chromium poza Electronem, Playwright)
 0 błędów w konsoli; 18 motywów × EN/PL — hub i moduł wyglądają poprawnie; brak brakujących tłumaczeń (poza nazwami własnymi);
 F8 z modułu zmienia motyw, F2 wraca do huba; dymek podpowiedzi po polsku; zakładka ustawień zapamiętana po przeładowaniu;
 pasek zakładek mieści się przy 901–1280 px we wszystkich motywach i obu językach. NIE sprawdzono w prawdziwym Electronie (robi to użytkownik).
+
+### Sprawdzenia etapu b (2026-11-05, sesja Claude: Node + Chromium/Playwright + sharp 0.35.4, bez Electrona)
+- `bash tests/image/run.sh`: **t_core 48 OK, t_ui 45 OK, 0 błędów** — m.in.: sanitize, nazwy/kolizje, probe (PNG z alfą, GIF 6 klatek,
+  SVG, EXIF 6 → 100×200, uszkodzony plik, BMP → etap e), podgląd (rozmiar = długość danych, tło w miejsce alfy sprawdzone pikselem,
+  TIFF jako PNG, GIF→WebP animowany, GIF→AVIF 1 klatka + ostrzeżenie), jakość/paleta zmniejszają plik, WebP bezstratny = identyczne
+  piksele, konwersja (obok źródła, „(2)”, PNG→PNG bez nadpisania, wybrany folder, brak plików `.part`, EXIF usunięty), restart procesu;
+  w UI: lista, podgląd, zmiana formatu i jakości, tryby porównania, zoom przyciskami i kółkiem, przeciąganie linii i obrazu,
+  konwersja 5 plików + podsumowanie, 📂, język PL (bez nieprzetłumaczonych tekstów), powrót do EN, 0 błędów w konsoli.
+- 18 motywów × EN/PL z wczytanym podglądem — wygląd poprawny (`tests/image/shots.js`).
+- Hub: wszystkie 7 modułów otwierają się bez błędów w konsoli; testy Video Editora `tests/ve/run.sh` na tej wersji: 85 kontroli, 0 błędów.
+- NIE sprawdzono: Electron (`npm start`) z `utilityProcess`, sharp 0.35.5 na Windows, okna wyboru, przeciąganie plików z Eksploratora,
+  build .exe w GitHub Actions (czy sharp działa po spakowaniu).
