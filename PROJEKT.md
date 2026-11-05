@@ -91,12 +91,25 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
   uruchomienie programu (`sessionStorage.jaybs_warn_shown`), po „Don't show this again” nigdy (`localStorage.jaybs_warn`);
   naprawa: ukryty silnik Visualizer+ (adres z `&eng=1`) pokazywał ostrzeżenie i zabierał fokus — spacja przestawała działać w VE.
 
+- Etap 23 (2026-11-05): odporność silnika Visualizer+ (`ve-vz.js`, `vzhost.js`):
+  - następny klip Visualizer+ przygotowywany 4 s przed początkiem (dźwięk + pierwsze klatki) + „zapasowy” silnik ładowany na pauzie
+    (w trakcie odtwarzania nie ładuje się strona Visualizera);
+  - dźwięk dekodowany RAZ na uruchomienie programu w VE (48 kHz, pamięć podręczna z limitem 600 MB), silnik dostaje gotowe próbki
+    (`vz-pcm`) zamiast całego pliku wideo; sesje podglądu żyją 90 s (maks. 4) zamiast 8 s;
+  - błąd dekodowania → komunikat „Nie udało się odczytać dźwięku z pliku „…”.” zamiast trwałego zawieszenia (`vz-audio-err`);
+  - **naprawiony błąd ze zgłoszenia**: po przewinięciu do tyłu w obrębie klipu (np. na sam początek osi) podgląd pokazywał klatkę
+    z dalszej części (już usunięte klatki) i stał, aż kursor ją dogonił — teraz silnik startuje od właściwego miejsca;
+  - gdy silnik nie nadąża: bez restartów w trakcie odtwarzania (restart = rozbieg ~1 s bez obrazu); mniejszy podgląd
+    (480 → 360 → 240 px) włącza się przy następnym naturalnym starcie, przy dużym opóźnieniu (> 2,5 s) przeskok o +1,5 s.
+    (Zmiana względem planu: zamiast mniejszej liczby kl./s — silnik i tak liczy 60 kroków na sekundę dźwięku, więc kl./s nic nie dawały.)
+  - eksport bez zmian: w trybie powtarzalnym (Spectrum) klatki identyczne bit w bit z wersją sprzed etapu (60/60).
+
 ### Czeka na test użytkownika (w prawdziwym programie)
 - Etapy 16–18: użytkownik sprawdził 2026-11-05 — działają. Visualizer+ „działa średnio” (dwa błędy poniżej).
-- Etap 22 — czeka na test użytkownika.
+- Etapy 22 i 23 — czekają na test użytkownika (szczególnie płynność Visualizer+ na prawdziwym komputerze).
 
 ### W trakcie (plan zatwierdzony 2026-11-05)
-- **Zacinanie Visualizer+ przy przechodzeniu między klipami** (zgłoszenie użytkownika). Odtworzone: na granicy klipu nowy silnik
+- **[ZROBIONE w etapie 23 — opis zostaje dla historii] Zacinanie Visualizer+ przy przechodzeniu między klipami** (zgłoszenie użytkownika). Odtworzone: na granicy klipu nowy silnik
   startuje dopiero wtedy (ładowanie ramki + wczytanie CAŁEGO pliku wideo + dekodowanie dźwięku + rozbieg) — zmierzone 0,34 s
   (mały plik) do 3,1 s (plik 346 MB) bez obrazu. Przyczyny: (1) brak przygotowania z wyprzedzeniem, (2) zamykanie silnika po 8 s
   i ponowne dekodowanie, (3) błąd dekodowania = obietnica, która nigdy się nie kończy (klip stoi na stałe),
@@ -114,6 +127,10 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
 
 ## 5. Znane błędy i ryzyka
 
+- Visualizer+: ukryty silnik działa w TYM SAMYM wątku co Video Editor (ramki z tego samego źródła `file://`). W środowisku testowym
+  (2 rdzenie, bez GPU) przy odtwarzaniu wideo 1280×720 silnik liczy ok. 15 kl./s zamiast 20 → obraz spóźnia się o ~0,1–1,8 s
+  (osobno ten sam silnik liczy ~107 kl./s). Na prawdziwym komputerze nie mierzono. Gdyby nadal nie nadążał: możliwe przeniesienie
+  silnika do osobnego procesu (inne źródło ramki w Electronie = zmiana w `main.js`, plik wspólny) — tylko za zgodą.
 - Rzadkie, niewyjaśnione niepowodzenia testów z poprzedniej sesji: „freeze constant” (render VE), tytuł podpowiedzi po zmianie języka.
 - VE: głośność z klatek kluczowych nie jest uwzględniana w eksportowanym dźwięku (stała głośność + fade’y).
 - Podgląd z dużą liczbą efektów może zwalniać (eksport liczony klatka po klatce, więc wynik się nie zmienia).
@@ -204,6 +221,12 @@ po „Nie pokazuj ponownie” nigdy; suwak głośności — chodziło o okno „
     (profil przeglądarki zachowuje localStorage), naturalna wielkość okna, głośność myszą (przeciąganie, Shift, klik w suwak,
     dwuklik, wpisanie wartości), moduł Visualizer. Na kodzie sprzed etapu 22 wykrywa 5 błędów.
   - Cały zestaw 2026-11-05 po etapie 22: **85 kontroli, 0 błędów**. Harness: opcja `profile` (trwały profil przeglądarki).
+  - `t_vz_przejscia` 17 (etap 23) — 3 klipy (w tym 20 MB / 40 s) z Visualizer+: przygotowanie przed granicą, pierwsza klatka na granicy,
+    jedno dekodowanie na plik, powrót na początek (brak klatki „z przyszłości”), start od środka, symulowany błąd dekodowania
+    (komunikat, reszta działa), symulacja wolnego silnika (deterministyczna). Płynność w tym środowisku tylko jako liczby i próg
+    „brak trwałego zawieszenia < 4 s” (pomiary: zatrzymanie obrazu 0,8–1,6 s, opóźnienie obrazu do ~1,8 s na pierwszym klipie).
+    Na kodzie sprzed etapu 23 test oblewa przygotowanie przed granicą i pierwszą klatkę na granicy.
+  - `t_i18n_nowe` +1 (komunikat błędu dźwięku po angielsku). Cały zestaw po etapie 23: **103 kontrole, 0 błędów**.
 - NIE uruchomiono `npm start` / Electrona / .exe.
 
 ## 9. Dziennik zmian sesji
@@ -215,6 +238,7 @@ po „Nie pokazuj ponownie” nigdy; suwak głośności — chodziło o okno „
 | 2026-11-05 | 20 | `.gitignore`, `PROJEKT.md` | `.gitignore` uzupełniony o pliki wygenerowane; PROJEKT.md połączony w jedną wersję + zasady pracy równoległej. |
 | 2026-11-05 | 21 | `PROJEKT.md` | Zapisana organizacja gałęzi (`video-editor` / `main` / `midi-extractor`). |
 | 2026-11-05 | 22 | `modules/videoeditor/ve-vz.js`, `modules/visualizer/index.html`, `tests/ve/*`, `PROJEKT.md` | Okno „Zmień wygląd…” w naturalnej wielkości, głośność jak suwaki w panelach, ostrzeżenie raz na uruchomienie, naprawa fokusu/spacji. |
+| 2026-11-05 | 23 | `modules/videoeditor/ve-vz.js`, `modules/visualizer/vzhost.js`, `shared/lang/en.videoeditor.js`, `tests/ve/*`, `PROJEKT.md` | Odporność silnika Visualizer+ (przygotowanie, cache dźwięku, błąd dekodowania, przewijanie do tyłu, wolny silnik). |
 
 ## 10. Zmiany we wspólnych plikach
 
@@ -226,7 +250,9 @@ konfiguracja repozytorium) — plik, co zmieniono i po co. Ułatwia łączenie z
 | 2026-11-04 | `PROJEKT.md` (nowy) | Utworzenie pliku. | Opis projektu dla kolejnych sesji. |
 | 2026-11-04 | `tests/ve/*` (nowe) | Testy automatyczne VE; nie trafiają do .exe. | Sprawdzanie etapów 16–18. |
 | 2026-11-05 | `.gitignore` | Dopisane na końcu: `dist/`, `.fontcache/`, `modules/visualizer/fonts/*.woff2`, `*.log`, `npm-debug.log*`, `Thumbs.db`, `desktop.ini`, `.DS_Store`. Wpis `node_modules/` bez zmian. | Żeby wyniki budowania, cache czcionek, logi i pliki systemowe nie trafiały do repozytorium. |
+| 2026-11-05 | `shared/lang/en.videoeditor.js` | Etap 23: jedno nowe tłumaczenie dopisane na końcu słownika („Nie udało się odczytać dźwięku z pliku „{0}”.”); poprzedni ostatni wpis dostał tylko przecinek. | Komunikat błędu Visualizer+ po angielsku. |
 
-Pliki wspólne programu (hub, `shared/*`, `main.js`, `preload.js`, `host.js`, `package.json`, `.github/`) — **bez zmian** od przejęcia
-(stan 2026-11-05). Zmiany w modułach (nie są plikami wspólnymi, ale dla porządku): etap 22 — `modules/videoeditor/ve-vz.js`,
-`modules/visualizer/index.html` (pasek odtwarzacza: grupa „VOL” + pole `#volv`; ostrzeżenie `#wrn`).
+Pliki wspólne programu (hub, `shared/*`, `main.js`, `preload.js`, `host.js`, `package.json`, `.github/`) — od przejęcia zmieniony
+tylko `shared/lang/en.videoeditor.js` (etap 23, wpis w tabeli wyżej); reszta bez zmian (stan 2026-11-05). Zmiany w modułach (nie są plikami wspólnymi, ale dla porządku): etap 22 — `modules/videoeditor/ve-vz.js`,
+`modules/visualizer/index.html` (pasek odtwarzacza: grupa „VOL” + pole `#volv`; ostrzeżenie `#wrn`); etap 23 — `ve-vz.js`,
+`modules/visualizer/vzhost.js` (nowe komunikaty `vz-pcm`, `vz-audio-err`).

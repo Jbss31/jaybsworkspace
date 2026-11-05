@@ -229,6 +229,7 @@ JI18N.add("en",{
 "Wyżej":"Up","Niżej":"Down","Zamień tę ścieżkę miejscami z wyższą ścieżką tego samego rodzaju":"Swap this track with the higher track of the same kind","Zamień tę ścieżkę miejscami z niższą ścieżką tego samego rodzaju":"Swap this track with the lower track of the same kind","Wyższa ścieżka wideo leży na wierzchu (przykrywa niższe).":"A higher video track sits on top (covers the lower ones).","Przesuń ścieżkę wyżej":"Move track up","Przesuń ścieżkę niżej":"Move track down","To już najwyższa ścieżka.":"This is already the top track.","To już najniższa ścieżka.":"This is already the bottom track.",
 "Przeciągnij w lewo/prawo, aby zmienić · Shift = precyzyjnie · Ctrl = szybko · klik = wpisz liczbę · dwuklik = domyślna":"Drag left/right to change · Shift = fine · Ctrl = coarse · click = type a number · double-click = default","Mój film *":"My film *","{0} *":"{0} *",
 "Przyciąganie: włączone":"Snap: on","Przyciąganie: wyłączone":"Snap: off",
-"Brak pliku":"File missing","Wczytywanie pliku…":"Loading the file…"
+"Brak pliku":"File missing","Wczytywanie pliku…":"Loading the file…",
+"Nie udało się odczytać dźwięku z pliku „{0}”.":"Could not read the audio from the file “{0}”."
 
 },"pl");

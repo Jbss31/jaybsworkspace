@@ -15,6 +15,9 @@ function genMedia() {
   if (!fs.existsSync(f("beat.wav"))) run(["-f", "lavfi", "-i", "sine=f=110:d=8,volume=0.6", "-f", "lavfi", "-i", "aevalsrc='0.8*sin(2*PI*60*t)*exp(-12*mod(t\\,0.5))':d=8", "-filter_complex", "amix=inputs=2", "-ar", "44100", f("beat.wav")]);
   if (!fs.existsSync(f("clip.webm"))) run(["-f", "lavfi", "-i", "testsrc2=s=320x180:r=30:d=4", "-c:v", "libvpx-vp9", "-b:v", "300k", f("clip.webm")]);
   if (!fs.existsSync(f("pic.png"))) run(["-f", "lavfi", "-i", "testsrc=s=200x200:d=1", "-frames:v", "1", f("pic.png")]);
+  // klipy wideo z dźwiękiem (do testów przejść Visualizer+): k1-k3 po 6 s, mid = 40 s 1280x720 o dużym bitrate (ok. 20 MB)
+  for (const i of [1, 2, 3]) if (!fs.existsSync(f("k" + i + ".webm"))) run(["-f", "lavfi", "-i", "testsrc2=s=640x360:r=30:d=6", "-f", "lavfi", "-i", "sine=f=" + 200 * i + ":d=6,volume=0.5", "-f", "lavfi", "-i", "aevalsrc='0.7*sin(2*PI*55*t)*exp(-10*mod(t\\,0.5))':d=6", "-filter_complex", "[1][2]amix=inputs=2[a]", "-map", "0:v", "-map", "[a]", "-c:v", "libvpx-vp9", "-b:v", "400k", "-deadline", "realtime", "-c:a", "libopus", "-shortest", f("k" + i + ".webm")]);
+  if (!fs.existsSync(f("mid.webm"))) run(["-f", "lavfi", "-i", "testsrc2=s=1280x720:r=30:d=40", "-f", "lavfi", "-i", "sine=f=330:d=40,volume=0.5", "-f", "lavfi", "-i", "aevalsrc='0.7*sin(2*PI*55*t)*exp(-10*mod(t\\,0.5))':d=40", "-filter_complex", "[1][2]amix=inputs=2[a]", "-map", "0:v", "-map", "[a]", "-c:v", "libvpx", "-deadline", "realtime", "-cpu-used", "8", "-b:v", "4M", "-c:a", "libopus", "-shortest", f("mid.webm")]);
 }
 genMedia();
 

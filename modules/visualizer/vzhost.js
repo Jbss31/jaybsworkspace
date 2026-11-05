@@ -4,7 +4,8 @@
                                  vz-render {id,key,settings,start,frames,fps,w,h}   renderuj klatki po kolei (RGBA), od chwili `start` (s) w dzwieku
                                  vz-limit {id,max}   zezwol na klatki o numerze < max (kontrola przeplywu)    vz-cancel {id}
                                  vz-get {req} / vz-set {settings}   odczyt / zapis ustawien (okno wyboru wygladu)    vz-play {audio:ArrayBuffer,name}  wczytaj dzwiek do odtwarzacza (okno wyboru)
-   Visualizer -> VE:  vz-hello, vz-audio-ok {key,dur}, vz-frame {id,n,w,h,buf}, vz-done {id,n}, vz-err {id,err}, vz-settings {req,settings} */
+                                 vz-pcm {key,sr,len,ch:[Float32Array]}   gotowe probki dzwieku (Video Editor dekoduje plik raz)
+   Visualizer -> VE:  vz-hello, vz-audio-ok {key,dur}, vz-audio-err {key,err}, vz-frame {id,n,w,h,buf}, vz-done {id,n}, vz-err {id,err}, vz-settings {req,settings} */
 (function(){
 "use strict";
 if(window.parent===window||!/[?&]vz=1/.test(location.search))return; // tylko w trybie ?vz=1 (ramka Video Editora)
@@ -42,7 +43,12 @@ async function doRender(d){
 addEventListener("message",async e=>{
  const d=e.data;if(!d||e.source!==parent||typeof d.type!=="string"||d.type.indexOf("vz-")!==0)return;
  try{
-  if(d.type==="vz-audio"){const b=await decode(d.audio);AB.set(d.key,b);post({type:"vz-audio-ok",key:d.key,dur:b.duration})}
+  if(d.type==="vz-audio"){try{const b=await decode(d.audio);AB.set(d.key,b);post({type:"vz-audio-ok",key:d.key,dur:b.duration})}catch(err){post({type:"vz-audio-err",key:d.key,err:String(err&&err.message||err)})}}
+  else if(d.type==="vz-pcm"){ // gotowe probki z Video Editora (bez ponownego dekodowania pliku)
+   try{const nc=Math.max(1,Math.min(8,(d.ch||[]).length)),len=d.len|0,sr=+d.sr;if(!nc||!(len>0)||!(sr>=8000))throw new Error("Niepoprawne dane dźwięku.");
+    const b=new AudioBuffer({numberOfChannels:nc,length:len,sampleRate:sr});for(let i=0;i<nc;i++)b.copyToChannel(d.ch[i],i);
+    AB.set(d.key,b);post({type:"vz-audio-ok",key:d.key,dur:b.duration})}
+   catch(err){post({type:"vz-audio-err",key:d.key,err:String(err&&err.message||err)})}}
   else if(d.type==="vz-render")doRender(d);
   else if(d.type==="vz-limit"){if(run&&run.id===d.id)run.limit=Math.max(run.limit,d.max|0)}
   else if(d.type==="vz-cancel"){if(run&&run.id===d.id)run.cancel=true}
