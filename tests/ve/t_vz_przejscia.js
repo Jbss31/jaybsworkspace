@@ -15,7 +15,9 @@ const H = require("./harness");
     const as = [...VE.assets.values()]; let t = 0;
     for (const a of as) { const cl = await VE.opAddAsset(a.id, t, null, true); if (a.name === "mid.webm") { for (const x of VE.proj.clips.filter(x => x.a === a.id)) x.d = 8; } t += a.name === "mid.webm" ? 8 : a.dur; }
     VE.commit("x");
-    for (const v of VE.proj.clips.filter(c => c.k === "video").sort((a, b) => a.s - b.s)) { VE.seek(v.s + v.d / 2); VE.opAddViz2(); }
+    // klipy Visualizer+ ze źródłem "plik" nad każdym klipem wideo (sposób sprzed etapu 24, nadal dostępny w panelu)
+    for (const v of VE.proj.clips.filter(c => c.k === "video").sort((a, b) => a.s - b.s)) { const tr = VE.pickTrack("v", v.s, v.d, null); const z = VE.mkViz2(tr.id, v.s, v.d, v.a); z.in = v.in; VE.proj.clips.push(z); }
+    VE.commit("add");
     VE.VZ.pauseAll(); return VE.proj.clips.filter(c => c.k === "viz2").sort((a, b) => a.s - b.s).map(c => ({ id: c.id, s: c.s, d: c.d }));
   });
   c.ok(ids.length === 3 && Math.abs(ids[1].s - 6.008) < .01 && Math.abs(ids[2].s - 14.008) < .01, "3 klipy Visualizer+ jeden po drugim", ids);

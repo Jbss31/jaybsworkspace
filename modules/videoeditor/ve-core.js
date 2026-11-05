@@ -397,7 +397,7 @@ VE.sanitize=function(o){
    Object.assign(n,{type:ty,amt:numIn(c.amt,D.amt,0,1),col:isHex(c.col)?c.col:(D.col||"#ffffff"),p:pp});
   }else if(c.k==="solid"){n.col=isHex(c.col)?c.col:"#202020"}
   else if(c.k==="viz"){n.viz=cleanViz(c.viz)}
-  else if(c.k==="viz2"){n.vz=VE.cleanVz?VE.cleanVz(c.vz):{op:1,blend:"source-over",set:{}}}
+  else if(c.k==="viz2"){n.vz=VE.cleanVz?VE.cleanVz(c.vz):{op:1,blend:"source-over",set:{}};if(c.vsrc==="mix")n.vsrc="mix"}
   n.kf=cleanKf(c.kf,kindGroup(n));
   if(typeof c.grp==="string"&&c.grp){if(!gmap.has(c.grp))gmap.set(c.grp,uid());n.grp=gmap.get(c.grp)}
   out.clips.push(n);

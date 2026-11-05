@@ -95,7 +95,7 @@ function pcmOf(a){
   e.bytes=ch.length*buf.length*4;pcmBytes+=e.bytes;
   // limit pamieci: usun najdawniej uzywane (poza tym)
   if(pcmBytes>PCM_MAX){const old=[...PCM.entries()].filter(([k,x])=>k!==a.id&&x.bytes).sort((x,y)=>x[1].used-y[1].used);for(const [k,x] of old){if(pcmBytes<=PCM_MAX)break;PCM.delete(k);pcmBytes-=x.bytes}}
-  return{sr:buf.sampleRate,len:buf.length,ch};
+  return{sr:buf.sampleRate,len:buf.length,ch,buf};
  })();
  PCM.set(a.id,e);
  // blad zostaje zapamietany (bez zawieszenia i bez ciaglych prob); nowe wskazanie pliku (inny obiekt File) probuje od nowa
@@ -103,47 +103,132 @@ function pcmOf(a){
  return e.p;
 }
 VZ.pcmOf=pcmOf;
-function ensureAudio(s,a){
- let w=s.audio.get(a.id);if(w)return w.p;
+/* ---------- zrodlo "Cala os czasu (miks)": Visualizer slucha wszystkiego, co gra na osi ----------
+   Te same zasady co dzwiek eksportu (VE.audioItems): klipy audio i dzwiek wideo, glosnosc, wyciszenie (klip/sciezka), fade'y, odwrocenie, tempo.
+   Roznica: tempo inne niz 1x zmienia tu tez wysokosc dzwieku (eksport zachowuje wysokosc) - wplywa tylko na obraz, nie na dzwiek filmu.
+   Miks liczony w oknach: klip do 6 min = jedno okno (bez lacz); dluzszy - okna po 5 min z zakladka (na laczeniu silnik zaczyna od nowa). */
+const isMix=c=>c&&c.vsrc==="mix";
+VZ.isMix=isMix;
+const MIX_ONE=360,MIX_BLK=300,MIX_PRE=3,MIX_OVL=60;
+function mixClips(){
+ const p=VE.proj,out=[];
+ for(const c of p.clips){
+  if(c.k!=="audio"&&!(c.k==="video"&&c.aud))continue;
+  const tr=p.tracks.find(t=>t.id===c.tr);if(!tr||tr.mute||c.mute||!(c.vol>0))continue;
+  const a=VE.assets.get(c.a);if(!a||a.state!=="ready"||!a.hasA||a.offline)continue;
+  out.push({c,a});
+ }
+ return out;
+}
+// podpis miksu: zmienia sie po kazdej zmianie, ktora wplywa na dzwiek osi
+let sigMemo=null,sigT=0;
+function mixSig(){
+ const now=performance.now();if(sigMemo!==null&&now-sigT<40)return sigMemo; // liczone najwyzej raz na klatke
+ sigT=now;return sigMemo=mixClips().map(({c,a})=>[c.id,a.id,a.size,c.s,c.d,c.in,c.speed,c.vol,c.fi,c.fo,c.rev?1:0].join(",")).join(";");
+}
+VZ.mixSig=mixSig;
+function mixWin(c,T){ // okno miksu [w0,w1] (czas osi) dla chwili T
+ const e=c.s+c.d;
+ if(c.d<=MIX_ONE)return[Math.max(0,c.s-MIX_PRE),e];
+ const k=Math.max(0,Math.floor((T-c.s)/MIX_BLK));
+ return[Math.max(0,c.s+k*MIX_BLK-MIX_PRE),Math.min(e,c.s+(k+1)*MIX_BLK+MIX_OVL)];
+}
+const MIX=new Map();VZ.mixStats={renders:0};
+function mixPcm(w0,w1,sig){
+ const key="mix:"+w0.toFixed(3)+":"+w1.toFixed(3)+":"+hsh(sig);
+ let e=MIX.get(key);if(e){e.used=performance.now();return{key,p:e.p}}
+ e={used:performance.now()};
+ e.p=(async()=>{
+  VZ.mixStats.renders++;
+  const SR=48000,len=Math.max(1,Math.ceil((w1-w0)*SR));
+  const oc=new OfflineAudioContext(2,len,SR);
+  for(const {c,a} of mixClips()){
+   const s=Math.max(c.s,w0),en=Math.min(c.s+c.d,w1);if(en-s<.005)continue;
+   const sp=c.speed||1;let d;
+   try{d=await pcmOf(a)}catch(err){continue} // plik bez czytelnego dzwieku: pomijamy (jak cisza)
+   let src=d.buf,off=c.rev?c.in+(c.s+c.d-en)*sp:c.in+(s-c.s)*sp,dur=(en-s)*sp;
+   off=Math.max(0,off);
+   if(c.rev){ // odwrocony fragment: kopia probek od tylu
+    const i0=Math.floor(off*d.sr),n=Math.max(1,Math.min(d.len-i0,Math.ceil(dur*d.sr)));
+    const rb=new AudioBuffer({numberOfChannels:d.buf.numberOfChannels,length:n,sampleRate:d.sr});
+    for(let ch=0;ch<rb.numberOfChannels;ch++){const sc=d.buf.getChannelData(ch),dc=rb.getChannelData(ch);for(let i=0;i<n;i++)dc[i]=sc[i0+n-1-i]||0}
+    src=rb;off=0;
+   }
+   const n=oc.createBufferSource();n.buffer=src;n.playbackRate.value=sp;
+   const g=oc.createGain();n.connect(g);g.connect(oc.destination);
+   // glosnosc z fade'ami (liniowo, wg czasu osi)
+   const vol=Math.max(0,Math.min(4,c.vol)),fi=Math.min(c.fi||0,c.d),fo=Math.min(c.fo||0,c.d),ce=c.s+c.d;
+   const gv=T=>vol*(fi>0?Math.min(1,Math.max(0,(T-c.s)/fi)):1)*(fo>0?Math.min(1,Math.max(0,(ce-T)/fo)):1);
+   const at=T=>Math.max(0,T-w0);
+   g.gain.setValueAtTime(gv(s),at(s));
+   if(fi>0&&c.s+fi>s&&c.s+fi<en)g.gain.linearRampToValueAtTime(gv(c.s+fi),at(c.s+fi));
+   if(fo>0&&ce-fo>s){g.gain.setValueAtTime(gv(Math.max(s,ce-fo)),at(Math.max(s,ce-fo)))}
+   if(fo>0)g.gain.linearRampToValueAtTime(gv(en),at(en));
+   n.start(at(s),off,dur);
+  }
+  const out=await oc.startRendering();
+  return{sr:SR,len:out.length,ch:[out.getChannelData(0),out.getChannelData(1)]};
+ })();
+ MIX.set(key,e);e.p.catch(()=>{MIX.delete(key)});
+ // trzymamy najwyzej 3 okna miksu
+ if(MIX.size>3){const old=[...MIX.entries()].sort((x,y)=>x[1].used-y[1].used);for(let i=0;MIX.size>3&&i<old.length;i++)if(old[i][0]!==key)MIX.delete(old[i][0])}
+ return{key,p:e.p};
+}
+VZ.mixPcm=mixPcm;VZ.mixWin=mixWin;
+function hsh(t){let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)+t.length}
+// zrodlo klipu dla chwili Ta: {key, off (czas zrodla na poczatku bufora), tMin, tEnd, get()}
+// Ta = czas w zrodle: dla pliku - czas w pliku, dla miksu - czas osi
+function srcOf(c,Ta){
+ if(isMix(c)){
+  const sig=mixSig(),w=mixWin(c,Ta),m=mixPcm(w[0],w[1],sig);
+  return{key:m.key,off:w[0],tMin:c.s,tEnd:w[1],end:c.s+c.d,get:()=>m.p,mix:true};
+ }
+ const a=assetOf(c);
+ return{key:a.id,off:0,tMin:c.in,tEnd:Math.min(c.in+c.d*(c.speed||1),a.dur||1e9),get:()=>pcmOf(a)};
+}
+function ensureAudio(s,src){
+ let w=s.audio.get(src.key);if(w)return w.p;
+ // silnik trzyma tylko biezace okno miksu (stare okna zwalniane)
+ if(src.mix){const old=[...s.audio.keys()].filter(k=>k.startsWith("mix:")&&k!==src.key);if(old.length){for(const k of old)s.audio.delete(k);post(s,{type:"vz-forget",keys:old})}}
  w={ok:false};
  w.p=(async()=>{
-  const d=await pcmOf(a);
+  const d=await src.get();
   await s.hello;if(s.dead)throw new Error("zamknięto");
   const pr=new Promise((res,rej)=>{w.res=res;w.rej=rej});
-  post(s,{type:"vz-pcm",key:a.id,sr:d.sr,len:d.len,ch:d.ch}); // kopia probek (strukturalne klonowanie), oryginal zostaje w pamieci podrecznej
+  post(s,{type:"vz-pcm",key:src.key,sr:d.sr,len:d.len,ch:d.ch}); // kopia probek (strukturalne klonowanie), oryginal zostaje w pamieci podrecznej
   return await pr;
  })();
- w.p.catch(()=>{s.audio.delete(a.id)});
- s.audio.set(a.id,w);return w.p;
+ w.p.catch(()=>{s.audio.delete(src.key)});
+ s.audio.set(src.key,w);return w.p;
 }
 // start renderu: audioT0 = chwila w dzwieku pierwszej klatki, frames = ile klatek, fps = 20/30/60 (dzielniki 60)
-function startRun(s,c,a,o){
+function startRun(s,c,src,o){
  if(s.run){post(s,{type:"vz-cancel",id:s.run.id});}
  const id=++s.nid+":"+s.key;
- const r={id,key:a.id,setKey:setKey(c),start:o.start,fps:o.fps,w:o.w,h:o.h,frames:new Map(),count:0,done:false,err:"",limit:0,pv:!!o.pv,wk:[],t0:performance.now(),tFirst:0};
+ const r={id,key:src.key,tEnd:src.tEnd,end:src.end!=null?src.end:src.tEnd,setKey:setKey(c),start:o.start,fps:o.fps,w:o.w,h:o.h,frames:new Map(),count:0,done:false,err:"",limit:0,pv:!!o.pv,wk:[],t0:performance.now(),tFirst:0};
  r.wake=()=>{const w=r.wk;r.wk=[];w.forEach(f=>f())};
  r.wait=()=>new Promise(res=>r.wk.push(res));
  r.fail=()=>{r.err=r.err||"przerwano";r.wake()};
  s.run=r;s.err="";
- ensureAudio(s,a).then(()=>{
+ ensureAudio(s,src).then(()=>{
   if(s.run!==r||s.dead)return;
   r.limit=o.limit0;
-  post(s,{type:"vz-render",id,key:a.id,settings:c.vz.set||{},start:o.start,frames:o.n,fps:o.fps,w:o.w,h:o.h,warm:o.pv?1:3});
+  post(s,{type:"vz-render",id,key:src.key,settings:c.vz.set||{},start:o.start-src.off,frames:o.n,fps:o.fps,w:o.w,h:o.h,warm:o.pv?1:3});
  }).catch(e=>{r.err=String(e&&e.message||e);s.err=r.err;r.wake();VE.rerender&&VE.rerender()});
  return r;
 }
 function setLimit(s,r,max){if(max>r.limit){r.limit=max;post(s,{type:"vz-limit",id:r.id,max})}}
-const clipAudioT=(c,tm)=>c.in+(tm-c.s)*(c.speed||1);
+const clipAudioT=(c,tm)=>isMix(c)?tm:c.in+(tm-c.s)*(c.speed||1); // dla miksu: czas osi
 
 /* ---------- podglad ---------- */
 function pvSize(){const p=VE.proj,W=PV_WS[VZ.pvLevel]||PV_WS[0];return{w:W,h:Math.max(2,Math.round(W*p.h/p.w))}}
-const okClip=c=>{const a=assetOf(c);return a&&a.state==="ready"&&a.hasA?a:null};
+const okClip=c=>{if(isMix(c))return true;const a=assetOf(c);return a&&a.state==="ready"&&a.hasA?a:null};
 // start (lub restart) podgladu klipu od chwili Ta w dzwieku
-function pvStart(s,c,a,Ta,playing){
- const tEnd=Math.min(c.in+c.d*(c.speed||1),a.dur||1e9),sz=pvSize();
- const st=Math.max(c.in,Math.min(tEnd-.05,Ta));
- const n=Math.max(1,Math.ceil((tEnd-st)*PV_FPS)+1);
- return startRun(s,c,a,{start:Math.max(0,st),fps:PV_FPS,w:sz.w,h:sz.h,n,limit0:playing?12:3,pv:true});
+function pvStart(s,c,Ta,playing){
+ const src=srcOf(c,Ta),sz=pvSize();
+ const st=Math.max(src.tMin,Math.min(src.tEnd-.05,Ta));
+ const n=Math.max(1,Math.ceil((src.tEnd-st)*PV_FPS)+1);
+ return startRun(s,c,src,{start:Math.max(0,st),fps:PV_FPS,w:sz.w,h:sz.h,n,limit0:playing?12:3,pv:true});
 }
 // czy klatka dla chwili Ta zostala juz policzona i usunieta (silnik liczy tylko do przodu, wiec trzeba zaczac od nowa)
 function gone(r,Ta){
@@ -152,8 +237,12 @@ function gone(r,Ta){
  return n<mn-1&&n<r.count;
 }
 let wasPlaying=false;
+VZ.sigSeen="";VZ.sigAt=0;
 VZ.sync=function(tm,playing){
  const now=performance.now();
+ // miks przeliczamy dopiero, gdy edycja dzwieku na osi ustanie (np. przeciaganie klipu) - nie przy kazdym ruchu myszy
+ const sigNow=mixSig();if(sigNow!==VZ.sigSeen){VZ.sigSeen=sigNow;VZ.sigAt=now}
+ const mixSettled=now-VZ.sigAt>400;
  if(!playing&&wasPlaying)VZ.pvLevel=0; // po pauzie znowu pelna rozdzielczosc podgladu
  wasPlaying=playing;
  if(!playing)ensureSpare();
@@ -161,18 +250,20 @@ VZ.sync=function(tm,playing){
  for(const it of R.plan(tm)){
   const cs=it.kind==="clip"?[it.c]:[it.a,it.b];
   for(const c of cs){
-   if(c.k!=="viz2")continue;const a=okClip(c);if(!a)continue;vis.add(c.id);
+   if(c.k!=="viz2")continue;if(!okClip(c))continue;vis.add(c.id);
    const s=getSess("pv:"+c.id);s.used=now;
    const Ta=clipAudioT(c,tm),sz=pvSize();
    let r=s.run;
    const sk=setKey(c);
-   const changed=!r||r.setKey!==sk||r.key!==a.id||!playing&&(r.w!==sz.w||r.h!==sz.h); // nowy rozmiar podgladu w trakcie odtwarzania - dopiero przy nastepnym starcie
+   const sKey=isMix(c)&&r&&!mixSettled?r.key:srcOf(c,Ta).key; // plik albo okno miksu (zmienia sie po edycji dzwieku na osi)
+   const changed=!r||r.setKey!==sk||r.key!==sKey||!playing&&(r.w!==sz.w||r.h!==sz.h); // nowy rozmiar podgladu w trakcie odtwarzania - dopiero przy nastepnym starcie
    const head=r?r.start+r.count/r.fps:0; // dokad silnik juz policzyl
    let restart=false,lead=0;
-   if(r&&r.err){restart=!(r.setKey===sk&&r.key===a.id&&now-(r.errAt||(r.errAt=now))<4000)}
+   if(r&&r.err){restart=!(r.setKey===sk&&r.key===sKey&&now-(r.errAt||(r.errAt=now))<4000)}
    else if(changed)restart=true;
    else if(Ta<r.start-1e-3)restart=true;                       // przewinieto do tylu (przed poczatek przebiegu)
-   else if(gone(r,Ta))restart=true;                            // przewinieto do tylu w obrebie przebiegu, a potrzebne klatki juz usuniete (np. powrot na sam poczatek osi)
+   else if(gone(r,Ta))restart=true;
+   else if(r.done&&Ta>=r.tEnd-.05&&Ta<r.end-.05)restart=true;  // koniec okna miksu, a klip trwa dalej: nastepne okno                            // przewinieto do tylu w obrebie przebiegu, a potrzebne klatki juz usuniete (np. powrot na sam poczatek osi)
    else if(!playing){if(!r.done&&Ta>head+.6)restart=true}      // przewinieto do przodu (pauza): licz od miejsca kursora
    else{
     // Restart kosztuje rozbieg (ok. 1 s dzwieku liczony od nowa), wiec w trakcie odtwarzania NIE restartujemy przy malym opoznieniu.
@@ -183,7 +274,7 @@ VZ.sync=function(tm,playing){
     if(!r.done&&r.tFirst&&lag>2.5)restart=true,lead=1.5;
     else if(!r.done&&!r.tFirst&&Ta>r.start+4)restart=true,lead=1.5; // jeszcze sie wczytuje, a kursor odjechal daleko
    }
-   if(restart)r=pvStart(s,c,a,Ta+lead,playing);
+   if(restart)r=pvStart(s,c,Ta+lead,playing);
    if(r&&!r.err){
     const i2=Math.max(0,Math.floor((Ta-r.start)*r.fps+1e-6));
     setLimit(s,r,Math.max(0,i2)+(playing?40:3));
@@ -197,10 +288,10 @@ VZ.sync=function(tm,playing){
   for(const c of p.clips){
    if(c.k!=="viz2"||vis.has(c.id)||hidden.has(c.tr))continue;
    const dt=c.s-tm;if(!(dt>0&&dt<=AHEAD))continue;
-   const a=okClip(c);if(!a)continue;
+   if(!okClip(c))continue;
    const s=getSess("pv:"+c.id);s.used=now;vis.add(c.id);
-   const r=s.run,sz=pvSize();
-   if(!r||r.err&&now-(r.errAt||(r.errAt=now))>4000||r.setKey!==setKey(c)||r.key!==a.id||Math.abs(r.start-c.in)>1e-3)pvStart(s,c,a,c.in,true);
+   const r=s.run,T0=isMix(c)?c.s:c.in,k0=srcOf(c,T0).key;
+   if(!r||r.err&&now-(r.errAt||(r.errAt=now))>4000||r.setKey!==setKey(c)||r.key!==k0||Math.abs(r.start-T0)>1e-3)pvStart(s,c,T0,true);
   }
  }
  // sesje podgladu: zamykane dopiero po KEEP_S s nieuzywania albo gdy jest ich za duzo (dzwiek i tak zostaje w pamieci podrecznej VE)
@@ -226,14 +317,15 @@ function pvPick(c,tm){
 
 /* ---------- eksport: klatki kolejno, w pelnej rozdzielczosci ---------- */
 VZ.exFrame=async function(c,tm,W,H){
- const a=assetOf(c);if(!a||!a.hasA)throw new Error("Visualizer (pełny): brak źródła dźwięku.");
+ if(!isMix(c)){const a=assetOf(c);if(!a||!a.hasA)throw new Error("Visualizer (pełny): brak źródła dźwięku.")}
  const key="ex:"+c.id,s=getSess(key),fps=R.exFps||VE.proj.fps,rf=fps>40?60:30;
  const Ta=clipAudioT(c,tm);let r=s.run;
- const ok=r&&r.setKey===setKey(c)&&r.key===a.id&&r.w===W&&r.h===H&&!r.err&&Ta>=r.start-1e-3&&(Math.round((Ta-r.start)*rf)<(r.done?r.count:1e9));
+ const src=srcOf(c,Ta);
+ const ok=r&&r.setKey===setKey(c)&&r.key===src.key&&r.w===W&&r.h===H&&!r.err&&Ta>=r.start-1e-3&&(Math.round((Ta-r.start)*rf)<(r.done?r.count:1e9));
  if(!ok){
   if(r&&r.err)throw new Error("Visualizer (pełny): "+r.err);
-  const tEnd=Math.min(c.in+c.d*(c.speed||1),a.dur||1e9),n=Math.max(1,Math.ceil((tEnd-Ta)*rf)+2);
-  r=startRun(s,c,a,{start:Math.max(0,Ta),fps:rf,w:W,h:H,n,limit0:6,pv:false});
+  const n=Math.max(1,Math.ceil((src.tEnd-Ta)*rf)+2);
+  r=startRun(s,c,src,{start:Math.max(0,Ta),fps:rf,w:W,h:H,n,limit0:6,pv:false});
  }
  const n=Math.max(0,Math.round((Ta-r.start)*rf));
  setLimit(s,r,n+8);
@@ -264,7 +356,7 @@ R.drawViz2=function(g,c,tm,W,H,pool){
   const s=VZ.sess.get("pv:"+c.id),a=assetOf(c);
   g.save();g.fillStyle="rgba(0,0,0,.35)";g.fillRect(0,0,W,H);g.fillStyle="#fff";g.globalAlpha=.8;g.font=`${Math.max(12,Math.round(H*.035))}px sans-serif`;g.textAlign="center";
   const T=x=>{try{return window.JI18N?JI18N.t(x):x}catch{return x}};
-  g.fillText(!a||!a.hasA?T("Visualizer: wybierz źródło dźwięku"):(s&&s.err)?"Visualizer: "+T(String(s.err)).slice(0,90):T("Visualizer: liczenie klatek…"),W/2,H/2);g.restore();return;
+  g.fillText(!isMix(c)&&(!a||!a.hasA)?T("Visualizer: wybierz źródło dźwięku"):(s&&s.err)?"Visualizer: "+T(String(s.err)).slice(0,90):T("Visualizer: liczenie klatek…"),W/2,H/2);g.restore();return;
  }
  if(CV.width!==f.width||CV.height!==f.height){CV.width=f.width;CV.height=f.height}
  CV.getContext("2d").putImageData(f,0,0);
@@ -285,12 +377,12 @@ function audioAssetFor(tm){
 VE.opAddViz2=function(){
  const asset=audioAssetFor(VE.tm);
  if(!asset){VE.toast("Najpierw dodaj plik z dźwiękiem — Visualizer reaguje na muzykę.");return}
- const p=VE.proj,tm=VE.tm;
- const ac=p.clips.filter(c=>c.a===asset&&c.s<=tm&&tm<c.s+c.d)[0]||p.clips.filter(c=>c.a===asset)[0];
- let s=tm,d=8,inn=0;if(ac){s=ac.s;d=ac.d;inn=ac.in}
+ const p=VE.proj;
+ // nowy klip: zrodlo "Cala os czasu (miks)" i cala dlugosc projektu (plik w c.a zostaje jako zapas dla starszych wersji programu)
+ const s=0,d=Math.max(.5,VE.projDur()||8);
  const tr=VE.pickTrack?VE.pickTrack("v",s,d,null):null;
  if(!tr){VE.toast("Nie udało się wybrać ścieżki.");return}
- const c=VE.mkViz2(tr.id,s,Math.max(.5,d),asset);c.in=inn;
+ const c=VE.mkViz2(tr.id,s,d,asset);c.vsrc="mix";
  p.clips.push(c);VE.selectIds?VE.selectIds([c.id]):0;VE.commit("add");VE.rerender();VE.redraw();
  VE.toast("Dodano Visualizer (pełny). Wygląd zmienisz w panelu po prawej: „Zmień wygląd…”.");
 };
@@ -298,7 +390,9 @@ VE.opAddViz2=function(){
 /* ---------- okno wyboru wygladu: prawdziwy interfejs Visualizera w ramce ---------- */
 VZ.openEditor=async function(c){
  if(document.getElementById("vzdlg"))return;
- const a=assetOf(c);if(!a||!a.hasA){VE.toast("Najpierw wybierz źródło dźwięku.");return}
+ let a=assetOf(c);
+ if(isMix(c)&&(!a||!a.hasA))a=[...VE.assets.values()].find(x=>x.hasA&&x.state==="ready")||null; // miks: do odsluchu w oknie - pierwszy plik z dzwiekiem
+ if(!a||!a.hasA){VE.toast("Najpierw wybierz źródło dźwięku.");return}
  if(VE.pause)VE.pause();
  VZ.pauseAll();
  const ov=document.createElement("div");ov.id="vzdlg";
@@ -336,8 +430,8 @@ VE.vizPanel2=function(root,c,h){
  const b=h.section(root,"Visualizer (pełny)"),v=c.vz;
  const btn=document.createElement("button");btn.textContent="Zmień wygląd…";btn.title="Otwiera prawdziwy Visualizer: tryb, preset, kolory i wszystkie ustawienia";btn.id="vzchange";btn.onclick=()=>VZ.openEditor(c);
  const row=document.createElement("div");row.className="irow";row.append(btn);b.append(row);
- const srcs=[["","(brak)"]];for(const a of VE.assets.values())if(a.hasA)srcs.push([a.id,a.name]);
- h.select(b,"Źródło dźwięku",srcs,()=>c.a,x=>{c.a=x;VZ.drop(c.id)});
+ const srcs=[["__mix","Cała oś czasu (miks)"],["","(brak)"]];for(const a of VE.assets.values())if(a.hasA)srcs.push([a.id,a.name]);
+ h.select(b,"Źródło dźwięku",srcs,()=>isMix(c)?"__mix":c.a,x=>{if(x==="__mix")c.vsrc="mix";else{delete c.vsrc;c.a=x}VZ.drop(c.id)});
  h.slider(b,"Krycie",{min:0,max:1,step:.01,get:()=>v.op,set:x=>{v.op=x},show:x=>Math.round(x*100),unit:" %",parse:x=>x/100});
  h.select(b,"Mieszanie",BLENDS,()=>v.blend,x=>{v.blend=x});
  const mode=(v.set&&v.set.mode)||"spectrum";

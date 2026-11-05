@@ -4,7 +4,7 @@
                                  vz-render {id,key,settings,start,frames,fps,w,h}   renderuj klatki po kolei (RGBA), od chwili `start` (s) w dzwieku
                                  vz-limit {id,max}   zezwol na klatki o numerze < max (kontrola przeplywu)    vz-cancel {id}
                                  vz-get {req} / vz-set {settings}   odczyt / zapis ustawien (okno wyboru wygladu)    vz-play {audio:ArrayBuffer,name}  wczytaj dzwiek do odtwarzacza (okno wyboru)
-                                 vz-pcm {key,sr,len,ch:[Float32Array]}   gotowe probki dzwieku (Video Editor dekoduje plik raz)
+                                 vz-pcm {key,sr,len,ch:[Float32Array]}   vz-forget {keys}  zwolnij dzwiek o tych kluczach   gotowe probki dzwieku (Video Editor dekoduje plik raz)
    Visualizer -> VE:  vz-hello, vz-audio-ok {key,dur}, vz-audio-err {key,err}, vz-frame {id,n,w,h,buf}, vz-done {id,n}, vz-err {id,err}, vz-settings {req,settings} */
 (function(){
 "use strict";
@@ -49,6 +49,7 @@ addEventListener("message",async e=>{
     const b=new AudioBuffer({numberOfChannels:nc,length:len,sampleRate:sr});for(let i=0;i<nc;i++)b.copyToChannel(d.ch[i],i);
     AB.set(d.key,b);post({type:"vz-audio-ok",key:d.key,dur:b.duration})}
    catch(err){post({type:"vz-audio-err",key:d.key,err:String(err&&err.message||err)})}}
+  else if(d.type==="vz-forget"){for(const k of (Array.isArray(d.keys)?d.keys:[]))AB.delete(k)} // zwolnienie starych okien miksu
   else if(d.type==="vz-render")doRender(d);
   else if(d.type==="vz-limit"){if(run&&run.id===d.id)run.limit=Math.max(run.limit,d.max|0)}
   else if(d.type==="vz-cancel"){if(run&&run.id===d.id)run.cancel=true}

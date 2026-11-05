@@ -13,5 +13,5 @@ const H=require("./harness");
  await ve.click("#vzchange");await ve.waitForSelector("#vzdlg");await P.waitForTimeout(600);await scan("okno wyglądu");
  const ed=await (await ve.$("#vzedit")).contentFrame();
  const vt=await ed.evaluate(()=>document.body.innerText.slice(0,400));c.ok(!/Wizualizacja|Presety|Kolory/.test(vt),"Visualizer w oknie wyglądu po angielsku",vt.slice(0,120));
- if((process.env.L||"en")==="en"){const tr=await ve.evaluate(()=>JI18N.t("Nie udało się odczytać dźwięku z pliku „x.mp4”."));c.ok(tr==="Could not read the audio from the file “x.mp4”.","komunikat błędu dźwięku Visualizer+ po angielsku",tr)}
+ if((process.env.L||"en")==="en"){const tr=await ve.evaluate(()=>JI18N.t("Nie udało się odczytać dźwięku z pliku „x.mp4”."));c.ok(tr==="Could not read the audio from the file “x.mp4”.","komunikat błędu dźwięku Visualizer+ po angielsku",tr);const m=await ve.evaluate(()=>{const s=[...document.querySelectorAll("#insp select")].find(x=>[...x.options].some(o=>o.value==="__mix"));return s?s.options[0].textContent:null});c.ok(m==="Whole timeline (mix)","opcja źródła „miks” po angielsku",m)}
  await P.screenshot({path:H.OUT + "/i18n_en.png"});c.done(s.errors);await s.close()})().catch(e=>{console.error(e);process.exit(2)});

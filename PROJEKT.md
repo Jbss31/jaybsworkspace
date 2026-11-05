@@ -2,7 +2,33 @@
 
 > Plik roboczy dla kolejnych sesji z Claude. **Na początku każdej sesji przeczytaj go najpierw.**
 > Źródłem prawdy jest KOD w tym folderze, nie opisy z rozmów.
-> Ostatnia aktualizacja: 2026-11-05 (połączenie dwóch wersji tego pliku, nowe zasady pracy równoległej, `.gitignore`).
+> Ostatnia aktualizacja: 2026-11-05 wieczorem — **PRACA WSTRZYMANA** (decyzja użytkownika). Zacznij od sekcji 0.
+
+## 0. Stan na przerwę (2026-11-05)
+
+**Gdzie skończyłem:** etap 24 (Visualizer+ ze źródłem „Cała oś czasu (miks)”) zapisany w folderze użytkownika na gałęzi
+`video-editor`, przetestowany automatycznie (cały zestaw `tests/ve`: 121 kontroli, 0 błędów). **Czeka na commit użytkownika.**
+Ostatni commit na `video-editor`: `7fe7e0e` („Zmiana przed przerwa” = etap 23). Etapy 22–24 NIE są jeszcze w `main`
+(do `main` tylko przez Pull Request po testach użytkownika).
+
+**Niedokończone / niesprawdzone:**
+- Etapy 22, 23, 24 nie były testowane przez użytkownika w prawdziwym programie (`npm start` / .exe). Najważniejsze do sprawdzenia:
+  płynność Visualizer+ z jednym długim klipem „miks” na projekcie z kilkoma MP4 (przejścia, przewijanie, start od środka, powrót na początek),
+  spacja po dodaniu Visualizer+, okno „Zmień wygląd…” (wielkość, suwak głośności, ostrzeżenie raz na uruchomienie).
+- Płynność na prawdziwym komputerze nieznana: silnik Visualizera działa w tym samym wątku co Video Editor (sekcja 5).
+
+**Co dalej (kolejność ustalona z użytkownikiem):**
+1. Uwagi użytkownika po teście etapów 22–24 → poprawki.
+2. A4: **eksport GIF** (przez wbudowany ffmpeg, bez nowych bibliotek; mała zmiana w `converter/video.js` — zapisać w sekcji 10).
+3. A4 dalej: H.265, napisy SRT — każdy po osobnej zgodzie.
+4. Później (z listy przekazania): skok klawiszami do następnego klipu, minimapa osi, skrót do edytora krzywych, A2 (szybszy eksport).
+
+**Otwarte pytania do użytkownika:**
+1. Jak Visualizer+ działa na Twoim komputerze w trybie „miks” (płynność, opóźnienie obrazu względem muzyki)?
+2. Jeśli nadal nie nadąża: czy zgoda na przeniesienie silnika Visualizera do osobnego procesu (zmiana w `main.js` = plik wspólny)?
+3. Eksport GIF: jakie ustawienia domyślne (np. 480 px szerokości, 15 kl./s, maks. długość)?
+4. Czy przycisk „Visualizer+” ma zawsze tworzyć klip „miks” na całą oś (tak jest teraz), czy pytać o źródło?
+
 
 ---
 
@@ -104,9 +130,19 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
     (Zmiana względem planu: zamiast mniejszej liczby kl./s — silnik i tak liczy 60 kroków na sekundę dźwięku, więc kl./s nic nie dawały.)
   - eksport bez zmian: w trybie powtarzalnym (Spectrum) klatki identyczne bit w bit z wersją sprzed etapu (60/60).
 
+- Etap 24 (2026-11-05): źródło dźwięku Visualizer+ **„Cała oś czasu (miks)”** (`c.vsrc="mix"`; bez pola = plik jak dawniej):
+  - przycisk „Visualizer+” tworzy JEDEN klip na całą długość osi ze źródłem „miks” (plik w `c.a` zostaje jako zapas dla starszych wersji);
+  - w panelu „Źródło dźwięku”: „Cała oś czasu (miks)”, „(brak)” albo konkretny plik;
+  - miks liczony w przeglądarce wg zasad dźwięku eksportu (klipy audio i dźwięk wideo, głośność, wyciszenie klipu/ścieżki, fade'y,
+    odwrócenie, tempo); okna miksu: klip ≤ 6 min = jedno okno (bez łączeń), dłuższy = okna po 5 min + 3 s rozbiegu + 1 min zakładki
+    (na łączeniu okien silnik zaczyna od nowa); po edycji dźwięku miks liczony ponownie dopiero, gdy zmiany ustaną (0,4 s);
+  - ograniczenie: tempo ≠ 1× zmienia w miksie Visualizera też wysokość dźwięku (eksportowany dźwięk filmu zachowuje wysokość);
+    głośność z klatek kluczowych nie wchodzi do miksu (tak samo jak w eksporcie);
+  - w trybie miksu przejścia między klipami MP4 NIE restartują silnika (w teście: jeden przebieg przez całą oś, opóźnienie obrazu ~0,02 s).
+
 ### Czeka na test użytkownika (w prawdziwym programie)
 - Etapy 16–18: użytkownik sprawdził 2026-11-05 — działają. Visualizer+ „działa średnio” (dwa błędy poniżej).
-- Etapy 22 i 23 — czekają na test użytkownika (szczególnie płynność Visualizer+ na prawdziwym komputerze).
+- Etapy 22, 23 i 24 — czekają na test użytkownika (szczególnie płynność Visualizer+ z jednym długim klipem „miks” na prawdziwym komputerze).
 
 ### W trakcie (plan zatwierdzony 2026-11-05)
 - **[ZROBIONE w etapie 23 — opis zostaje dla historii] Zacinanie Visualizer+ przy przechodzeniu między klipami** (zgłoszenie użytkownika). Odtworzone: na granicy klipu nowy silnik
@@ -116,8 +152,8 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
   (4) gdy silnik nie nadąża — restart z rozbiegiem co ~2 s (kółko restartów). Plan: przygotowanie następnego klipu ~3 s wcześniej
   (dwa silniki na zmianę), dźwięk dekodowany raz na uruchomienie (z limitem pamięci), komunikat zamiast zawieszenia,
   adaptacyjna liczba klatek podglądu (20→15→10) zamiast restartów, test z kilkoma klipami i dużym plikiem.
-- **Źródło dźwięku „cała oś czasu (miks)”** dla Visualizer+ — użytkownik używa JEDNEGO długiego klipu Visualizer+ na całą oś
-  (dziś klip słucha tylko jednego pliku i za jego końcem obraz staje). Plan do akceptacji przed rozpoczęciem.
+- **[ZROBIONE w etapie 24] Źródło dźwięku „cała oś czasu (miks)”** dla Visualizer+ — użytkownik używa JEDNEGO długiego klipu
+  Visualizer+ na całą oś (wcześniej klip słuchał tylko jednego pliku i za jego końcem obraz stawał). Zgoda użytkownika 2026-11-05.
 
 ### Do zrobienia
 - **A2** szybkość renderu VE — **odłożone, nie jest priorytetem (decyzja użytkownika 2026-11-04)**. Gdy wrócimy: potrzebne liczby z linii „Średnio na klatkę”. Kandydaci: enkoder GPU (NVENC/QSV/AMF z awaryjnym x264), szybsza korekcja kolorów.
@@ -227,6 +263,11 @@ po „Nie pokazuj ponownie” nigdy; suwak głośności — chodziło o okno „
     „brak trwałego zawieszenia < 4 s” (pomiary: zatrzymanie obrazu 0,8–1,6 s, opóźnienie obrazu do ~1,8 s na pierwszym klipie).
     Na kodzie sprzed etapu 23 test oblewa przygotowanie przed granicą i pierwszą klatkę na granicy.
   - `t_i18n_nowe` +1 (komunikat błędu dźwięku po angielsku). Cały zestaw po etapie 23: **103 kontrole, 0 błędów**.
+  - `t_vz_miks` 17 (etap 24) — przycisk tworzy klip „miks” na całą oś, panel, miks podąża za osią (ton 200/400/600 Hz w każdym klipie),
+    wyciszenie klipu i ścieżki, głośność 50 %, fade-in, odtwarzanie 0–18 s bez restartu silnika, przeliczenie miksu raz po edycji,
+    okna długiego klipu, przełączanie źródła + cofanie, zapis/odczyt + stary projekt, eksport przez granicę klipów (90 klatek).
+  - `t_vz_przejscia` po etapie 24 tworzy klipy „plik” bezpośrednio (przycisk tworzy teraz „miks”); `t_i18n_nowe` +1 (opcja „miks” po angielsku).
+  - Cały zestaw po etapie 24: **121 kontroli, 0 błędów**.
 - NIE uruchomiono `npm start` / Electrona / .exe.
 
 ## 9. Dziennik zmian sesji
@@ -239,6 +280,7 @@ po „Nie pokazuj ponownie” nigdy; suwak głośności — chodziło o okno „
 | 2026-11-05 | 21 | `PROJEKT.md` | Zapisana organizacja gałęzi (`video-editor` / `main` / `midi-extractor`). |
 | 2026-11-05 | 22 | `modules/videoeditor/ve-vz.js`, `modules/visualizer/index.html`, `tests/ve/*`, `PROJEKT.md` | Okno „Zmień wygląd…” w naturalnej wielkości, głośność jak suwaki w panelach, ostrzeżenie raz na uruchomienie, naprawa fokusu/spacji. |
 | 2026-11-05 | 23 | `modules/videoeditor/ve-vz.js`, `modules/visualizer/vzhost.js`, `shared/lang/en.videoeditor.js`, `tests/ve/*`, `PROJEKT.md` | Odporność silnika Visualizer+ (przygotowanie, cache dźwięku, błąd dekodowania, przewijanie do tyłu, wolny silnik). |
+| 2026-11-05 | 24 | `modules/videoeditor/ve-vz.js`, `modules/videoeditor/ve-core.js`, `modules/visualizer/vzhost.js`, `shared/lang/en.videoeditor.js`, `tests/ve/*`, `PROJEKT.md` | Źródło dźwięku Visualizer+ „Cała oś czasu (miks)”; przycisk tworzy jeden klip na całą oś. |
 
 ## 10. Zmiany we wspólnych plikach
 
@@ -251,8 +293,10 @@ konfiguracja repozytorium) — plik, co zmieniono i po co. Ułatwia łączenie z
 | 2026-11-04 | `tests/ve/*` (nowe) | Testy automatyczne VE; nie trafiają do .exe. | Sprawdzanie etapów 16–18. |
 | 2026-11-05 | `.gitignore` | Dopisane na końcu: `dist/`, `.fontcache/`, `modules/visualizer/fonts/*.woff2`, `*.log`, `npm-debug.log*`, `Thumbs.db`, `desktop.ini`, `.DS_Store`. Wpis `node_modules/` bez zmian. | Żeby wyniki budowania, cache czcionek, logi i pliki systemowe nie trafiały do repozytorium. |
 | 2026-11-05 | `shared/lang/en.videoeditor.js` | Etap 23: jedno nowe tłumaczenie dopisane na końcu słownika („Nie udało się odczytać dźwięku z pliku „{0}”.”); poprzedni ostatni wpis dostał tylko przecinek. | Komunikat błędu Visualizer+ po angielsku. |
+| 2026-11-05 | `shared/lang/en.videoeditor.js` | Etap 24: jedno nowe tłumaczenie na końcu („Cała oś czasu (miks)” → „Whole timeline (mix)”); poprzedni wpis dostał przecinek. | Opcja źródła dźwięku Visualizer+ po angielsku. |
 
 Pliki wspólne programu (hub, `shared/*`, `main.js`, `preload.js`, `host.js`, `package.json`, `.github/`) — od przejęcia zmieniony
-tylko `shared/lang/en.videoeditor.js` (etap 23, wpis w tabeli wyżej); reszta bez zmian (stan 2026-11-05). Zmiany w modułach (nie są plikami wspólnymi, ale dla porządku): etap 22 — `modules/videoeditor/ve-vz.js`,
+tylko `shared/lang/en.videoeditor.js` (etapy 23 i 24, wpisy w tabeli wyżej); reszta bez zmian (stan 2026-11-05). Zmiany w modułach (nie są plikami wspólnymi, ale dla porządku): etap 22 — `modules/videoeditor/ve-vz.js`,
 `modules/visualizer/index.html` (pasek odtwarzacza: grupa „VOL” + pole `#volv`; ostrzeżenie `#wrn`); etap 23 — `ve-vz.js`,
-`modules/visualizer/vzhost.js` (nowe komunikaty `vz-pcm`, `vz-audio-err`).
+`modules/visualizer/vzhost.js` (nowe komunikaty `vz-pcm`, `vz-audio-err`); etap 24 — `ve-vz.js`, `ve-core.js` (sanitize: pole `vsrc`),
+`vzhost.js` (komunikat `vz-forget`).

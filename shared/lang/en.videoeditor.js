@@ -230,6 +230,7 @@ JI18N.add("en",{
 "Przeciągnij w lewo/prawo, aby zmienić · Shift = precyzyjnie · Ctrl = szybko · klik = wpisz liczbę · dwuklik = domyślna":"Drag left/right to change · Shift = fine · Ctrl = coarse · click = type a number · double-click = default","Mój film *":"My film *","{0} *":"{0} *",
 "Przyciąganie: włączone":"Snap: on","Przyciąganie: wyłączone":"Snap: off",
 "Brak pliku":"File missing","Wczytywanie pliku…":"Loading the file…",
-"Nie udało się odczytać dźwięku z pliku „{0}”.":"Could not read the audio from the file “{0}”."
+"Nie udało się odczytać dźwięku z pliku „{0}”.":"Could not read the audio from the file “{0}”.",
+"Cała oś czasu (miks)":"Whole timeline (mix)"
 
 },"pl");
