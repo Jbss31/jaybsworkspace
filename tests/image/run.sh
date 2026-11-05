@@ -4,7 +4,7 @@
 cd "$(dirname "$0")"
 export NODE_PATH="${NODE_PATH:-$(cd ../.. && pwd)/node_modules:$(npm root -g)}"
 fail=0
-for t in t_core t_ui; do
+for t in t_core t_ui t_queue; do
   node "$t.js" || fail=1
 done
 [ $fail = 0 ] && echo "WSZYSTKIE TESTY OK" || { echo "SĄ BŁĘDY"; exit 1; }

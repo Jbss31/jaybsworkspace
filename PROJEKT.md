@@ -320,8 +320,8 @@ Gałąź utworzona 2026-11-05 z `main` = `ca3443a` (Merge PR #27, MIDI Extractor
   wspólne wzorce nazw z Beat Renamerem, „Wyślij do Image Convertera” z innych modułów.
 
 ### Etapy
-a) zakładka, kafelek, pusty ekran — **zrobione i sprawdzone przez użytkownika (2026-11-05, commit `7cc26a5`)** · b) silnik, pojedynczy plik, ustawienia formatów, podgląd przed/po — **kod gotowy (2026-11-05), czeka na test użytkownika** ·
-c) kolejka, foldery, wielowątkowość, anulowanie/ponawianie, nadpisywanie, raport · d) rozmiar, presety rozmiarów, kadrowanie, obrót, odbicie, EXIF, DPI ·
+a) zakładka, kafelek, pusty ekran — **zrobione i sprawdzone przez użytkownika (2026-11-05, commit `7cc26a5`)** · b) silnik, pojedynczy plik, ustawienia formatów, podgląd przed/po — **zrobione i sprawdzone przez użytkownika (2026-11-05, build .exe zielony)** ·
+c) kolejka, foldery, wielowątkowość, anulowanie/ponawianie, nadpisywanie, raport — **kod gotowy (2026-11-05), czeka na test użytkownika** · d) rozmiar, presety rozmiarów, kadrowanie, obrót, odbicie, EXIF, DPI ·
 e) metadane/GPS, ICC/sRGB, znak wodny, ZIP, wzorce nazw, BMP/ICO/PSD · f) presety ustawień, pamięć ustawień, dopracowanie.
 
 ### Zmiany we WSPÓLNYCH plikach (do łączenia gałęzi)
@@ -344,6 +344,9 @@ e) metadane/GPS, ICC/sRGB, znak wodny, ZIP, wzorce nazw, BMP/ICO/PSD · f) prese
    i odsyła `jaybs-img-result`;
 9. przed linią `if(window.jaybs&&window.jaybs.onConv)…`: nowa linia `if(window.jaybs&&window.jaybs.onImg)window.jaybs.onImg(…)` —
    przekazuje zdarzenia silnika (`img-event`) do ramki `image` jako `jaybs-img-event`.
+
+`hub/index.html` (etap c):
+10. w bloku `jaybs-img` (punkt 8) lista dozwolonych funkcji rozszerzona o `scan`, `thumb`, `pickFolder`.
 
 `main.js` (etap b): po bloku MIDI Extractora jedna instrukcja (w `try/catch`):
 `require("./image/engine").register({ ipcMain, dialog, shell, utilityProcess: require("electron").utilityProcess, getWin: () => win })`.
@@ -375,8 +378,18 @@ Nie zmieniono: `shared/lang/pl.js`, `shared/themes.js`, `shared/keys.js`, `share
 - `image/engine.js` — proces główny: kanał IPC `img`, okna wyboru, nazwy wyników, `reveal` tylko dla plików modułu, restart procesu
   w tle po awarii (zadania przypisane do konkretnego procesu). `UV_THREADPOOL_SIZE` = liczba rdzeni (4–16).
 - `shared/lang/pl.image.js` — polskie tłumaczenia kafelka i modułu.
+- Etap c w tych plikach: `image/engine.js` — `scan` (pliki i foldery, opcjonalnie podfoldery, kolejność naturalna, pomija ukryte
+  i systemowe foldery, limit 20 000), `pickFolder`, `thumb`, `start` z zasadami `exists` = `number` | `skip` | `overwrite`,
+  `keepTree` + `rel` (podfoldery względem folderu NAD dodanym folderem, np. „Zdjęcia\2024”), partie `batch` (pliki z jednej partii
+  nigdy nie zapisują się pod tą samą nazwą; nazwy zajęte sprawdzane po `await`, bo równoległe zadania). `image/core/outname.js` —
+  `decide`, `safeRel` (odrzuca `..`, dyski). `image/worker.js` — `thumb` (WebP ≤ 96 px), `convert` z `replace` (podmiana przez
+  `rename` dopiero po udanym zapisie). `modules/image/app.js` — miniatury leniwie (IntersectionObserver, 3 naraz), odświeżanie
+  pojedynczych wierszy, odczyt informacji paczkami po 100, N plików naraz (ustawienie 1–16, domyślnie 6), anulowanie, „Ponów błędy”,
+  „Usuń gotowe”, okno RAPORT (także pliki nieczytelne), klawiatura w kolejce (↑/↓, Delete); ustawienia ZAPISU w
+  `localStorage.jaybs_img_settings.out` (`dir`, `keepTree`, `exists`, `threads`, `recursive`). `modules/image/index.html` — przy
+  niskim oknie (≤ 640 px) kolejka/podgląd mają min. 190 px, panel ustawień przewija się, w ostateczności przewija się moduł.
 - `tests/image/` — `run.sh`, `t_core.js` (rdzeń + proces w tle z prawdziwym sharp), `t_ui.js` (hub + moduł w Chromium z prawdziwym
-  silnikiem), `harness.js`, `samples.js` (pliki testowe generowane w locie), `shots.js` (zrzuty we wszystkich motywach).
+  silnikiem), `t_queue.js` (kolejka, foldery, zasady nadpisywania, anulowanie, 600 plików), `harness.js`, `samples.js` (pliki testowe generowane w locie), `shots.js` (zrzuty we wszystkich motywach).
 
 ### Sprawdzenia etapu a (Chromium poza Electronem, Playwright)
 0 błędów w konsoli; 18 motywów × EN/PL — hub i moduł wyglądają poprawnie; brak brakujących tłumaczeń (poza nazwami własnymi);
@@ -394,3 +407,14 @@ pasek zakładek mieści się przy 901–1280 px we wszystkich motywach i obu ję
 - Hub: wszystkie 7 modułów otwierają się bez błędów w konsoli; testy Video Editora `tests/ve/run.sh` na tej wersji: 85 kontroli, 0 błędów.
 - NIE sprawdzono: Electron (`npm start`) z `utilityProcess`, sharp 0.35.5 na Windows, okna wyboru, przeciąganie plików z Eksploratora,
   build .exe w GitHub Actions (czy sharp działa po spakowaniu).
+
+### Sprawdzenia etapu c (2026-11-05, sesja Claude: Node + Chromium/Playwright + sharp 0.35.4, bez Electrona)
+- `bash tests/image/run.sh`: **t_core 67 OK, t_ui 46 OK, t_queue 37 OK, 0 błędów** — m.in.: scan z/bez podfolderów (txt i ukryty
+  folder pominięte, kolejność a2 < a10, rel), miniatury, partia równoległa z odtworzeniem podfolderów, pomiń/nadpisz/numer (także
+  dwa źródła o tej samej nazwie w jednej partii przy nadpisywaniu → 2 różne pliki; ten błąd wyścigu wykrył test i został naprawiony),
+  `rel` z `..` nie wychodzi poza folder; w UI: dodawanie folderu dwa razy (duplikaty), 2 pliki w trakcie naraz, interfejs odpowiada
+  w trakcie konwersji, anulowanie 40 plików AVIF (anulowane nie zostają na dysku, brak `.part`), ponowienie, raport, 600 plików:
+  dodanie ~0,4 s, konwersja ~3,5 s (maszyna testowa), miniatury tylko widocznych wierszy, klawiatura, PL.
+- 18 motywów × EN/PL z kolejką i miniaturami + okno raportu (motywy 0, 9, 15) — wygląd poprawny. Okno 900×600: kolejka i podgląd widoczne.
+- Testy Video Editora `tests/ve/run.sh` z tym hubem: 85 kontroli, 0 błędów.
+- NIE sprawdzono: Electron (`npm start`) — okno wyboru folderu, przeciąganie folderów z Eksploratora, szybkość na komputerze użytkownika.

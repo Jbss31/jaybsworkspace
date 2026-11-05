@@ -59,16 +59,24 @@ async function convert(a) {
   try {
     const r = await b.img.toFile(tmp);
     if (cancelled.has(id)) { rm(tmp); return { ok: false, cancelled: true }; }
-    if (fs.existsSync(out)) { rm(tmp); return { ok: false, error: "The output file appeared while converting: " + out }; }
-    fs.renameSync(tmp, out);
-    return { ok: true, out, size: r.size, width: r.width, height: r.pageHeight || r.height, warnings: b.warnings, srcSize: info.size };
+    if (fs.existsSync(out) && !a.replace) { rm(tmp); return { ok: false, error: "The output file appeared while converting: " + out }; }
+    fs.renameSync(tmp, out);   // przy "zastąp" rename podmienia istniejący plik dopiero po udanym zapisie
+    return { ok: true, out, replaced: !!a.replace, size: r.size, width: r.width, height: r.pageHeight || r.height, warnings: b.warnings, srcSize: info.size };
   } catch (e) { rm(tmp); throw e; }
   finally { cancelled.delete(id); }
 }
 function rm(p) { try { fs.unlinkSync(p); } catch {} }
 
+// miniatura do kolejki (pierwsza klatka, obrócona wg EXIF, najwyżej 96 px)
+async function thumb(a) {
+  const s = need(), file = String(a.path);
+  return s(file, { animated: false, limitInputPixels: P.LIMIT_PIXELS, failOn: "error" }).rotate()
+    .resize(96, 96, { fit: "inside", withoutEnlargement: true }).webp({ quality: 70, effort: 1 }).toBuffer();
+}
+
 const OPS = {
   caps,
+  thumb,
   probe: async a => { const s = need(); const out = []; for (const p of (a.paths || []).slice(0, 5000)) out.push(Object.assign({ path: p }, await P.probe(s, String(p)))); return out; },
   preview,
   convert,

@@ -100,6 +100,49 @@ const check = (name, cond, extra) => { if (cond) ok++; else { bad++; console.log
   check("JPG: EXIF usunięty, obraz obrócony", r7.ok && !(await sharp(r7.out).metadata()).exif && (await sharp(r7.out).metadata()).width === 100);
   check("reveal tylko dla plików modułu", eng.reveal(r1.out) === true && eng.reveal(S.png) === false);
 
+  // --- etap c: przeszukiwanie folderów, miniatury, zasady nadpisywania, podfoldery, partie ---
+  const { scan } = require(path.join(ROOT, "image/engine"));
+  const { decide, safeRel } = require(path.join(ROOT, "image/core/outname"));
+  const tree = path.join(dir, "Zdjęcia"); fs.mkdirSync(path.join(tree, "2024", "lato"), { recursive: true }); fs.mkdirSync(path.join(tree, ".ukryty"));
+  fs.copyFileSync(S.png, path.join(tree, "a10.png")); fs.copyFileSync(S.png, path.join(tree, "a2.png")); fs.writeFileSync(path.join(tree, "opis.txt"), "x");
+  fs.copyFileSync(S.photo, path.join(tree, "2024", "b.jpg")); fs.copyFileSync(S.gif, path.join(tree, "2024", "lato", "c.gif")); fs.copyFileSync(S.png, path.join(tree, ".ukryty", "d.png"));
+  const sc1 = await scan([tree], { recursive: false });
+  check("scan bez podfolderów: 2 obrazy, kolejność naturalna a2 < a10", JSON.stringify(sc1.files.map(f => path.basename(f.path))) === '["a2.png","a10.png"]' && sc1.skipped === 1, sc1);
+  const sc2 = await scan([tree, S.png, S.txt, path.join(dir, "brak.png")], { recursive: true });
+  check("scan z podfolderami: 4 z drzewa + 1 plik, ukryty folder pominięty", sc2.files.length === 5 && !sc2.files.some(f => /ukryty/.test(f.path)), sc2.files.map(f => f.path));
+  check("scan: rel = podfolder od dodanego folderu", JSON.stringify(sc2.files.map(f => f.rel)) === JSON.stringify(["Zdjęcia", "Zdjęcia", path.join("Zdjęcia", "2024"), path.join("Zdjęcia", "2024", "lato"), ""]), sc2.files.map(f => f.rel));
+  check("scan: pominięte (txt, brak pliku)", sc2.skipped === 3, sc2.skipped);
+  check("safeRel odrzuca '..' i dyski", safeRel("../x") === "" && safeRel("C:/x") === "" && safeRel("a/b") === path.join("a", "b"));
+  const ex2 = p => p === "/o/a.webp";
+  check("decide skip", decide("/i/a.png", "webp", "/o", "skip", ex2).action === "skip");
+  check("decide overwrite", JSON.stringify(decide("/i/a.png", "webp", "/o", "overwrite", ex2)) === JSON.stringify({ out: "/o/a.webp", action: "replace" }));
+  check("decide overwrite nigdy źródła", decide("/o/a.webp", "webp", "/o", "overwrite", ex2).out === "/o/a (2).webp");
+  check("decide overwrite pliku z tej samej partii -> numer", decide("/i/a.jpg", "webp", "/o", "overwrite", ex2, new Set(["/o/a.webp"])).out === "/o/a (2).webp");
+  const th = await eng.thumb(S.photo), thm = await sharp(th).metadata();
+  check("miniatura: WebP ≤ 96 px", thm.format === "webp" && Math.max(thm.width, thm.height) === 96, thm);
+  const tg = await eng.thumb(S.gif); check("miniatura GIF: 1 klatka", (await sharp(tg).metadata()).pages === undefined || (await sharp(tg).metadata()).pages === 1);
+  let tb = null; try { await eng.thumb(S.broken); } catch (e) { tb = e.message; } check("miniatura uszkodzonego: błąd", !!tb);
+  // partia z podfolderami i zasadami
+  const o2 = path.join(dir, "o2"); fs.mkdirSync(o2);
+  const jobs = sc2.files.map((f, k) => eng.start({ id: "t" + k, batch: "B1", input: f.path, rel: f.rel, keepTree: true, outDir: o2, exists: "number", settings: { format: "webp" } }));
+  const rs = await Promise.all(jobs);
+  check("partia równolegle: 5 plików OK", rs.every(r => r.ok), rs.map(r => r.error));
+  check("podfoldery zachowane", fs.existsSync(path.join(o2, "Zdjęcia", "2024", "lato", "c.webp")) && fs.existsSync(path.join(o2, "Zdjęcia", "a2.webp")) && fs.existsSync(path.join(o2, "alpha.webp")));
+  const r8 = await eng.start({ id: "s1", batch: "B2", input: path.join(tree, "a2.png"), rel: "Zdjęcia", keepTree: true, outDir: o2, exists: "skip", settings: { format: "webp" } });
+  check("pomiń istniejący", r8.ok && r8.skipped && r8.out === path.join(o2, "Zdjęcia", "a2.webp"), r8);
+  const before = fs.statSync(path.join(o2, "Zdjęcia", "a2.webp")).size;
+  const r9 = await eng.start({ id: "s2", batch: "B3", input: path.join(tree, "a2.png"), rel: "Zdjęcia", keepTree: true, outDir: o2, exists: "overwrite", settings: { format: "webp", webp: { lossless: true } } });
+  check("nadpisz istniejący (ta sama nazwa, nowa zawartość)", r9.ok && r9.replaced && r9.out === path.join(o2, "Zdjęcia", "a2.webp") && fs.statSync(r9.out).size !== before, r9);
+  const r10 = await eng.start({ id: "s3", batch: "B4", input: path.join(tree, "a2.png"), outDir: o2, keepTree: false, exists: "number", settings: { format: "webp" } });
+  check("bez zachowania podfolderów: prosto do folderu", r10.ok && path.dirname(r10.out) === o2, r10.out);
+  const r11 = await eng.start({ id: "s4", batch: "B5", input: S.png, rel: "../../uciekam", keepTree: true, outDir: o2, settings: { format: "png" } });
+  check("rel z '..' nie wychodzi poza folder", r11.ok && path.dirname(r11.out) === o2, r11.out);
+  // dwa źródła o tej samej nazwie w jednej partii, tryb nadpisywania -> drugi dostaje numer, nic nie ginie
+  fs.copyFileSync(S.photo, path.join(dir, "alpha.jpg"));
+  const o3 = path.join(dir, "o3"); fs.mkdirSync(o3);
+  const pair = await Promise.all([S.png, path.join(dir, "alpha.jpg")].map((p, k) => eng.start({ id: "p" + k, batch: "B6", input: p, outDir: o3, exists: "overwrite", settings: { format: "webp" } })));
+  check("ta sama nazwa w partii + nadpisywanie: 2 różne pliki", pair.every(r => r.ok) && fs.readdirSync(o3).length === 2, fs.readdirSync(o3));
+
   // awaria procesu roboczego -> czytelny błąd i automatyczny restart
   eng.dispose();
   const after = await eng.caps();

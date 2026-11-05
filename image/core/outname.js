@@ -1,15 +1,27 @@
-// Image Converter - ścieżka pliku wynikowego. Etap b: obok źródła albo w wybranym folderze, ta sama nazwa z nowym rozszerzeniem;
-// gdy plik już istnieje (albo byłby to sam plik źródłowy) - dopisujemy numer: "zdjęcie (2).webp". Oryginał nigdy nie jest nadpisywany.
+// Image Converter - ścieżka pliku wynikowego.
+// Folder: obok źródła albo w wybranym folderze (opcjonalnie z zachowaniem podfolderów: rel = ścieżka względna z dodanego folderu).
+// Gdy plik już istnieje: "number" - dopisujemy numer "zdjęcie (2).webp", "skip" - pomijamy, "overwrite" - zastępujemy.
+// Zawsze: oryginał nigdy nie jest nadpisywany, a dwa pliki z tej samej partii nigdy nie zapiszą się pod tą samą nazwą.
 "use strict";
 const path = require("path");
 
-const same = (a, b) => process.platform === "win32" || /^[a-z]:[\\/]/i.test(a) ? a.toLowerCase() === b.toLowerCase() : a === b;
+const winLike = p => process.platform === "win32" || /^[a-z]:[\\/]/i.test(p);
+const same = (a, b) => winLike(a) ? a.toLowerCase() === b.toLowerCase() : a === b;
+const inSet = (set, p) => !!set && [...set].some(t => same(t, p));
 
-// exists(p) -> bool (fs.existsSync albo atrapa w testach); taken = Set ścieżek zarezerwowanych w tej sesji (pliki w trakcie zapisu)
-function outputPath(input, ext, outDir, exists, taken) {
-  const dir = outDir || path.dirname(input);
+// ścieżka względna podfolderu: tylko zwykłe nazwy (bez "..", bez dysku i ścieżek bezwzględnych)
+function safeRel(rel) {
+  if (!rel) return "";
+  const parts = String(rel).split(/[\\/]+/).filter(Boolean);
+  if (parts.some(x => x === ".." || x === "." || /[:*?"<>|\u0000-\u001f]/.test(x))) return "";
+  return parts.join(path.sep);
+}
+
+// exists(p) -> bool; taken = Set ścieżek zarezerwowanych/zapisanych w tej partii
+function outputPath(input, ext, dir, exists, taken) {
+  dir = dir || path.dirname(input);
   const base = path.parse(input).name;
-  const busy = p => same(p, input) || exists(p) || (taken && [...taken].some(t => same(t, p)));
+  const busy = p => same(p, input) || exists(p) || inSet(taken, p);
   let p = path.join(dir, base + "." + ext);
   for (let n = 2; busy(p); n++) {
     if (n > 9999) throw new Error("Too many files with the same name.");
@@ -18,4 +30,13 @@ function outputPath(input, ext, outDir, exists, taken) {
   return p;
 }
 
-module.exports = { outputPath };
+// pełna decyzja: {out, action:"write"|"replace"|"skip"}
+function decide(input, ext, dir, mode, exists, taken) {
+  dir = dir || path.dirname(input);
+  const plain = path.join(dir, path.parse(input).name + "." + ext);
+  if ((mode === "skip" || mode === "overwrite") && !same(plain, input) && !inSet(taken, plain) && exists(plain))
+    return { out: plain, action: mode === "skip" ? "skip" : "replace" };
+  return { out: outputPath(input, ext, dir, exists, taken), action: "write" };
+}
+
+module.exports = { outputPath, decide, safeRel, same };

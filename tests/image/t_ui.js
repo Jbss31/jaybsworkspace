@@ -107,6 +107,11 @@ const check = (name, cond, extra) => { if (cond) ok++; else { bad++; console.log
   await fr.click("[data-tab=format]"); await fr.selectOption("#panel select", "webp");
   await fr.click("#bGo");
   await fr.waitForFunction(() => /Finished/.test(document.getElementById("sum").textContent), null, { timeout: 60000 });
+  await fr.waitForSelector("#report", { timeout: 5000 });
+  const rep = await fr.textContent("#report");
+  check("raport: przekonwertowane 5, błędy 2 (nieczytelne pliki)", /REPORT/.test(rep) && /Converted5/.test(rep) && /Errors2/.test(rep) && /broken\.png/.test(rep) && /old\.bmp/.test(rep), rep);
+  await fr.press("#report button.pri", "Escape");
+  check("raport: Esc zamyka", !(await fr.$("#report")));
   const files = fs.readdirSync(out).sort();
   check("konwersja: 5 plików WebP w folderze wyjściowym", JSON.stringify(files) === JSON.stringify(["alpha.webp", "anim.webp", "exif6.webp", "logo.webp", "photo.webp"]), files);
   check("animacja zachowana w pliku", (await sharp(path.join(out, "anim.webp")).metadata()).pages === 6);
@@ -134,7 +139,7 @@ const check = (name, cond, extra) => { if (cond) ok++; else { bad++; console.log
   for (const f of ["jpg", "gif", "tiff", "avif", "webp"]) { await fr.selectOption("#panel select", f); await page.waitForTimeout(150); }
   const miss = await fr.evaluate(() => [...JI18N.missing]);
   const allowed = /^(Image Converter|IMAGE CONVERTER.*|Preset|FORMAT|WebP|PNG|JPG|AVIF|GIF|TIFF|BMP|ICO|Effort|Chroma|Progressive|4:2:0.*|4:4:4.*|LZW.*|Deflate.*|JPEG.*|Slider|Fit|Smaller file \(mozjpeg\)|Format|Folder|Dithering|(BMP|ICO) \(stage e\))$/;
-  const left = miss.filter(s => !allowed.test(s) && !/[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]|\(etap e\)/.test(s)); if (process.env.SHOWMISS) console.log(left.join("\n")); check("PL: brak nieprzetłumaczonych tekstów", left.length === 0, left);
+  const left = miss.filter(s => !allowed.test(s) && !/[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]|\(etap e\)/.test(s) && !/^(\/|[A-Za-z]:\\)/.test(s)); // ścieżki plików to dane, nie teksty if (process.env.SHOWMISS) console.log(left.join("\n")); check("PL: brak nieprzetłumaczonych tekstów", left.length === 0, left);
   await page.screenshot({ path: path.join(process.env.SHOTS || dir, "ui_pl.png") });
   await page.evaluate(() => JI18N.setLang("en", { broadcast: true })); await page.waitForTimeout(200);
   check("EN po powrocie: wiersz 'done'", /done/.test(await fr.textContent("#qlist .row.done .m")));

@@ -12,11 +12,18 @@ const { makeSamples } = require("./samples");
   const S = await makeSamples(sharp, dir);
   const H = await launch({ w: 1280, h: 800 });
   const { page, fr, st } = H;
-  st.pick = [S.png, S.gif, S.photo, S.broken]; await fr.click("#bAdd");
+  st.pick = [S.png, S.gif, S.photo, S.exif, S.svg, S.broken]; await fr.click("#bAdd");
   await fr.waitForFunction(() => document.getElementById("cmp").classList.contains("has") && document.getElementById("pbusy").hidden, null, { timeout: 20000 });
   await fr.selectOption("#panel select", "jpg");
   await fr.waitForFunction(() => /^JPG/.test(document.getElementById("fA").textContent), null, { timeout: 20000 });
-  await fr.click("#zIn"); await fr.click("#zIn");
+  await fr.click("#bGo"); await fr.waitForSelector("#report", { timeout: 30000 });
+  for (const lang of ["en", "pl"]) for (const t of [0, 9, 15]) {
+    await page.evaluate(([l, i]) => { JI18N.setLang(l, { broadcast: true }); const s = document.getElementById("theme"); s.value = i; s.dispatchEvent(new Event("change")); }, [lang, t]);
+    await page.waitForTimeout(200); await page.screenshot({ path: path.join(outDir, `report_${lang}_${t}.png`) });
+  }
+  await fr.press("#report button.pri", "Escape");
+  await fr.click("#qlist .row:nth-child(3)"); await fr.waitForFunction(() => document.getElementById("pbusy").hidden && /^JPG · 1200/.test(document.getElementById("fA").textContent), null, { timeout: 20000 });
+  await fr.click("#zIn"); await fr.click("#zIn"); await page.mouse.move(5, 5);
   const n = await page.evaluate(() => JTHEMES.names.length);
   for (const lang of ["en", "pl"]) {
     await page.evaluate(l => JI18N.setLang(l, { broadcast: true }), lang); await page.waitForTimeout(200);
