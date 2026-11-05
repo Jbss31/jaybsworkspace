@@ -267,7 +267,7 @@ Równolegle inny czat pracuje nad Video Editorem na gałęzi `video-editor` (do 
 
 ### Etapy
 a) zakładka, kafelek, pusty ekran — **zrobione (2026-11-04)** · b) prototyp: wczytanie, analiza, widok nut, eksport .mid — **zrobione (2026-11-05, commit `8450c3b` na `midi-extractor`)** ·
-c1) edycja nut — **kod gotowy (2026-11-05), czeka na test użytkownika** · c2) odsłuch · c3) tempo, tonacja, kwantyzacja, parametry · c4) przeciąganie do DAW ·
+c1) edycja nut — **zrobione (2026-11-05, `abede8d`)** · c2) odsłuch · c3) tempo, tonacja, kwantyzacja, parametry · c4) przeciąganie do DAW ·
 d1) silnik Demucs + postęp · d2) odtwarzacz ścieżek, eksport WAV · d3) „ścieżka → MIDI”.
 
 ### Zmiany we WSPÓLNYCH plikach (do łączenia gałęzi)
@@ -349,3 +349,64 @@ Gałąź ma `.gitignore` z `main` (`node_modules/`). Kopię usunąć po sprawdze
   suwak po edycji + Ctrl+Z, nazwa C5, eksport po edycji, okno skrótów po polsku, 0 błędów w konsoli).
 - Zmiany tylko w plikach modułu: `modules/midi/{app.js,roll.js,index.html}`, `shared/lang/pl.midi.js`. Wspólne pliki bez zmian
   (`shared/keys.js` jest tylko wczytywany).
+
+### Stan na 2026-11-05 wieczorem (weryfikacja przed Stem Extractorem)
+- `midi-extractor` połączona z `main` przez Pull Request (`main` = `ca3443a`); lokalna gałąź dogoniła `main` (fast-forward, bez konfliktów).
+- Sprawdzone w prawdziwym programie (`npm start`, sterowanie komputerem): hub (6 kafelków), Audio Visualizer, Video Editor, Beat Renamer,
+  LUFS Meter, Audio Converter (ffmpeg 6.1.1 gotowy), MIDI Extractor (NOTES/STEMS, silnik i model wczytane — brak komunikatu o błędzie).
+- **Naprawa PROJEKT.md:** do commita scalenia `97b0529` (a przez PR także na `main`) trafiła stara wersja tego pliku ze znacznikami
+  konfliktu i bez sekcji czatu Video Editora (zasady z 2026-11-05, gałęzie, etapy 20–22, „Zmiany we wspólnych plikach”). Najpewniej
+  VS Code zapisał starą, otwartą kopię pliku. Przywrócona połączona wersja (sekcje 1–10 z `main` sprzed scalenia, 11–12 MIDI).
+  Uwaga dla czatu Video Editora: jego nowsza wersja PROJEKT.md (gałąź `video-editor`) przy łączeniu z `main` może znów dać konflikt
+  w tym pliku — rozwiązywać przez zachowanie obu części, bez „Accept current/incoming”.
+- Zasada: **przed `git add PROJEKT.md` zamknąć ten plik w VS Code** (albo upewnić się, że nie ma kropki ● „niezapisane”).
+- Następny krok: Stem Extractor (etap d) — plan do akceptacji użytkownika (patrz niżej).
+
+### ⏸ PRZERWA W PRACY (od 2026-11-05 21:30) — punkt wznowienia
+**Gdzie skończyłem:** gałąź `midi-extractor` = `main` (`ca3443a`) + commit `890a496` (naprawa PROJEKT.md) + commit z tym wpisem.
+Program działa (sprawdzone w prawdziwym programie 2026-11-05 20:48). Plan Stem Extractora przedstawiony w czacie, **czeka na akceptację
+i odpowiedzi** — kodu Stem Extractora jeszcze nie ma (widok STEMS to tylko nieaktywny układ z etapu a).
+
+**Zrobione w MIDI Extractorze:** a) zakładka/kafelek · b) analiza audio→MIDI (Basic Pitch), mapa cieplna, suwaki, eksport .mid ·
+c1) edycja nut, cofanie, skróty (moduł `midi` w JKEYS), nazwy oktaw jak w FL (C5 = MIDI 60).
+
+**Niedokończone / do zrobienia (kolejność ustalona z użytkownikiem 2026-11-05):**
+- d1) Stem Extractor — silnik: pobieranie modelu (SHA-256, `%APPDATA%\Jaybs Workspace\models`, przycisk „Mam ten plik…”),
+  proces w tle (Electron `utilityProcess`, onnxruntime-node, DirectML → awaryjnie CPU z wyraźnym komunikatem), tryb szybki,
+  postęp + szacowany czas + anulowanie (zakończenie procesu), ścieżki jako tymczasowe WAV; pomiar czasów na sprzęcie użytkownika.
+- d2) widok STEMS: fale, odsłuch oryginału i ścieżek (solo/mute/głośność, spacja), przełącznik Szybki/Dokładny (zapamiętany), tryb dokładny.
+- d3) ścieżka → MIDI (do widoku NOTES + analiza), eksport WAV, przeciąganie do DAW (`webContents.startDrag`) — także .mid z NOTES (dawne c4).
+- c2) odsłuch MIDI (oryginał / MIDI prostym brzmieniem: pianino, bas, synth / oba) — po stemach.
+- c3) tempo i tonacja (algorytm skopiować z Beat Renamera do plików modułu, bez zmian w Renamerze), ręczna korekta, kwantyzacja,
+  zakres wysokości (parametry `lo`/`hi` są już w `core/bp.js`), pitch bend jako opcja — po stemach.
+
+**Plan Stem Extractora (przedstawiony 2026-11-05):**
+| Tryb | Model | Pobranie | Licencja | Czas 30 s sampla (szacunek; GPU DirectML / CPU 5600X) |
+|---|---|---|---|---|
+| Szybki | HTDemucs fp16 (Meta; eksport ONNX `kickvn/htdemucs-onnx`) | ~88 MB | MIT | ~2–5 s / ~8–20 s |
+| Dokładny | HTDemucs „ft”, 4 modele po jednym na ścieżkę (eksport `monteslu/htdemucs-ft-webgpu`) | ~336 MB | MIT | ~5–12 s / ~25–60 s |
+- Wejście modeli: stereo 44,1 kHz, odcinki 343 980 próbek (~7,8 s); STFT/iSTFT (n_fft 4096, hop 1024) **poza modelem** — do napisania
+  w `modules/midi/core/demucs.js` (bez DOM, pod C++/VST3) + opis w `ALGORYTM.md`. Kolejność wyjść (kickvn): drums, bass, other, vocals.
+- Ryzyko: eksport „ft” był robiony pod przeglądarkę (WebGPU, wejście `mag` zamiast `spec`, część węzłów wymuszona na CPU) — sprawdzić z DirectML
+  w d1; przy NaN w fp16 → wersja fp32. Gdyby nie działał — zaproponować zamiennik przed wdrożeniem.
+- Bez nowych bibliotek (onnxruntime-node 1.31.1 ma już DirectML). Modele poza Gitem i poza .exe; GitHub Actions bez zmian.
+- Odrzucone: modele RoFormer (lepsze, ale niejasne licencje wag); CUDA (onnxruntime-node ma CUDA tylko na Linuksa).
+
+**Otwarte pytania do użytkownika (z planu Stem Extractora):**
+1. Skąd pobierać modele: A) Hugging Face z przypiętą wersją + SHA-256 (proponowane na teraz) czy B) własne publiczne repo GitHub
+   (np. `jaybs-models`, Release; pewniejsze — proponowane przed udostępnianiem programu innym)?
+2. Czy model szybki dołączyć do .exe (+88 MB)? Propozycja: nie.
+3. Perkusja → MIDI: wyłączyć przycisk (Basic Pitch nie rozpoznaje perkusji)? Propozycja: tak, z podpowiedzią.
+4. Eksport WAV: pytać o folder raz i zapamiętać (domyślnie „<nazwa sampla> stems” obok sampla)?
+5. Maksymalna długość sampla 10 minut — wystarczy?
+6. Sample testowe: 3–4 fragmenty ~30 s z wokalem, perkusją i basem (różne gatunki) do `test-samples/`.
+- Wcześniejsze, nadal aktualne: plik modelu Basic Pitch pobierany z gałęzi `main` repozytorium Spotify (adres w `scripts/get-models.js`
+  z SHA-256) — przy okazji przypiąć adres do konkretnego commita.
+
+**Uwagi przy wznowieniu:**
+- Zacząć od weryfikacji jak 2026-11-05: gałąź, `git fetch`, porównanie z `origin/main` (czat Video Editora mógł coś scalić),
+  `npm install`, `npm start`, sprawdzenie modułów.
+- Przed `git add PROJEKT.md` zamknąć ten plik w VS Code (incydent z 2026-11-05).
+- Claude nie ma terminala na komputerze użytkownika: komendy Gita/npm wpisuje użytkownik; Claude czyta stan Gita z
+  `F:\JAYBS-WORKSPACE\jaybsworkspace\.git\worktrees\jaybsworkspace-midi` (dostęp do odczytu przyznany), sprawdza program przez
+  sterowanie komputerem (aplikacja `node_modules\electron\dist\electron.exe`; nie używać „otwórz aplikację”, bo uruchamia puste okno Electrona).
