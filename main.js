@@ -133,6 +133,10 @@ ipcMain.handle("vid", async (e, name, args) => {
   } catch (err) { return { ok: false, err: String(err && err.message || err) }; }
 });
 
+// ---------- MIDI Extractor (modele ONNX, zapis .mid) - cała logika w midi/engine.js ----------
+try { require("./midi/engine").register({ ipcMain, dialog, app, getWin: () => win }); }
+catch (e) { console.error("MIDI Extractor: brak silnika midi/engine.js", e); }
+
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
   // Dzwiek systemowy (loopback) dla przycisku "System audio" w Visualizerze

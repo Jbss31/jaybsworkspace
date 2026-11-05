@@ -2,7 +2,7 @@
 
 > Plik roboczy dla kolejnych sesji z Claude. **Na początku każdej sesji przeczytaj go najpierw.**
 > Źródłem prawdy jest KOD w tym folderze, nie opisy z rozmów.
-> Ostatnia aktualizacja: 2026-11-05 (połączenie dwóch wersji tego pliku, nowe zasady pracy równoległej, `.gitignore`).
+> Ostatnia aktualizacja: 2026-11-04 (przejęcie pracy przez nowy czat).
 
 ---
 
@@ -61,14 +61,13 @@ Stare projekty muszą się wczytywać (sanitize uzupełnia brakujące pola).
 - Nowe teksty UI w VE wymagają wpisu w `shared/lang/en.videoeditor.js`.
 - Szybki „seek” w eksporcie VE był wypróbowany i **odrzucony** (niezgodność pikseli).
 - Zasady pracy: małe etapy, testy po każdym etapie, uczciwe raportowanie, nie psuć działających funkcji, stare projekty muszą się wczytywać,
-  duże zmiany (render, automatyzacja, VST, architektura) najpierw jako plan do akceptacji. Commit i push robi użytkownik (patrz sekcja 7).
+  duże zmiany (render, automatyzacja, VST, architektura) najpierw jako plan do akceptacji. Commit i push robi użytkownik w VS Code.
 
 ## 4. Lista zadań — status
 
-Stan sprawdzony w kodzie: **`main` = `1b63032`** (2026-11-05; folder użytkownika = GitHub `main`).
-Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21) i brakowało w nim etapów 16–18 — po Pull użytkownika
-(`84cfed6`, PR #24) wszystkie były w kodzie; buildy #22–#24 zielone. Potem PR #25 (testy + ten plik) i commity użytkownika z `.gitignore`.
-
+Stan sprawdzony w kodzie lokalnym: **`main` = `d63f3c9` (Merge PR #21), pobrane 2026-11-04 17:22.**
+Stan sprawdzony w kodzie lokalnym: **`main` = `84cfed6` (Merge PR #24), Pull 2026-11-04 20:23.** Lokalny folder = GitHub `main` (te same commity, buildy #22–#24 zielone).
+g
 ### Zrobione (jest w kodzie)
 - PR #1 sprzątanie; PR #2 Etap 1 (B1 stałe przyciski play, C1 nazwy ścieżek, C8 skrót „/”, C11 F11 per moduł).
 - PR #3–#6 tłumaczenia EN/PL: hub, VE, Visualizer, Renamer, LUFS, Converter.
@@ -82,42 +81,60 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
 - A1 etap 1 (PR #20): `xFrameSource` w Visualizerze (wydzielone źródło klatek eksportu).
 - A3 etap 2 (PR #21): krzywe Béziera między kluczami (ostatni commit w lokalnym `main`).
 
+<<<<<<< HEAD
+### Niejasne — opisane w przekazaniu jako „scalone”, ale BRAK ich w lokalnym kodzie
+- **Etap 16 (PR #22):** nawigacja po osi czasu VE (blokada lewej krawędzi na 0, pasek poziomy, auto-przewijanie, zoom względem kursora, Alt+kółko, napis „Upuść pliki”).
+  W kodzie: oś nadal pozwala przewinąć do −5 s, brak tych zmian.
+- **Etap 17 (PR #23):** klip „Visualizer+” w VE — brak plików `modules/videoeditor/ve-vz.js` i `modules/visualizer/vzhost.js`.
+- **Etap 18 (PR #24):** edytor krzywych pod osią czasu — brak pliku `modules/videoeditor/ve-crv.js`.
+- → Do wyjaśnienia: czy wystarczy zrobić Pull (zmiany są na GitHubie), czy te etapy nigdy nie trafiły do repozytorium.
+
+### Do zrobienia
+- **A2** szybkość renderu VE: czeka na liczby z linii pomiaru eksportu z prawdziwego komputera. Kandydaci: enkoder GPU (NVENC/QSV/AMF z awaryjnym x264), szybsza korekcja kolorów.
+=======
 - Etap 16 (PR #22): nawigacja po osi czasu VE (blokada lewej krawędzi na 0, limit z prawej, pasek poziomy, auto-przewijanie, zoom względem kursora, Alt+kółko, naprawa napisu „Upuść pliki”).
 - Etap 17 (PR #23): klip „Visualizer+” w VE (`ve-vz.js`, `modules/visualizer/vzhost.js`; silnik klatek w ukrytej ramce `?vz=1`, okno „Zmień wygląd…”).
 - Etap 18 (PR #24): edytor krzywych automatyzacji pod osią czasu (`ve-crv.js`, przycisk „Krzywe” / ∿).
 
-- Etap 22 (2026-11-05): okno „Zmień wygląd…” Visualizer+ w naturalnej wielkości (bez pomniejszania); głośność w Visualizerze:
-  suwak 150 px + przeciągane pole „80%” (jak w panelach; dwuklik na suwaku = 80 %); ostrzeżenie dla osób światłoczułych raz na
-  uruchomienie programu (`sessionStorage.jaybs_warn_shown`), po „Don't show this again” nigdy (`localStorage.jaybs_warn`);
-  naprawa: ukryty silnik Visualizer+ (adres z `&eng=1`) pokazywał ostrzeżenie i zabierał fokus — spacja przestawała działać w VE.
-
 ### Czeka na test użytkownika (w prawdziwym programie)
-- Etapy 16–18: użytkownik sprawdził 2026-11-05 — działają. Visualizer+ „działa średnio” (dwa błędy poniżej).
-- Etap 22 — czeka na test użytkownika.
-
-### W trakcie (plan zatwierdzony 2026-11-05)
-- **Zacinanie Visualizer+ przy przechodzeniu między klipami** (zgłoszenie użytkownika). Odtworzone: na granicy klipu nowy silnik
-  startuje dopiero wtedy (ładowanie ramki + wczytanie CAŁEGO pliku wideo + dekodowanie dźwięku + rozbieg) — zmierzone 0,34 s
-  (mały plik) do 3,1 s (plik 346 MB) bez obrazu. Przyczyny: (1) brak przygotowania z wyprzedzeniem, (2) zamykanie silnika po 8 s
-  i ponowne dekodowanie, (3) błąd dekodowania = obietnica, która nigdy się nie kończy (klip stoi na stałe),
-  (4) gdy silnik nie nadąża — restart z rozbiegiem co ~2 s (kółko restartów). Plan: przygotowanie następnego klipu ~3 s wcześniej
-  (dwa silniki na zmianę), dźwięk dekodowany raz na uruchomienie (z limitem pamięci), komunikat zamiast zawieszenia,
-  adaptacyjna liczba klatek podglądu (20→15→10) zamiast restartów, test z kilkoma klipami i dużym plikiem.
-- **Źródło dźwięku „cała oś czasu (miks)”** dla Visualizer+ — użytkownik używa JEDNEGO długiego klipu Visualizer+ na całą oś
-  (dziś klip słucha tylko jednego pliku i za jego końcem obraz staje). Plan do akceptacji przed rozpoczęciem.
+- Etapy 16–18 jeszcze nie sprawdzone przez użytkownika w .exe / `npm start` (testy automatyczne przechodzą — sekcja 8).
 
 ### Do zrobienia
 - **A2** szybkość renderu VE — **odłożone, nie jest priorytetem (decyzja użytkownika 2026-11-04)**. Gdy wrócimy: potrzebne liczby z linii „Średnio na klatkę”. Kandydaci: enkoder GPU (NVENC/QSV/AMF z awaryjnym x264), szybsza korekcja kolorów.
+>>>>>>> 4f7ffff7945a50484451de6eb187e842a71b5a4e
 - **A4**: drobne bezpieczne dodatki (propozycje: eksport GIF / H.265, napisy SRT) — każdy do akceptacji. Poza zakresem na razie: proxy, mikser/EQ, maski, tracking, multicam, zagnieżdżone klipy.
 - Po testach użytkownika: Visualizer+ (obrazy/maskotka, szybszy podgląd), skok do następnego klipu, minimapa osi czasu, skrót do edytora krzywych.
 - Tłumaczenie natywnych tytułów okien dialogowych (proces główny).
 
 ## 5. Znane błędy i ryzyka
 
+<<<<<<< HEAD
+=======
+- Okno „Zmień wygląd…” (Visualizer+): przy pierwszym otwarciu pokazuje się ostrzeżenie dla osób światłoczułych z Visualizera
+  (znika po „Rozumiem” / „Nie pokazuj ponownie”, pamięć wspólna z modułem Visualizer). Do decyzji użytkownika, czy to zmieniać.
+>>>>>>> 4f7ffff7945a50484451de6eb187e842a71b5a4e
 - Rzadkie, niewyjaśnione niepowodzenia testów z poprzedniej sesji: „freeze constant” (render VE), tytuł podpowiedzi po zmianie języka.
 - VE: głośność z klatek kluczowych nie jest uwzględniana w eksportowanym dźwięku (stała głośność + fade’y).
 - Podgląd z dużą liczbą efektów może zwalniać (eksport liczony klatka po klatce, więc wynik się nie zmienia).
 - Nigdy nie przetestowano: prawdziwy `.exe` na Windows, ffmpeg na Windows, wydajność CPU/GPU, touchpad, natywne okna Electrona, prawdziwy F11.
+<<<<<<< HEAD
+- Testy automatyczne z poprzednich sesji (w `/tmp` tamtej sesji) **przepadły** — trzeba je odtworzyć; nie wolno twierdzić, że przechodzą.
+
+## 6. Otwarte pytania
+
+1. Etapy 16–18: Pull czy brak w repozytorium? (patrz sekcja 4).
+2. Pełny zapis poprzedniej rozmowy oraz listy zadań (prompt główny i prompt z poprawkami) — nie zostały dołączone do nowej sesji.
+3. Liczby z pomiaru eksportu (A2) z prawdziwego komputera.
+
+## 7. Sprawdzenia wykonane w tej sesji (2026-11-04)
+
+- Składnia wszystkich plików `.js` (`node --check`): bez błędów.
+- Każda strona (hub + 5 modułów) otwarta w przeglądarce Chromium (poza Electronem): 0 błędów w konsoli.
+  Konwerter pokazuje „Cannot connect to the conversion engine” — to oczekiwane poza Electronem.
+- NIE uruchomiono `npm start` / Electrona (brak dostępu do wiersza poleceń na komputerze użytkownika).
+
+## 8. Dziennik zmian sesji
+=======
 - Testy z poprzednich sesji (w `/tmp` tamtej sesji) przepadły. Nowe testy etapów 16–18 są w repozytorium: `tests/ve/`.
   Starsze zakresy (render, eksport ogólny, Visualizer, motywy itd.) nie mają jeszcze odtworzonych testów.
 
@@ -126,64 +143,16 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
 1. Kolejność dalszej pracy (A4: GIF / H.265 / napisy SRT, poprawki po teście etapów 16–18) — do ustalenia z użytkownikiem.
 2. Pełne treści pierwotnych instrukcji (prompt główny, poprawki) znane tylko ze streszczenia w `ZAPIS_ROZMOWY` — jeśli coś będzie niejasne, pytać.
 
-Rozwiązane (2026-11-04): etapy 16–18 były na GitHubie (wystarczył Pull); zapis poprzedniej rozmowy dostarczony;
-A2 odłożone — szybszy eksport nie jest teraz priorytetem.
-Rozwiązane (2026-11-05): A4 zaczyna się od eksportu GIF (po poprawkach Visualizer+); ostrzeżenie — raz na uruchomienie programu,
-po „Nie pokazuj ponownie” nigdy; suwak głośności — chodziło o okno „Zmień wygląd…”.
+## 7. Sposób pracy (ustalony 2026-11-04)
 
-## 7. Sposób pracy i zasady (aktualne od 2026-11-05)
-
-### Kto co robi
-- Claude zmienia pliki **w folderze użytkownika** `F:\JAYBS-WORKSPACE\jaybsworkspace` (gałąź `video-editor`, patrz niżej), testuje je
-  na kopii w chmurze i po każdym etapie proponuje mały commit z opisem.
-- **Commit i push robi wyłącznie użytkownik** (VS Code). Claude nie robi `git push`.
-- (Historia: 2026-11-04 przez krótko obowiązywał „sposób A” — Claude wysyłał gałąź + PR i scalał po zielonym buildzie; tak powstał PR #25.
-  Od 2026-11-05 ten sposób NIE obowiązuje.)
+- **Sposób A (wybrany przez użytkownika 2026-11-04):** Claude pracuje na kopii repozytorium w chmurze: własna gałąź na etap → testy →
+  push → Pull Request → czekanie na zielony build GitHub Actions → scalenie do `main` → **użytkownik robi tylko Pull w VS Code**.
+  Użytkownik nie robi commitów. Nie zmieniać plików bezpośrednio w folderze użytkownika (rozjazd z GitHubem blokuje Pull).
+- Pull w VS Code: panel Source Control (`Ctrl+Shift+G`) → „…” → Pull (albo ikona synchronizacji na dolnym pasku, gałąź `main`).
 - Uruchamianie programu u użytkownika: VS Code → Terminal → New Terminal → `npm start`.
-- Claude NIE ma wiersza poleceń na komputerze użytkownika (tylko odczyt/zapis plików w folderze projektu), więc nie może tam uruchomić
-  `git status` — porównuje pliki z GitHubem. Ma zgodę na sterowanie komputerem (zrzuty ekranu + klikanie) do testów w prawdziwym programie.
-- Pliki na dysku użytkownika mają końce linii CRLF (Git dla Windows je zamienia); nowe/zmieniane pliki zapisywać też z CRLF.
+- Claude NIE ma wiersza poleceń na komputerze użytkownika. Ma zgodę na sterowanie komputerem (zrzuty ekranu + klikanie)
+  do testów w prawdziwym programie, gdy to potrzebne.
 - Gałęzie kopii zapasowych: `backup-przed-etapem-1`, `backup-przed-etapem-a`.
-
-### Gałęzie (od 2026-11-05)
-| Gałąź | Do czego | Kto |
-|---|---|---|
-| `video-editor` | **Cała praca tego czatu** (Video Editor i przydzielone zadania). Folder `F:\JAYBS-WORKSPACE\jaybsworkspace`. | ten czat (Claude) + commity/push użytkownika |
-| `main` | Stabilna wersja programu. Zmiany trafiają tu **dopiero po testach użytkownika, przez Pull Request na GitHubie** (robi to użytkownik). | użytkownik |
-| `midi-extractor` | Moduł MIDI Extractor, folder `F:\JAYBS-WORKSPACE\jaybsworkspace-midi`. **Nie ruszać.** | inny czat |
-
-- Claude pracuje wyłącznie na `video-editor`: nie przełącza się na `main` ani inne gałęzie i nie łączy gałęzi bez zgody użytkownika.
-- Claude nie robi `git push` — wysyłanie robi użytkownik.
-- Claude nie ma wiersza poleceń na komputerze użytkownika: aktualną gałąź sprawdza, czytając plik `.git/HEAD`
-  (odpowiednik `git branch --show-current`) **przed każdym zapisem plików**. Gdy folder jest na innej gałęzi niż `video-editor`
-  — nic nie zapisuje i pyta użytkownika. Gałąź `video-editor` utworzona 2026-11-05 z `main` (`1b63032`).
-
-### Praca równoległa: moduł MIDI EXTRACTOR (inny czat)
-- Inny czat buduje moduł **MIDI Extractor** (audio → MIDI, rozdzielanie ścieżek; osobna zakładka i kafelek w hubie)
-  w folderze `F:\JAYBS-WORKSPACE\jaybsworkspace-midi`, na gałęzi `midi-extractor`. Na koniec zostanie połączony z `main`
-  (tak samo jak `video-editor` — przez Pull Request po testach użytkownika).
-- Ten czat (Video Editor) pracuje tak, aby to połączenie było jak najprostsze:
-  1. Zajmuje się tylko Video Editorem i przydzielonymi zadaniami. **Nic związanego z MIDI Extractorem.**
-  2. **Nie wchodzi** do folderu `jaybsworkspace-midi` i niczego w nim nie zmienia ani nie usuwa.
-  3. Bez wyraźnej zgody użytkownika **nie uruchamia** komend Gita zmieniających gałęzie lub historię:
-     merge, rebase, reset, checkout innej gałęzi, branch -d, worktree remove, push --force (oraz żadnego push).
-  4. **Pliki wspólne** (hub, nawigacja, system tłumaczeń `shared/i18n.js` i `shared/lang/*`, motywy, skróty klawiszowe,
-     `package.json`, `main.js`, `preload.js`, `host.js`, `.github/`) zmienia tylko gdy to naprawdę konieczne i jak najmniej.
-     Każdą taką zmianę wpisuje do sekcji **„Zmiany we wspólnych plikach”** (sekcja 10): plik, co, po co.
-  5. Nowe tłumaczenia lub ustawienia dopisuje **na końcu** odpowiednich sekcji; bez przestawiania i przeformatowywania istniejących.
-     Żadnych kosmetycznych zmian (formatowanie, kolejność, nazwy) we wspólnych plikach przy okazji.
-  6. Nowa biblioteka (`npm install`) — **najpierw zapytać** użytkownika.
-  7. Po każdym etapie: mały, konkretny commit z opisem (częste małe commity ułatwiają łączenie).
-
-### Zasady Gita: `.gitignore` i commity
-- **Nigdy** nie dodawać do Gita `node_modules/` ani plików wygenerowanych: zbudowane `.exe`, instalatory, `dist/`, pliki tymczasowe,
-  cache (`.fontcache/`), logi. (2026-11-04 do commita trafił `node_modules` z `electron.exe` 180 MB i GitHub odrzucił wysyłkę;
-  użytkownik naprawił to dodając `.gitignore`.)
-- Przed zaproponowaniem commita: sprawdzić listę zmienionych plików (odpowiednik `git status`) — żadnych takich plików
-  i żadnych plików większych niż kilka MB.
-- `package-lock.json` jest w repozytorium (dodany przez użytkownika) — to nie jest plik wygenerowany do ignorowania.
-- Uwaga: `npm run fonts` uruchomione lokalnie nadpisuje śledzony plik `modules/visualizer/fonts/fonts.js` — tej zmiany nie commitować
-  (czcionki dokłada build w GitHub Actions). Same pobrane czcionki `*.woff2` są w `.gitignore`.
 
 ## 8. Sprawdzenia wykonane w tej sesji (2026-11-04)
 
@@ -200,33 +169,129 @@ po „Nie pokazuj ponownie” nigdy; suwak głośności — chodziło o okno „
   - `t_crv` 21 — etap 18, prawdziwa mysz (dwuklik, przeciąganie, prawy przycisk, uchwyty Béziera, wstawianie bez zmiany kształtu,
     pola liczbowe, Delete, undo, zoom wartości, ∿ w panelu, Esc, zapis);
   - `t_i18n_nowe` 4 — nowe UI po angielsku (detektor sprawdzony: na wersji PL zgłasza błędy).
-  - `t_vz_okno` 19 (2026-11-05, etap 22) — fokus/spacja po dodaniu Visualizer+, ostrzeżenie w 3 „uruchomieniach” programu
-    (profil przeglądarki zachowuje localStorage), naturalna wielkość okna, głośność myszą (przeciąganie, Shift, klik w suwak,
-    dwuklik, wpisanie wartości), moduł Visualizer. Na kodzie sprzed etapu 22 wykrywa 5 błędów.
-  - Cały zestaw 2026-11-05 po etapie 22: **85 kontroli, 0 błędów**. Harness: opcja `profile` (trwały profil przeglądarki).
 - NIE uruchomiono `npm start` / Electrona / .exe.
 
 ## 9. Dziennik zmian sesji
+>>>>>>> 4f7ffff7945a50484451de6eb187e842a71b5a4e
 
 | Data | Etap | Pliki | Opis |
 |---|---|---|---|
 | 2026-11-04 | 0 | `PROJEKT.md` | Utworzenie tego pliku (bez zmian w kodzie). |
+<<<<<<< HEAD
+=======
 | 2026-11-04 | 19 | `tests/ve/*`, `PROJEKT.md` | Testy automatyczne etapów 16–18 w repozytorium (bez zmian w programie). |
-| 2026-11-05 | 20 | `.gitignore`, `PROJEKT.md` | `.gitignore` uzupełniony o pliki wygenerowane; PROJEKT.md połączony w jedną wersję + zasady pracy równoległej. |
-| 2026-11-05 | 21 | `PROJEKT.md` | Zapisana organizacja gałęzi (`video-editor` / `main` / `midi-extractor`). |
-| 2026-11-05 | 22 | `modules/videoeditor/ve-vz.js`, `modules/visualizer/index.html`, `tests/ve/*`, `PROJEKT.md` | Okno „Zmień wygląd…” w naturalnej wielkości, głośność jak suwaki w panelach, ostrzeżenie raz na uruchomienie, naprawa fokusu/spacji. |
+>>>>>>> 4f7ffff7945a50484451de6eb187e842a71b5a4e
 
-## 10. Zmiany we wspólnych plikach
+## 10. Git — zasady obowiązkowe (od 2026-11-05)
+Powód: 2026-11-04 do commita na `main` przypadkiem trafił `node_modules` (m.in. `electron.exe` 180 MB) i GitHub odrzucił wysyłkę.
+- **Nigdy** nie dodajemy do Gita: `node_modules/`, plików wygenerowanych (zbudowane `.exe`, instalatory, `dist/`), modeli AI
+  pobieranych osobno (`*.onnx` itp.), cache, logów, sampli testowych.
+- Przed zaproponowaniem commita Claude sprawdza `git status` (lub listę zmienionych plików) i upewnia się, że nie ma tam takich plików
+  ani plików większych niż kilka MB. W propozycji commita podaje **dokładną listę plików** do dodania (bez „stage all”).
+- Modele AI: nie w repozytorium. Mały model Basic Pitch pobiera skrypt `scripts/get-models.js` (`npm run models`, sprawdzanie SHA-256) —
+  lokalnie i przy `npm run dist` (także w GitHub Actions), więc trafia do .exe. Duży model Demucs pobiera program przy pierwszym użyciu (sekcja 11).
+  Folder `midi/models/` ma własny `.gitignore` (`*.onnx` itd.), `test-samples/` też.
+- **Claude nie robi `git push`** (ani commitów). Commit i wysyłkę na GitHuba robi użytkownik.
 
-Każda zmiana pliku wspólnego dla całego programu (hub, nawigacja, tłumaczenia, motywy, skróty, `package.json`, pliki startowe,
-konfiguracja repozytorium) — plik, co zmieniono i po co. Ułatwia łączenie z gałęzią `midi-extractor`.
+## 11. MIDI Extractor (gałąź `midi-extractor`, folder `F:\JAYBS-WORKSPACE\jaybsworkspace-midi`)
 
-| Data | Plik | Co zmieniono | Po co |
-|---|---|---|---|
-| 2026-11-04 | `PROJEKT.md` (nowy) | Utworzenie pliku. | Opis projektu dla kolejnych sesji. |
-| 2026-11-04 | `tests/ve/*` (nowe) | Testy automatyczne VE; nie trafiają do .exe. | Sprawdzanie etapów 16–18. |
-| 2026-11-05 | `.gitignore` | Dopisane na końcu: `dist/`, `.fontcache/`, `modules/visualizer/fonts/*.woff2`, `*.log`, `npm-debug.log*`, `Thumbs.db`, `desktop.ini`, `.DS_Store`. Wpis `node_modules/` bez zmian. | Żeby wyniki budowania, cache czcionek, logi i pliki systemowe nie trafiały do repozytorium. |
+Równolegle inny czat pracuje nad Video Editorem na `main`. Ten moduł: jak najwięcej w nowych plikach, Video Editora nie ruszamy.
 
-Pliki wspólne programu (hub, `shared/*`, `main.js`, `preload.js`, `host.js`, `package.json`, `.github/`) — **bez zmian** od przejęcia
-(stan 2026-11-05). Zmiany w modułach (nie są plikami wspólnymi, ale dla porządku): etap 22 — `modules/videoeditor/ve-vz.js`,
-`modules/visualizer/index.html` (pasek odtwarzacza: grupa „VOL” + pole `#volv`; ostrzeżenie `#wrn`).
+### Ustalenia (zaakceptowane przez użytkownika 2026-11-04)
+- Jedna zakładka **MIDI EXTRACTOR** z dwoma widokami w środku: **NOTES** (audio → MIDI) i **STEMS** (rozdzielanie ścieżek).
+- Audio → MIDI: **Basic Pitch** (Spotify, Apache 2.0), model ONNX. Surowe prawdopodobieństwa (note/onset/contour) → mapa cieplna, suwak progu.
+- Ścieżki: **HTDemucs** (Meta, MIT), ONNX, 4 ścieżki (wokal, perkusja, bas, reszta). 6 ścieżek ewentualnie później.
+- Silnik: **onnxruntime-node** (MIT) w osobnym procesie w tle, DirectML (GPU) z awaryjnym CPU.
+- Model Demucs (~88 MB fp16): **pobierany jednorazowo** przy pierwszym użyciu z własnego publicznego repozytorium GitHub (np. `jaybs-models`, Release; zapas: Hugging Face), z kontrolą SHA-256, zapis w `%APPDATA%\Jaybs Workspace\models`; przycisk „Mam ten plik…” dla komputerów bez sieci. Repozytorium zakładamy przy etapie d1. Pliki użytkownika nigdy nie są wysyłane.
+- Model Basic Pitch (mały) NIE jest w repozytorium: pobiera go `npm run models` do `midi/models/basic-pitch/nmp.onnx` (w Git tylko `NOTICE.txt`).
+- MIDI: jedna ścieżka, tempo z wykrytego BPM, velocity z siły wykrycia, pitch bend jako opcja (domyślnie wyłączony).
+- Przeciąganie do DAW: `webContents.startDrag` (Electron).
+- Logika analizy oddzielona od UI (`modules/midi/core/`), opisana w `modules/midi/ALGORYTM.md` — pod przyszłą wtyczkę VST3 (C++), której teraz NIE robimy.
+- Sprzęt użytkownika: Ryzen 5 5600X, RTX 3070 Ti 8 GB, 16 GB RAM.
+- Testy: użytkownik uruchamia `npm install` / `npm start` według kroków, wyniki przez zrzuty ekranu. Sample testowe: `test-samples/` (nie trafiają do gita).
+
+### Etapy
+a) zakładka, kafelek, pusty ekran — **zrobione (2026-11-04)** · b) prototyp: wczytanie, analiza, widok nut, eksport .mid — **zrobione (2026-11-05, commit `8450c3b` na `midi-extractor`)** ·
+c1) edycja nut — **kod gotowy (2026-11-05), czeka na test użytkownika** · c2) odsłuch · c3) tempo, tonacja, kwantyzacja, parametry · c4) przeciąganie do DAW ·
+d1) silnik Demucs + postęp · d2) odtwarzacz ścieżek, eksport WAV · d3) „ścieżka → MIDI”.
+
+### Zmiany we WSPÓLNYCH plikach (do łączenia gałęzi)
+`hub/index.html` (etap a), dokładnie:
+1. linia 3: po `<script src="../shared/lang/pl.js"></script>` dodane `<script src="../shared/lang/pl.midi.js"></script>`;
+2. CSS po `#tabs .sp{flex:1}`: nowa linia `#tabs{min-width:0}#tabs select{flex:0 1 auto;min-width:64px;text-overflow:ellipsis}` (przy wąskim oknie listy „Hints”/„Theme” zwężają się zamiast wypychać pasek poza ekran — problem istniał już przy 900 px);
+3. po przycisku `t-converter`: przycisk `<button id="t-midi" role="tab" data-v="midi">MIDI EXTRACTOR</button>`;
+4. po kafelku AUDIO CONVERTER: nowy kafelek `<section class="card bevel">…MIDI EXTRACTOR…data-open="midi"…</section>`;
+5. `MODS`: dopisane `midi:"../modules/midi/index.html"`;
+6. `syncFs`: `cur==="visualizer"` → `(cur==="visualizer"||cur==="midi")` (F11 ukrywa paski huba także w MIDI Extractorze);
+7. `NAMES`: dopisane `midi:"MIDI Extractor"`.
+
+`hub/index.html` (etap b):
+8. w obsłudze wiadomości od modułów, przed `else if(d.type==="jaybs-rpc"){`: nowy blok `else if(d.type==="jaybs-midi"){…}` —
+   przekazuje `status`, `infer`, `saveMid` z modułu `midi` do `window.jaybs.midi` i odsyła `jaybs-midi-result`.
+
+`main.js` (etap b): przed `app.whenReady()` jedna instrukcja (w `try/catch`): `require("./midi/engine").register({ ipcMain, dialog, app, getWin: () => win })`.
+Cała logika jest w `midi/engine.js` (kanał IPC `midi`).
+
+`preload.js` (etap b): w `window.jaybs` dopisane `midi: (name, args) => ipcRenderer.invoke("midi", …)`.
+
+`package.json` (etap b):
+- `build.files`: dopisane `"midi/**/*"`, `"node_modules/onnxruntime-node/**/*"`, `"node_modules/onnxruntime-common/**/*"`;
+- `build.asarUnpack`: dopisane `"node_modules/onnxruntime-node/**/*"` (biblioteka natywna musi leżeć poza archiwum asar);
+- `scripts`: dopisane `"models": "node scripts/get-models.js"`;
+- `dependencies`: `onnxruntime-node` — dopisuje je użytkownik komendą `npm install onnxruntime-node` (zmienia też `package-lock.json`).
+- `scripts.dist`: na początku `node scripts/get-models.js && ` — modele pobierane przed budowaniem .exe (lokalnie i w GitHub Actions, bez zmiany `build.yml`).
+
+Nie zmieniono: `shared/lang/pl.js`, `shared/themes.js`, `shared/keys.js`, nic w Video Editorze.
+
+### Nowe pliki
+- `modules/midi/index.html` — moduł (motyw, język, podpowiedzi, F2/F8 do huba, `jaybs-ready`), widoki NOTES/STEMS (wybór w `localStorage.jaybs_midi_view`).
+- `modules/midi/app.js` — logika: wczytanie (przycisk, upuszczenie), dekodowanie, analiza paczkami po 8 okien z paskiem postępu,
+  Web Worker liczący nuty (dane wysyłane raz, potem tylko parametry), suwaki (zapis w `localStorage.jaybs_midi_params`), eksport .mid.
+- `modules/midi/roll.js` — piano roll z mapą cieplną (canvas), nawigacja: kółko, Shift/Ctrl/Alt+kółko, przeciąganie, dwuklik = dopasuj.
+- `modules/midi/core/bp.js` — rdzeń analizy Basic Pitch (okna, sklejanie, nuty); `core/midifile.js` — zapis MIDI. Bez DOM (pod C++/VST3).
+- `modules/midi/ALGORYTM.md` — opis algorytmów i parametrów.
+- `midi/engine.js` — proces główny: onnxruntime-node (CPU), model Basic Pitch, okno zapisu .mid.
+- `midi/models/basic-pitch/NOTICE.txt` — licencja modelu (Apache-2.0); `midi/models/.gitignore` — modele poza Gitem.
+- `scripts/get-models.js` — pobieranie modeli z kontrolą SHA-256 (`npm run models`).
+- `shared/lang/pl.midi.js` — polskie tłumaczenia kafelka i modułu.
+- `test-samples/` — folder na sample testowe z własnym `.gitignore` (audio nie trafia do repozytorium).
+
+### Sprawdzenia etapu a (Chromium poza Electronem)
+Hub i moduł: 0 błędów w konsoli; F8 z modułu zmienia motyw; F2 wraca do huba; język PL tłumaczy kafelek i moduł; dymek podpowiedzi działa;
+motywy 0, 1, 2, 9, 10, 15 wyglądają poprawnie; pasek zakładek mieści się przy 900, 1024, 1100, 1280 px (EN i PL).
+NIE sprawdzono w prawdziwym Electronie (robi to użytkownik).
+
+### Sprawdzenia etapu b (Chromium poza Electronem, z zaślepką silnika)
+- Testy rdzenia w Node (okna/czas klatek, nuty, MIDI): wszystkie przechodzą.
+- Pełna ścieżka w przeglądarce z dźwiękiem testowym o znanych nutach i zaślepką modelu (detektor Goertzla): nuty we właściwych
+  miejscach (błąd startu ~10–20 ms), suwak progu działa na żywo, eksport tworzy poprawny plik MIDI, 0 błędów w konsoli, motyw jasny/ciemny, PL/EN.
+- 2026-11-05: **prawdziwy model** (onnxruntime-node 1.31.1, `nmp.onnx` sha256 `2c3c1d14…a0ec`, 230 444 B) uruchomiony w sesji Claude
+  na bibliotece z komputera użytkownika (wersja linux): dźwięk testowy 11/11 nut trafionych (start ±25 ms), 1 słaba nuta nadmiarowa
+  (alikwot akordu, siła 35%); 3 min audio = ~4 s pracy modelu na 2 rdzeniach. Nazwy i kształty wejść/wyjść modelu zgodne z kodem.
+- `package.json` `build.files`: wykluczone binaria onnxruntime dla macOS, Linuksa i Windows ARM (do .exe trafia tylko win32/x64, ~68 MB).
+- NIE sprawdzono jeszcze: Electron na Windows (`npm start`), okno zapisu .mid, prawdziwe sample użytkownika.
+
+### Przeniesienie gałęzi na poprawiony `main` (2026-11-05)
+Gałąź powstała z lokalnego `main` z przypadkowym commitem `node_modules` (7485 plików, 655 MB, `electron.exe` 189 MB).
+Naprawa (wykonał użytkownik): kopia `midi-extractor-kopia` (tylko lokalnie, nie wysyłać) → `git reset --hard origin/main` (`4f7ffff`)
+→ przywrócone nowe pliki MIDI z kopii → zmiany we wspólnych plikach naniesione od nowa na wersje z `main`.
+Gałąź ma `.gitignore` z `main` (`node_modules/`). Kopię usunąć po sprawdzeniu: `git branch -D midi-extractor-kopia`.
+Uwaga: `PROJEKT.md` na `main` (`4f7ffff`) zawiera nierozwiązane znaczniki konfliktu (`<<<<<<<`/`=======`/`>>>>>>>`, sekcje 4–9) —
+do naprawy na `main`; sekcje 10–11 dopisane na końcu, bez ruszania tamtych fragmentów.
+
+### Etap c1 — edycja nut (2026-11-05)
+- Ustalenie: nazwy wysokości **jak w FL Studio: MIDI 60 = C5** (`roll.js`, `noteName`).
+- Mysz (jak w FL): lewy klik w puste miejsce = nowa nuta (na jasnym śladzie mapy rozciąga się na ciągły ślad ≥ 50% jasności
+  w miejscu kliknięcia, przerwy ≤ 2 klatki; poza śladem długość ostatnio użytej nuty, start 0,25 s); przeciąganie zaraz po
+  dodaniu = długość; przeciąganie nuty = przesuwanie (czas co klatkę modelu 11,6 ms, wysokość co półton, cała grupa zaznaczonych);
+  prawy brzeg = długość; prawy klik / przeciąganie prawym = usuwanie; Shift+klik = zaznaczanie; Ctrl+przeciąganie = ramka;
+  środkowy przycisk lub linijka czasu = przesuwanie widoku; dwuklik na linijce = dopasuj.
+- Klawiatura (moduł `midi` we wspólnym edytorze skrótów `shared/keys.js`, przycisk „⌨ ?” albo `?`): Ctrl+Z / Ctrl+Y,
+  Delete, Ctrl+A, ↑/↓ (półton), Shift+↑/↓ (oktawa), Ctrl+O, Ctrl+E, 0 (dopasuj), Esc. F1–F3, F8, F11 nietknięte.
+- Historia: migawki listy nut (max 200). Suwaki po ręcznej edycji liczą nuty od nowa, ale **zapisują stan przed zmianą**
+  (Ctrl+Z przywraca ręczne zmiany); pasek stanu o tym informuje.
+- Test w Chromium z prawdziwym modelem (`c1.js` w sesji): 19 kontroli, wszystkie przechodzą (dodawanie, „inteligentne” dodanie
+  na śladzie, cofanie/ponawianie, przesuwanie, długość, usuwanie, Shift+klik, Delete, Ctrl+A + strzałki, Esc, ramka,
+  suwak po edycji + Ctrl+Z, nazwa C5, eksport po edycji, okno skrótów po polsku, 0 błędów w konsoli).
+- Zmiany tylko w plikach modułu: `modules/midi/{app.js,roll.js,index.html}`, `shared/lang/pl.midi.js`. Wspólne pliki bez zmian
+  (`shared/keys.js` jest tylko wczytywany).

@@ -6,16 +6,45 @@
   "scripts": {
     "start": "electron .",
     "fonts": "node scripts/get-fonts.js",
-    "dist": "electron-builder --win portable --publish never"
+    "models": "node scripts/get-models.js",
+    "dist": "node scripts/get-models.js && electron-builder --win portable --publish never"
   },
-  "dependencies": { "ffmpeg-static": "^5.2.0" },
-  "devDependencies": { "electron": "^33.0.0", "electron-builder": "^25.0.0" },
+  "dependencies": {
+    "ffmpeg-static": "^5.2.0",
+    "onnxruntime-node": "^1.31.1"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
   "build": {
     "appId": "local.jaybs.workspace",
     "productName": "Jaybs Workspace",
     "artifactName": "Jaybs-Workspace.exe",
-    "files": ["main.js", "preload.js", "host.js", "converter/**/*", "hub/**/*", "shared/**/*", "modules/**/*", "node_modules/ffmpeg-static/**/*"],
-    "asarUnpack": ["node_modules/ffmpeg-static/**/*"],
-    "win": { "target": ["portable"] }
+    "files": [
+      "main.js",
+      "preload.js",
+      "host.js",
+      "converter/**/*",
+      "hub/**/*",
+      "shared/**/*",
+      "modules/**/*",
+      "node_modules/ffmpeg-static/**/*",
+      "midi/**/*",
+      "node_modules/onnxruntime-node/**/*",
+      "node_modules/onnxruntime-common/**/*",
+      "!node_modules/onnxruntime-node/bin/*/darwin/**",
+      "!node_modules/onnxruntime-node/bin/*/linux/**",
+      "!node_modules/onnxruntime-node/bin/*/win32/arm64/**"
+    ],
+    "asarUnpack": [
+      "node_modules/ffmpeg-static/**/*",
+      "node_modules/onnxruntime-node/**/*"
+    ],
+    "win": {
+      "target": [
+        "portable"
+      ]
+    }
   }
 }

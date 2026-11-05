@@ -1,0 +1,7 @@
+# Modele AI nie trafiaja do repozytorium (pobiera je skrypt / program). Zostaje tylko NOTICE.txt i ten plik.
+*.onnx
+*.ort
+*.bin
+*.data
+*.pt
+*.th
