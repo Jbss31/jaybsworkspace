@@ -295,3 +295,57 @@ do naprawy na `main`; sekcje 10–11 dopisane na końcu, bez ruszania tamtych fr
   suwak po edycji + Ctrl+Z, nazwa C5, eksport po edycji, okno skrótów po polsku, 0 błędów w konsoli).
 - Zmiany tylko w plikach modułu: `modules/midi/{app.js,roll.js,index.html}`, `shared/lang/pl.midi.js`. Wspólne pliki bez zmian
   (`shared/keys.js` jest tylko wczytywany).
+
+## 12. Image Converter (gałąź `image-converter`, folder `F:\JAYBS-WORKSPACE\jaybsworkspace-image`)
+
+Gałąź utworzona 2026-11-05 z `main` = `ca3443a` (Merge PR #27, MIDI Extractor) przez `git worktree add`. Video Editora i MIDI nie ruszamy.
+
+### Ustalenia (zaakceptowane przez użytkownika 2026-11-05)
+- Silnik: **sharp** (Apache-2.0) na **libvips** (LGPL-3.0, biblioteki dołączone: LGPL/BSD/MIT/zlib, aom BSD + licencja patentowa AOM) — instaluje użytkownik
+  (`npm install sharp`) przed etapem b. W .exe: sharp i `@img/*` poza archiwum asar (jak ffmpeg/onnxruntime).
+- Praca w osobnym procesie w tle (Electron `utilityProcess`, `image/worker.js`), domyślnie 6 plików naraz (do zmiany), interfejs nie zamarza.
+- Logika konwersji bez interfejsu w `image/core/` (testowalna w Node). Proces główny: `image/engine.js`, kanał IPC `img`.
+- Formaty: PNG, JPG, WebP, AVIF, GIF (animacja), TIFF, SVG (tylko wejście) — sharp; BMP i ICO (wiele rozmiarów) — własny kod;
+  PSD — własny czytnik spłaszczonego obrazu (wymaga „Maksymalizuj zgodność”, bez warstw, CMYK w przybliżeniu, bez PSB).
+- **HEIC/HEIF: na razie nieobsługiwany** — czytelny komunikat z obejściem (iPhone: Ustawienia → Aparat → Formaty → „Najbardziej zgodne”).
+  Powód: gotowy sharp nie ma dekodera HEVC (sprawdzone), ffmpeg 6.1.1 z `ffmpeg-static` nie składa zdjęć z kafelków (dopiero 7.1).
+  Ewentualnie później `libheif-js` (LGPL-3.0, tylko odczyt, wolniej; patenty HEVC — ryzyko przy sprzedaży programu).
+- Animacja do AVIF niemożliwa (sharp) → pierwsza klatka + ostrzeżenie.
+- Domyślnie: zapis obok pliku źródłowego, kolizja → dodaj numer, oryginał nigdy nie nadpisywany; usuwanie EXIF (z GPS),
+  obrót wg EXIF, konwersja do sRGB.
+- Kod modułu po angielsku, tłumaczenie w `shared/lang/pl.image.js`. F11 ukrywa paski huba (jak Visualizer/MIDI).
+- ZIP: kod z `host.js` (bez kompresji — obrazy są już skompresowane).
+- Pomiar sharp 0.35.4 (1 wątek, sesja Claude, zdjęcie 12 MP): WebP 1,3 s, JPG 3000×3000 0,9 s, PNG z paletą 9 s, AVIF 22 s → AVIF z suwakiem szybkości.
+- Propozycje współpracy (bez implementacji): okładka dla Audio Convertera, tło/maskotka dla Visualizera, HEIC/PSD/TIFF → PNG dla Video Editora,
+  wspólne wzorce nazw z Beat Renamerem, „Wyślij do Image Convertera” z innych modułów.
+
+### Etapy
+a) zakładka, kafelek, pusty ekran — **zrobione (2026-11-05), czeka na test użytkownika** · b) silnik, pojedynczy plik, ustawienia formatów, podgląd przed/po ·
+c) kolejka, foldery, wielowątkowość, anulowanie/ponawianie, nadpisywanie, raport · d) rozmiar, presety rozmiarów, kadrowanie, obrót, odbicie, EXIF, DPI ·
+e) metadane/GPS, ICC/sRGB, znak wodny, ZIP, wzorce nazw, BMP/ICO/PSD · f) presety ustawień, pamięć ustawień, dopracowanie.
+
+### Zmiany we WSPÓLNYCH plikach (do łączenia gałęzi)
+`hub/index.html` (etap a), dokładnie:
+1. linia 3: po `<script src="../shared/lang/pl.midi.js"></script>` dodane `<script src="../shared/lang/pl.image.js"></script>`;
+2. CSS po linii `#tabs button,#tabs select{height:30px;...}` dwie nowe linie:
+   `@media(max-width:1120px){#tabs button{padding-left:6px;padding-right:6px}}` oraz
+   `@media(max-width:1000px){#tabs label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}`
+   (przy wąskim oknie mniejsze marginesy zakładek i ukryte napisy „Hints”/„Theme (F8)” — listy zostają). Powód: 8. zakładka; dodatkowo
+   naprawia błąd istniejący już na `main`: przy 900 px po polsku pasek wychodził poza ekran w 6 motywach (2, 6, 7, 9, 10, 11);
+3. po przycisku `t-midi`: `<button id="t-image" role="tab" data-v="image">IMAGE CONVERTER</button>`;
+4. po kafelku MIDI EXTRACTOR: nowy kafelek `<section class="card bevel">…IMAGE CONVERTER…data-open="image"…</section>`;
+5. `MODS`: dopisane `image:"../modules/image/index.html"`;
+6. `syncFs`: dopisane `||cur==="image"`;
+7. `NAMES`: dopisane `image:"Image Converter"`.
+
+Nie zmieniono: `main.js`, `preload.js`, `package.json`, `shared/lang/pl.js`, `shared/themes.js`, `shared/keys.js`.
+
+### Nowe pliki
+- `modules/image/index.html` — moduł (motyw, język, podpowiedzi, F2/F8 do huba, `jaybs-ready`); etap a: układ docelowy bez działania
+  (pasek narzędzi, KOLEJKA, PODGLĄD, zakładki ustawień zapamiętywane w `localStorage.jaybs_img_tab`).
+- `shared/lang/pl.image.js` — polskie tłumaczenia kafelka i modułu.
+
+### Sprawdzenia etapu a (Chromium poza Electronem, Playwright)
+0 błędów w konsoli; 18 motywów × EN/PL — hub i moduł wyglądają poprawnie; brak brakujących tłumaczeń (poza nazwami własnymi);
+F8 z modułu zmienia motyw, F2 wraca do huba; dymek podpowiedzi po polsku; zakładka ustawień zapamiętana po przeładowaniu;
+pasek zakładek mieści się przy 901–1280 px we wszystkich motywach i obu językach. NIE sprawdzono w prawdziwym Electronie (robi to użytkownik).

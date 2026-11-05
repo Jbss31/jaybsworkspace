@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><script src="../../shared/i18n.js"></script><script src="../../shared/tips.js"></script><script src="../../shared/lang/pl.js"></script><script src="../../shared/lang/pl.image.js"></script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Image Converter</title>
+<!-- Image Converter (moduł Jaybs Workspace). Etap a: zakładka, kafelek i pusty ekran z docelowym układem (kolejka, podgląd, ustawienia).
+     Teksty w kodzie po angielsku, tłumaczenie polskie w shared/lang/pl.image.js. Kolory wyłącznie ze zmiennych motywu (shared/themes.js). -->
+<style>
+:root{--bg:#17181c;--pg:#26282f;--hi:#4a4e5a;--lo:#0c0d10;--lcd:#9dff5e;--lcdbg:#0a1608;--acc:#ff9d2e;--tx:#c9ccd6;--tbar:#444;--tbt:#fff;--r:0px;--font:"Lucida Console","Courier New",monospace;--pacc:#ff9d2e;--lacc:#ff9d2e}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:calc(12px*var(--fs,1))/1.45 var(--font);overflow:hidden}
+body{padding:8px}
+main{height:100%;display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto auto;gap:8px;min-width:0}
+.bevel{background:var(--pg);border-radius:var(--r);border:2px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.inset{border:2px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+#title{text-shadow:0 1px 2px #000a;padding:4px 10px;background:var(--tbar);color:var(--tbt);letter-spacing:3px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:6px 8px;min-width:0}
+.bar label{display:flex;gap:6px;align-items:center;white-space:nowrap}
+.sp{flex:1}
+select,button{font:inherit;color:var(--tx);background:var(--pg);border-radius:var(--r);border:2px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);padding:4px 10px;cursor:pointer}
+option,optgroup{background:var(--lcdbg);color:var(--lcd)}
+button:active:not(:disabled),button.on{border-color:var(--lo) var(--hi) var(--hi) var(--lo);color:var(--pacc)}
+button.pri{color:var(--pacc);font-weight:bold}
+button:disabled,select:disabled,input:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,select:focus-visible,input:focus-visible,#queue:focus-visible{outline:1px dashed var(--lacc);outline-offset:1px}
+.seg{display:flex;gap:0}
+.seg button+button{margin-left:-2px}
+#eng{padding:3px 8px;background:var(--lcdbg);color:var(--lcd);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#eng.err{color:var(--bad,#ff6b6b);white-space:normal}
+/* obszar roboczy: kolejka (lewa) i podgląd przed/po (prawa) */
+#work{display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,1.6fr);gap:8px;min-height:0;min-width:0}
+.pane{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0;min-width:0}
+.ph{display:flex;gap:8px;align-items:center;padding:4px 8px;min-width:0;flex-wrap:wrap}
+.ph b{color:var(--pacc);letter-spacing:2px}
+.ph button{padding:1px 8px}
+.screen{position:relative;min-height:0;overflow:auto;background:var(--lcdbg);color:var(--lcd)}
+.empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:16px}
+.empty[hidden]{display:none}
+.empty b{font-size:calc(16px*var(--fs,1));letter-spacing:2px;text-shadow:var(--glow,0 0 6px var(--lcd))}
+.empty span{max-width:420px;opacity:.9}
+.empty .box{border:2px dashed var(--hi);border-radius:var(--r);padding:16px 20px;display:flex;flex-direction:column;gap:6px;align-items:center}
+#queue{cursor:pointer}
+#queue.over .box{border-color:var(--lacc);color:var(--lacc)}
+.foot{padding:3px 8px;background:var(--lcdbg);color:var(--lcd);min-height:1.7em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.foot small{color:var(--lacc);margin-right:6px;letter-spacing:1px}
+/* ustawienia: zakładki */
+#set{display:grid;grid-template-rows:auto auto;min-width:0}
+#tabs{padding:6px 8px 0;display:flex;flex-wrap:wrap;gap:0;min-width:0}
+#tabs button{font-weight:bold;letter-spacing:1px;margin-right:-2px;padding:3px 12px}
+#panel{margin:6px 8px 8px;padding:8px 10px;min-height:5.2em;background:var(--lcdbg);color:var(--lcd)}
+#panel p{margin:0}
+#panel .n{opacity:.85;margin-top:4px}
+#sum{padding:3px 8px;background:var(--lcdbg);color:var(--lcd);min-height:1.7em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:760px){#work{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}}
+</style></head><body>
+<main>
+<div id="title" class="bevel">IMAGE CONVERTER · PNG · JPG · WEBP · AVIF · GIF · TIFF · ICO</div>
+<div id="eng" class="inset" role="status">Image engine: arrives in the next stage. Nothing is converted yet.</div>
+
+<div class="bar bevel" role="toolbar" aria-label="Image Converter">
+ <button id="bAdd" disabled title="Choose image files to convert (or drop them onto the queue)">Add files…</button>
+ <button id="bDir" disabled title="Add a whole folder of images (subfolders optional)">Add folder…</button>
+ <button id="bClear" disabled title="Remove all files from the queue">Clear</button>
+ <span class="sp"></span>
+ <label title="Saved sets of all settings, e.g. “Spotify cover” or “Web – light WebP”">Preset <select id="sPreset" disabled><option>—</option></select></label>
+ <button id="bGo" class="pri" disabled title="Start converting the files in the queue">Convert ▶</button>
+ <button id="bStop" disabled title="Stop converting (unfinished files are not kept)">■ Cancel</button>
+</div>
+
+<div id="work">
+ <section class="pane bevel" aria-label="Queue">
+  <div class="ph"><b>QUEUE</b><span class="sp"></span><span id="qcount"></span></div>
+  <div id="queue" class="screen inset" tabindex="0" role="button" aria-label="Choose or drop images">
+   <div class="empty" id="qempty"><div class="box">
+    <b>DROP IMAGES OR FOLDERS HERE</b>
+    <span>PNG, JPG, WebP, AVIF, GIF, BMP, TIFF, ICO, SVG, PSD. Folders are scanned too.</span>
+    <span>Source files are never changed. Everything stays on this computer.</span>
+   </div></div>
+  </div>
+  <div class="foot inset" id="qfoot"></div>
+ </section>
+ <section class="pane bevel" aria-label="Preview">
+  <div class="ph"><b>PREVIEW</b><span class="sp"></span>
+   <span class="seg" role="group" aria-label="Comparison"><button id="pSlider" class="on" disabled title="Before/after on one picture with a slider">Slider</button><button id="pSide" disabled title="Before and after side by side">Side by side</button></span>
+   <span class="seg" role="group" aria-label="Zoom"><button disabled title="Zoom out" aria-label="Zoom out">−</button><button disabled title="Actual pixels (100%)">100%</button><button disabled title="Zoom in" aria-label="Zoom in">+</button><button disabled title="Fit the picture in the window">Fit</button></span>
+  </div>
+  <div id="preview" class="screen inset">
+   <div class="empty"><div class="box">
+    <b>BEFORE / AFTER</b>
+    <span>Select a file in the queue to compare the original with the result and see both file sizes.</span>
+   </div></div>
+  </div>
+  <div class="foot inset"><small>BEFORE</small>— <small style="margin-left:14px">AFTER</small>—</div>
+ </section>
+</div>
+
+<div id="set" class="bevel" aria-label="Settings">
+ <div id="tabs" role="tablist" aria-label="Settings">
+  <button role="tab" data-tab="format" title="Output format, quality and compression">FORMAT</button>
+  <button role="tab" data-tab="size" title="Resize: pixels, percent, fit/fill/crop, size presets">SIZE</button>
+  <button role="tab" data-tab="edit" title="Crop, rotate, flip, auto-rotate from EXIF, DPI">EDIT</button>
+  <button role="tab" data-tab="mark" title="Text or image watermark: position and opacity">WATERMARK</button>
+  <button role="tab" data-tab="meta" title="Metadata (EXIF, GPS) and colour profiles (ICC, sRGB)">METADATA</button>
+  <button role="tab" data-tab="out" title="Output folder, file names, overwrite rules, ZIP">OUTPUT</button>
+ </div>
+ <div id="panel" class="inset" role="tabpanel"><p id="ptext"></p><p class="n" id="pnote"></p></div>
+</div>
+
+<div id="sum" class="inset" role="status" aria-live="polite">No files.</div>
+</main>
+<script src="../../shared/themes.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const EMB=window.parent!==window;
+
+// ---------- motyw (z huba, F8) ----------
+function applyTheme(i){
+  const T=window.JTHEMES;if(!T||!T.values[i])return;
+  T.vars.forEach((v,k)=>document.documentElement.style.setProperty(v,T.values[i][k]));
+  // kolor błędów czytelny na jasnych i ciemnych wyświetlaczach (jak w Audio Converterze i MIDI Extractorze)
+  const bg=T.values[i][T.vars.indexOf("--lcdbg")].match(/#([0-9a-f]{6})/i);
+  const lum=bg?(parseInt(bg[1].substr(0,2),16)*.299+parseInt(bg[1].substr(2,2),16)*.587+parseInt(bg[1].substr(4,2),16)*.114)/255:0;
+  document.documentElement.style.setProperty("--bad",lum>.45?"#8a0000":"#ff6b6b");
+  document.body.dataset.theme=i;
+}
+addEventListener("message",e=>{const d=e.data;if(d&&d.type==="jaybs-theme"&&e.source===parent&&Number.isInteger(d.i))applyTheme(d.i)});
+
+// ---------- zakładki ustawień (zapamiętany wybór) ----------
+const TABS={
+ format:["Output format (PNG, JPG, WebP, AVIF, GIF, BMP, TIFF, ICO), quality, compression, transparency background, estimated file size.","Arrives in stage b."],
+ size:["Resize in pixels or percent, fit / fill / crop, keep proportions, never enlarge small images, size presets (3000×3000 cover, YouTube, Instagram, app icon) and your own.","Arrives in stage d."],
+ edit:["Crop, rotate, flip, automatic rotation from EXIF, DPI.","Arrives in stage d."],
+ mark:["Text or image watermark: position, size and opacity.","Arrives in stage e."],
+ meta:["Keep or remove metadata (EXIF), remove GPS location separately, colour profiles (ICC), convert to sRGB.","Arrives in stage e."],
+ out:["Output folder, keep subfolders, if the file exists: skip / overwrite / add a number, file name pattern such as {name}_{w}x{h}, save as ZIP.","Arrives in stages c and e."]
+};
+function setTab(t){
+  if(!TABS[t])t="format";
+  for(const b of document.querySelectorAll("[data-tab]")){const on=b.dataset.tab===t;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)}
+  $("ptext").textContent=TABS[t][0];$("pnote").textContent=TABS[t][1];
+  try{localStorage.jaybs_img_tab=t}catch{}
+}
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+let t0="format";try{t0=localStorage.jaybs_img_tab||"format"}catch{}
+setTab(t0);
+
+// ---------- kolejka: na razie tylko wygląd przeciągania (silnik w etapie b) ----------
+const notYet=()=>{$("sum").textContent="Converting arrives in the next stage – files are not added yet."};
+["dragenter","dragover"].forEach(ev=>addEventListener(ev,e=>{e.preventDefault();$("queue").classList.add("over")}));
+["dragleave","drop"].forEach(ev=>addEventListener(ev,e=>{e.preventDefault();$("queue").classList.remove("over");if(ev==="drop")notYet()}));
+$("queue").onclick=notYet;
+$("queue").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();notYet()}};
+
+// ---------- odtwarzacz huba: moduł nic nie odtwarza ----------
+addEventListener("message",e=>{const d=e.data;if(!d||e.source!==parent)return;if(d.type==="jaybs-cmd"){/* brak odtwarzania */}});
+
+// ---------- klawisze globalne: F2 hub, F8 motyw (F3 obsługuje i18n.js, F11 proces główny) ----------
+if(EMB){addEventListener("keydown",e=>{if(e.key==="F2"||e.key==="F8"){e.preventDefault();parent.postMessage({type:"jaybs-key",key:e.key},"*")}});parent.postMessage({type:"jaybs-ready",module:"image"},"*")}
+else applyTheme(0);
+</script></body></html>
