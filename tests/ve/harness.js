@@ -47,13 +47,15 @@ const INIT = `(()=>{const enc=a=>{if(a instanceof ArrayBuffer||ArrayBuffer.isVie
  if(window===window.top)window.jaybs={vid:(n,a)=>window.__vid(n,enc(a)),conv:async()=>({ok:false,err:"harness"}),host:async()=>({ok:false,err:"harness"}),pathsFor:f=>[...f].map(()=>""),onConv(){},onFullscreen(){}};})();`;
 
 async function launch(o = {}) {
-  const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
-  const ctx = await browser.newContext({ viewport: { width: o.w || 1500, height: o.h || 900 }, acceptDownloads: true });
+  // o.profile: folder profilu przeglądarki (localStorage przetrwa "ponowne uruchomienie programu"; sessionStorage nie)
+  const lo = { args: ["--autoplay-policy=no-user-gesture-required"] }, co = { viewport: { width: o.w || 1500, height: o.h || 900 }, acceptDownloads: true };
+  const ctx = o.profile ? await chromium.launchPersistentContext(o.profile, { ...lo, ...co }) : await (await chromium.launch(lo)).newContext(co);
+  const browser = o.profile ? ctx : ctx.browser();
   const errors = [];
   await ctx.exposeFunction("__vid", vid);
   await ctx.addInitScript(INIT);
   await ctx.addInitScript(`try{localStorage.setItem("jaybs_ws_lang",${JSON.stringify(o.lang || "pl")})}catch{}`);
-  const page = await ctx.newPage();
+  const page = o.profile && ctx.pages().length ? ctx.pages()[0] : await ctx.newPage();
   page.on("pageerror", e => errors.push("PAGEERR " + e.message));
   page.on("console", m => { if (m.type() === "error") errors.push("CONSOLE " + m.text().slice(0, 200)); });
   await page.goto("file://" + ROOT + "/hub/index.html");

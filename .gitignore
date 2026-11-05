@@ -1,1 +1,17 @@
 node_modules/
+
+# wynik budowania (electron-builder, npm run dist)
+dist/
+
+# czcionki pobierane przez scripts/get-fonts.js (npm run fonts); w .exe dokłada je GitHub Actions
+.fontcache/
+modules/visualizer/fonts/*.woff2
+
+# logi
+*.log
+npm-debug.log*
+
+# pliki systemowe Windows / macOS
+Thumbs.db
+desktop.ini
+.DS_Store

@@ -68,7 +68,7 @@ body.exporting #side,body.exporting #player{pointer-events:none;opacity:.55}
    <div class="row">
     <button id="prev" title="Previous track">⏮</button><button id="play" title="Play / pause (Space)">▶</button><button id="next" title="Next track">⏭</button>
     <button id="shuf" title="Play the playlist in random order">Shuffle</button><button id="rep" title="Repeat the playlist">Repeat</button>
-    <button id="open" title="Open audio files">Open…</button><button id="sys" title="Visualize the sound your computer is playing (system audio)">System audio</button><button id="edopen" data-ico="scissors" title="Timeline editor: cut the visuals, add transitions, text, images and effects (like a video editor)">Edit</button><button id="xopen" data-ico="film" title="Render the loaded track to an MP4 video (YouTube, Shorts, TikTok, Reels, Instagram…)">Export video</button><span style="margin-left:auto">VOL</span><input type="range" id="vol" min="0" max="1" step=".01" value=".8" style="max-width:90px" title="Volume">
+    <button id="open" title="Open audio files">Open…</button><button id="sys" title="Visualize the sound your computer is playing (system audio)">System audio</button><button id="edopen" data-ico="scissors" title="Timeline editor: cut the visuals, add transitions, text, images and effects (like a video editor)">Edit</button><button id="xopen" data-ico="film" title="Render the loaded track to an MP4 video (YouTube, Shorts, TikTok, Reels, Instagram…)">Export video</button><span style="margin-left:auto;display:inline-flex;align-items:center;gap:6px;flex:none"><span>VOL</span><input type="range" id="vol" min="0" max="1" step=".01" value=".8" style="width:150px;flex:none" title="Volume"><span id="volv" style="min-width:40px;text-align:right;color:var(--acc)">80%</span></span>
    </div></div></div>
 </div>
 <div id="side">
@@ -242,7 +242,10 @@ const bd=(lo,hi)=>{const a=[0,1,2,3].map(()=>ac.createBiquadFilter());a[0].type=
 const fa=bd(60,800);anC=ac.createAnalyser();anC.fftSize=32768;anC.smoothingTimeConstant=0;fa.connect(anC);anN=ac.createAnalyser();anN.fftSize=8192;anN.smoothingTimeConstant=0;fa.connect(anN);
 const fb=bd(28,220);anB=ac.createAnalyser();anB.fftSize=8192;anB.smoothingTimeConstant=0;fb.connect(anB);fC=new Float32Array(16384);fN=new Float32Array(4096);tB=new Float32Array(8192);
 fd=new Uint8Array(1024);td=new Uint8Array(2048);initWk()}
-au.volume=.8;$("vol").oninput=e=>au.volume=e.target.value;
+au.volume=.8;$("vol").oninput=()=>{au.volume=+$("vol").value;$("volv").textContent=Math.round(au.volume*100)+"%"};
+// glosnosc: suwak + przeciagane pole wartosci w % (jak suwaki w panelach: Shift = precyzyjnie, Ctrl = szybko, klik = wpisz; dwuklik na suwaku = 80 %)
+JSCRUB.value($("volv"),{min:0,max:100,step:1,def:80,get:()=>Math.round(+$("vol").value*100),apply:v=>{$("vol").value=v/100;$("vol").oninput()},hint:SCRUB_HINT});
+JSCRUB.range($("vol"),{min:0,max:1,step:.01,def:.8,get:()=>+$("vol").value,apply:v=>{$("vol").value=v;$("vol").oninput()}});
 function addF(fs){fs=[...fs];fs.filter(f=>f.type.startsWith("image/")).forEach(setImg);const a=fs.filter(f=>f.type.startsWith("audio/")||/\.(mp3|wav|flac|ogg|m4a)$/i.test(f.name));
 a.forEach(f=>pl.push({n:f.name.replace(/\.[^.]+$/,""),u:URL.createObjectURL(f)}));if(a.length&&cur<0)go(pl.length-a.length);else rl()}
 function rl(){$("list").innerHTML="";pl.forEach((t,i)=>{const d=document.createElement("div"),sp=document.createElement("span");sp.textContent=(i+1)+". "+t.n;d.appendChild(sp);d.className=i==cur?"cur":"";d.onclick=()=>go(i);
@@ -276,8 +279,9 @@ function openGal(){const g=$("gthumbs");g.innerHTML="";$("gcount").textContent=I
 d.onclick=()=>{pimg=null;tp=1;img=im;ix=i;S.imgOn=true;$("imgon").checked=true};x.onclick=e=>{e.stopPropagation();removeImg(i);openGal()};d.appendChild(cn);d.appendChild(x);g.appendChild(d)});gdl.style.display="flex"}
 $("gal").onclick=openGal;$("gclose").onclick=()=>gdl.style.display="none";gdl.onclick=e=>e.target==gdl&&(gdl.style.display="none");
 $("gall").onclick=()=>askConfirm("Remove all images?",()=>{IM=[];img=pimg=null;tp=1;openGal()});
-$("imgon").onchange=e=>S.imgOn=e.target.checked;try{if(localStorage.jaybs_warn!=="1"){$("wrn").style.display="flex";$("wok").focus()}}catch{}
-$("wok").onclick=()=>{if($("wnc").checked)try{localStorage.jaybs_warn="1"}catch{}$("wrn").style.display="none"};
+$("imgon").onchange=e=>S.imgOn=e.target.checked;// ostrzezenie: raz na uruchomienie programu (sessionStorage), po "Don't show this again" nigdy; nigdy w ukrytym silniku klatek Video Editora (eng=1) - tam zabieralo fokus klawiatury
+try{if(localStorage.jaybs_warn!=="1"&&sessionStorage.jaybs_warn_shown!=="1"&&!/[?&]eng=1/.test(location.search)){$("wrn").style.display="flex";$("wok").focus()}}catch{}
+$("wok").onclick=()=>{if($("wnc").checked)try{localStorage.jaybs_warn="1"}catch{}try{sessionStorage.jaybs_warn_shown="1"}catch{}$("wrn").style.display="none"};
 $("ltxt").oninput=e=>S.ltxt=e.target.value;
 const MS={on:false,x:.7,y:.55,size:1,hue:0,sat:100,contrast:100,bright:100,speed:1,amt:1,custom:false};try{Object.assign(MS,JSON.parse(localStorage.jaybs_mascot||"{}"))}catch{}MS.on=false;MS.custom=false;
 const mas=$("mas"),mcx=$("mc").getContext("2d");let mph=0;

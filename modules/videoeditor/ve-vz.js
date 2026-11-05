@@ -10,7 +10,7 @@ const BLENDS=[["source-over","Normalny"],["screen","Ekran (jasne na ciemnym)"],[
 VE.VZ_BLENDS=BLENDS;
 const PV_FPS=20,PV_W=480;
 const lang=()=>{try{return(window.JI18N&&JI18N.lang)||new URLSearchParams(location.search).get("lang")||"pl"}catch{return"pl"}};
-const url=()=>"../visualizer/index.html?vz=1&lang="+encodeURIComponent(lang());
+const url=eng=>"../visualizer/index.html?vz=1"+(eng?"&eng=1":"")+"&lang="+encodeURIComponent(lang()); // eng=1: ukryty silnik klatek (bez ostrzezenia i bez fokusu)
 
 /* ---------- dane klipu ---------- */
 VE.cleanVz=function(v){
@@ -36,7 +36,7 @@ function getSess(key){
  f.setAttribute("aria-hidden","true");f.tabIndex=-1;f.setAttribute("allow","autoplay");
  s={key,f,run:null,audio:new Map(),err:"",last:null,cvs:document.createElement("canvas"),used:performance.now(),nid:0,dead:false};
  s.hello=new Promise(res=>{s.helloRes=res});
- f.src=url();document.body.appendChild(f);
+ f.src=url(true);document.body.appendChild(f);
  VZ.sess.set(key,s);return s;
 }
 function destroy(s){
@@ -217,9 +217,9 @@ VZ.openEditor=async function(c){
  const ttl=document.createElement("span");ttl.textContent="Wygląd Visualizera — wybierz tryb, preset i ustawienia, potem „Zastosuj”. (Obrazy i maskotka nie są przenoszone do klipu.)";
  const ok=document.createElement("button");ok.textContent="Zastosuj";ok.id="vzok";const no=document.createElement("button");no.textContent="Anuluj";no.id="vzno";
  bar.append(ttl,ok,no);
- const k=Math.min((innerWidth-24)/1280,(innerHeight-70)/720,1);
- const box=document.createElement("div");box.style.cssText=`width:${1280*k}px;height:${720*k}px;position:relative;overflow:hidden;border:1px solid var(--hi,#555)`;
- const f=document.createElement("iframe");f.id="vzedit";f.style.cssText=`width:1280px;height:720px;border:0;transform-origin:0 0;transform:scale(${k});background:#000`;f.setAttribute("allow","autoplay; fullscreen");
+ // pelny interfejs Visualizera w naturalnej wielkosci (bez pomniejszania - kontrolki, np. glosnosc, maja normalny rozmiar)
+ const box=document.createElement("div");box.style.cssText="width:calc(100vw - 24px);height:calc(100vh - 70px);position:relative;overflow:hidden;border:1px solid var(--hi,#555)";
+ const f=document.createElement("iframe");f.id="vzedit";f.style.cssText="width:100%;height:100%;border:0;background:#000";f.setAttribute("allow","autoplay; fullscreen");
  box.appendChild(f);ov.append(bar,box);document.body.appendChild(ov);
  const sess={f,key:"edit",dead:false};
  const hello=new Promise(res=>{const h=e=>{if(e.source===f.contentWindow&&e.data&&e.data.type==="vz-hello"){removeEventListener("message",h);res()}};addEventListener("message",h)});
