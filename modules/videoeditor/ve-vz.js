@@ -121,17 +121,35 @@ function mixClips(){
  return out;
 }
 // podpis miksu: zmienia sie po kazdej zmianie, ktora wplywa na dzwiek osi
-let sigMemo=null,sigT=0;
+let sigMemo=null,sigT=0,sigH=-1;
 function mixSig(){
- const now=performance.now();if(sigMemo!==null&&now-sigT<40)return sigMemo; // liczone najwyzej raz na klatke
- sigT=now;return sigMemo=mixClips().map(({c,a})=>[c.id,a.id,a.size,c.s,c.d,c.in,c.speed,c.vol,c.fi,c.fo,c.rev?1:0].join(",")).join(";");
+ const now=performance.now();if(sigMemo!==null&&now-sigT<40&&sigH===VE.htime)return sigMemo; // liczone najwyzej raz na klatke (i od nowa po kazdej zmianie projektu)
+ sigT=now;sigH=VE.htime;return sigMemo=mixClips().map(({c,a})=>[c.id,a.id,a.size,c.s,c.d,c.in,c.speed,c.vol,c.fi,c.fo,c.rev?1:0].join(",")).join(";");
 }
 VZ.mixSig=mixSig;
-function mixWin(c,T){ // okno miksu [w0,w1] (czas osi) dla chwili T
- const e=c.s+c.d;
- if(c.d<=MIX_ONE)return[Math.max(0,c.s-MIX_PRE),e];
- const k=Math.max(0,Math.floor((T-c.s)/MIX_BLK));
- return[Math.max(0,c.s+k*MIX_BLK-MIX_PRE),Math.min(e,c.s+(k+1)*MIX_BLK+MIX_OVL)];
+// Przejscia (na tej samej sciezce) pokazuja klip takze POZA jego granicami: klip B od polowy przejscia przed swoim poczatkiem,
+// klip A do polowy przejscia po swoim koncu. Silnik musi wiec liczyc obraz w tym poszerzonym zakresie (wczesniej: restarty w kolko
+// w pierwszej polowie przejscia i zamrozony klip A w drugiej).
+function ext(c){
+ let pre=0,post=0;
+ for(const t of VE.proj.trans){if(t.b===c.id)pre=Math.max(pre,(t.d||0)/2);if(t.a===c.id)post=Math.max(post,(t.d||0)/2)}
+ return{pre,post};
+}
+VZ.ext=ext;
+// zakres czasu zrodla (Ta), w ktorym klip moze byc widoczny: [lo,hi]
+function rangeOf(c){
+ const x=ext(c);
+ if(isMix(c))return{lo:Math.max(0,c.s-x.pre),hi:c.s+c.d+x.post};
+ const a=assetOf(c),sp=c.speed||1;
+ return{lo:Math.max(0,c.in-x.pre*sp),hi:Math.min(c.in+(c.d+x.post)*sp,a&&a.dur||1e9)};
+}
+VZ.rangeOf=rangeOf;
+const clampTa=(c,Ta)=>{const g=rangeOf(c);return Math.max(g.lo,Math.min(g.hi-.001,Ta))};
+function mixWin(c,T){ // okno miksu [w0,w1] (czas osi) dla chwili T (klip "miks": czas zrodla = czas osi)
+ const x=ext(c),s0=Math.max(0,c.s-x.pre),e=c.s+c.d+x.post,d=e-s0;
+ if(d<=MIX_ONE)return[Math.max(0,s0-MIX_PRE),e];
+ const k=Math.max(0,Math.floor((T-s0)/MIX_BLK));
+ return[Math.max(0,s0+k*MIX_BLK-MIX_PRE),Math.min(e,s0+(k+1)*MIX_BLK+MIX_OVL)];
 }
 const MIX=new Map();VZ.mixStats={renders:0};
 function mixPcm(w0,w1,sig){
@@ -181,10 +199,11 @@ function hsh(t){let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);
 function srcOf(c,Ta){
  if(isMix(c)){
   const sig=mixSig(),w=mixWin(c,Ta),m=mixPcm(w[0],w[1],sig);
-  return{key:m.key,off:w[0],tMin:c.s,tEnd:w[1],end:c.s+c.d,get:()=>m.p,mix:true};
+  const g=rangeOf(c);
+  return{key:m.key,off:w[0],tMin:g.lo,tEnd:w[1],end:g.hi,get:()=>m.p,mix:true};
  }
- const a=assetOf(c);
- return{key:a.id,off:0,tMin:c.in,tEnd:Math.min(c.in+c.d*(c.speed||1),a.dur||1e9),get:()=>pcmOf(a)};
+ const a=assetOf(c),g=rangeOf(c);
+ return{key:a.id,off:0,tMin:g.lo,tEnd:g.hi,get:()=>pcmOf(a)};
 }
 function ensureAudio(s,src){
  let w=s.audio.get(src.key);if(w)return w.p;
@@ -212,7 +231,7 @@ function startRun(s,c,src,o){
  s.run=r;s.err="";
  ensureAudio(s,src).then(()=>{
   if(s.run!==r||s.dead)return;
-  r.limit=o.limit0;
+  r.limit=Math.max(r.limit,o.limit0); // limit wyslany wczesniej (setLimit) nie moze zostac obnizony
   post(s,{type:"vz-render",id,key:src.key,settings:c.vz.set||{},start:o.start-src.off,frames:o.n,fps:o.fps,w:o.w,h:o.h,warm:o.pv?1:3});
  }).catch(e=>{r.err=String(e&&e.message||e);s.err=r.err;r.wake();VE.rerender&&VE.rerender()});
  return r;
@@ -252,7 +271,7 @@ VZ.sync=function(tm,playing){
   for(const c of cs){
    if(c.k!=="viz2")continue;if(!okClip(c))continue;vis.add(c.id);
    const s=getSess("pv:"+c.id);s.used=now;
-   const Ta=clipAudioT(c,tm),sz=pvSize();
+   const Ta=clampTa(c,clipAudioT(c,tm)),sz=pvSize();
    let r=s.run;
    const sk=setKey(c);
    const sKey=isMix(c)&&r&&!mixSettled?r.key:srcOf(c,Ta).key; // plik albo okno miksu (zmienia sie po edycji dzwieku na osi)
@@ -261,9 +280,11 @@ VZ.sync=function(tm,playing){
    let restart=false,lead=0;
    if(r&&r.err){restart=!(r.setKey===sk&&r.key===sKey&&now-(r.errAt||(r.errAt=now))<4000)}
    else if(changed)restart=true;
+   // po przeskoku do przodu (start z wyprzedzeniem) kursor jest chwile PRZED poczatkiem przebiegu - to nie jest przewiniecie do tylu
+   else if(playing&&r.ahead&&Ta<r.start&&r.start-Ta<=r.ahead+.3){}
    else if(Ta<r.start-1e-3)restart=true;                       // przewinieto do tylu (przed poczatek przebiegu)
-   else if(gone(r,Ta))restart=true;
-   else if(r.done&&Ta>=r.tEnd-.05&&Ta<r.end-.05)restart=true;  // koniec okna miksu, a klip trwa dalej: nastepne okno                            // przewinieto do tylu w obrebie przebiegu, a potrzebne klatki juz usuniete (np. powrot na sam poczatek osi)
+   else if(gone(r,Ta))restart=true;                            // przewinieto do tylu w obrebie przebiegu, a potrzebne klatki juz usuniete (np. powrot na sam poczatek osi)
+   else if(r.done&&Ta>=r.tEnd-.05&&Ta<r.end-.05)restart=true;  // koniec okna miksu, a klip trwa dalej: nastepne okno
    else if(!playing){if(!r.done&&Ta>head+.6)restart=true}      // przewinieto do przodu (pauza): licz od miejsca kursora
    else{
     // Restart kosztuje rozbieg (ok. 1 s dzwieku liczony od nowa), wiec w trakcie odtwarzania NIE restartujemy przy malym opoznieniu.
@@ -274,7 +295,7 @@ VZ.sync=function(tm,playing){
     if(!r.done&&r.tFirst&&lag>2.5)restart=true,lead=1.5;
     else if(!r.done&&!r.tFirst&&Ta>r.start+4)restart=true,lead=1.5; // jeszcze sie wczytuje, a kursor odjechal daleko
    }
-   if(restart)r=pvStart(s,c,Ta+lead,playing);
+   if(restart){r=pvStart(s,c,Ta+lead,playing);if(lead>0&&playing)r.ahead=lead}
    if(r&&!r.err){
     const i2=Math.max(0,Math.floor((Ta-r.start)*r.fps+1e-6));
     setLimit(s,r,Math.max(0,i2)+(playing?40:3));
@@ -287,10 +308,10 @@ VZ.sync=function(tm,playing){
   const p=VE.proj,hidden=new Set(p.tracks.filter(t=>t.hide).map(t=>t.id));
   for(const c of p.clips){
    if(c.k!=="viz2"||vis.has(c.id)||hidden.has(c.tr))continue;
-   const dt=c.s-tm;if(!(dt>0&&dt<=AHEAD))continue;
+   const g0=ext(c),dt=c.s-g0.pre-tm;if(!(dt>0&&dt<=AHEAD))continue; // poczatek widocznosci = poczatek przejscia
    if(!okClip(c))continue;
    const s=getSess("pv:"+c.id);s.used=now;vis.add(c.id);
-   const r=s.run,T0=isMix(c)?c.s:c.in,k0=srcOf(c,T0).key;
+   const r=s.run,T0=rangeOf(c).lo,k0=srcOf(c,T0).key;
    if(!r||r.err&&now-(r.errAt||(r.errAt=now))>4000||r.setKey!==setKey(c)||r.key!==k0||Math.abs(r.start-T0)>1e-3)pvStart(s,c,T0,true);
   }
  }
@@ -302,7 +323,7 @@ VZ.sync=function(tm,playing){
 };
 function pvPick(c,tm){
  const s=VZ.sess.get("pv:"+c.id);if(!s)return null;
- const r=s.run,Ta=clipAudioT(c,tm);
+ const r=s.run,Ta=clampTa(c,clipAudioT(c,tm));
  if(r&&r.frames.size){
   let n=Math.floor((Ta-r.start)*r.fps+1e-6);
   if(n>=r.count)n=r.count-1;
@@ -319,7 +340,7 @@ function pvPick(c,tm){
 VZ.exFrame=async function(c,tm,W,H){
  if(!isMix(c)){const a=assetOf(c);if(!a||!a.hasA)throw new Error("Visualizer (pełny): brak źródła dźwięku.")}
  const key="ex:"+c.id,s=getSess(key),fps=R.exFps||VE.proj.fps,rf=fps>40?60:30;
- const Ta=clipAudioT(c,tm);let r=s.run;
+ const Ta=clampTa(c,clipAudioT(c,tm));let r=s.run;
  const src=srcOf(c,Ta);
  const ok=r&&r.setKey===setKey(c)&&r.key===src.key&&r.w===W&&r.h===H&&!r.err&&Ta>=r.start-1e-3&&(Math.round((Ta-r.start)*rf)<(r.done?r.count:1e9));
  if(!ok){

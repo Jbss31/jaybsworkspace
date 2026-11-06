@@ -16,9 +16,18 @@ function snapshot(){const o={};for(const k in S){const v=S[k];if(typeof v==="num
 function cleanSet(d){const st={...DEF};if(d&&typeof d==="object")for(const k in DEF){if(k in d&&typeof d[k]===typeof DEF[k]&&(typeof d[k]!=="number"||isFinite(d[k])))st[k]=typeof d[k]==="string"?d[k].slice(0,300):d[k]}st.imgOn=false;return st}
 function applySet(d){S=cleanSet(d);sync()}
 async function decode(raw){const ctx=new OfflineAudioContext(2,1,48000);return await ctx.decodeAudioData(raw)}
-async function doRender(d){
- if(run){run.cancel=true;try{await run.fin}catch{}}
- const me=run={id:d.id,cancel:false,limit:4,fin:null};
+// Rendery wykonywane SCISLE po kolei: xFrameSource korzysta z globalnego stanu eksportu Visualizera (EXP), wiec dwa naraz sie psuly
+// ("Cannot set properties of null (setting 'ms')"). Nowe zlecenie anuluje biezace; z kilku oczekujacych wykonuje sie tylko najnowsze.
+// Limity klatek (vz-limit), ktore przyszly zanim przebieg wystartowal, sa zapamietywane (wczesniej ginely i silnik stawal po 4 klatkach).
+let pend=null,looping=false;const LIM=new Map();
+function doRender(d){pend=d;if(run)run.cancel=true;if(!looping)renderLoop()}
+async function renderLoop(){
+ looping=true;
+ try{while(pend){const d=pend;pend=null;if(run){run.cancel=true;try{await run.fin}catch{}}if(pend)continue;startRender(d);try{await run.fin}catch{}}}
+ finally{looping=false}
+}
+function startRender(d){
+ const me=run={id:d.id,cancel:false,limit:Math.max(4,LIM.get(d.id)||0),fin:null};LIM.clear();
  me.fin=(async()=>{
   let xs=null;
   try{
@@ -51,8 +60,8 @@ addEventListener("message",async e=>{
    catch(err){post({type:"vz-audio-err",key:d.key,err:String(err&&err.message||err)})}}
   else if(d.type==="vz-forget"){for(const k of (Array.isArray(d.keys)?d.keys:[]))AB.delete(k)} // zwolnienie starych okien miksu
   else if(d.type==="vz-render")doRender(d);
-  else if(d.type==="vz-limit"){if(run&&run.id===d.id)run.limit=Math.max(run.limit,d.max|0)}
-  else if(d.type==="vz-cancel"){if(run&&run.id===d.id)run.cancel=true}
+  else if(d.type==="vz-limit"){if(run&&run.id===d.id)run.limit=Math.max(run.limit,d.max|0);else LIM.set(d.id,Math.max(LIM.get(d.id)||0,d.max|0))}
+  else if(d.type==="vz-cancel"){if(run&&run.id===d.id)run.cancel=true;if(pend&&pend.id===d.id)pend=null}
   else if(d.type==="vz-get")post({type:"vz-settings",req:d.req,settings:snapshot()});
   else if(d.type==="vz-set")applySet(d.settings);
   else if(d.type==="vz-play"){const f=new File([d.audio],(d.name||"audio")+".wav",{type:d.mime||"audio/wav"});addF([f])}

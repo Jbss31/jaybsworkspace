@@ -27,6 +27,9 @@ R.plan=function(tm){
   }
   if(item)out.push(item);
  }
+ // Klip Visualizer+ z kryciem 100% w trybie "Normalny" zakrywa caly obraz (klatki Visualizera sa zawsze nieprzezroczyste -
+ // sprawdzone dla wszystkich 26 trybow). Warstw pod nim nie liczymy: oszczedza to silnik Visualizer+ (i dekodowanie wideo) na nizszych sciezkach.
+ for(let i=out.length-1;i>0;i--){const it=out[i];if(it.kind==="clip"&&it.c.k==="viz2"&&it.c.vz&&!(it.c.vz.op<.999)&&(it.c.vz.blend||"source-over")==="source-over"&&!(R.vzCover&&!R.vzCover(it.c,tm))){out.splice(0,i);break}}
  return out;
 };
 // klipy z dzwiekiem aktywne w chwili tm

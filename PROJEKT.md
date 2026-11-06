@@ -2,17 +2,20 @@
 
 > Plik roboczy dla kolejnych sesji z Claude. **Na początku każdej sesji przeczytaj go najpierw.**
 > Źródłem prawdy jest KOD w tym folderze, nie opisy z rozmów.
-> Ostatnia aktualizacja: 2026-11-06 — etap 27 (eksport GIF); gałąź `video-editor` w `F:\JAYBS-WORKSPACE\jaybsworkspace-video`.
+> Ostatnia aktualizacja: 2026-11-06 — etap 28 + plan systemu testów (przekazanie do nowego czatu: tests\dane-lokalne\PRZEKAZANIE_CZATU_VE.txt); gałąź `video-editor` w `F:\JAYBS-WORKSPACE\jaybsworkspace-video`.
 > Praca nad Video Editorem wznowiona 2026-11-06 (etap 27: eksport GIF). Zacznij od sekcji 0 i sekcji 7 („Foldery i gałęzie”).
 > Sekcje 0–10: Video Editor (gałąź `video-editor`); sekcja 11: MIDI Extractor; sekcja 12: Image Converter (obie z `main`).
 
 ## 0. Stan bieżący (2026-11-06)
 
-**Gdzie skończyłem:** etap 27 — **eksport GIF** — zapisany w folderze `F:\JAYBS-WORKSPACE\jaybsworkspace-video` (gałąź `video-editor`),
-przetestowany automatycznie (cały zestaw `tests/ve`: 138 kontroli, 0 błędów). **Czeka na commit użytkownika.**
-W tym samym etapie: poprawka błędu Visualizer+ z etapu 23 (przeskok do przodu był od razu cofany — sekcja 4).
-Ostatni commit przed etapem 27: połączenie `main` → `video-editor` (commit użytkownika 2026-11-06, „Połączenie main (MIDI Extractor,
-Image Converter) z video-editor; rozwiązanie konfliktu w PROJEKT.md”). Etapy 23–27 NIE są jeszcze w `main` (do `main` tylko przez PR po testach).
+**Gdzie skończyłem:** etap 28 — **kilka klipów Visualizer+ naraz** (błędy A i B zgłoszone 2026-11-06) — zapisany w folderze
+`F:\JAYBS-WORKSPACE\jaybsworkspace-video` (gałąź `video-editor`), przetestowany automatycznie (cały zestaw `tests/ve`: 153 kontrole, 0 błędów).
+**Czeka na commit użytkownika.** Etap 27 (GIF) — blok komend przekazany użytkownikowi 2026-11-06 (commit + push na `video-editor`).
+Etapy 23–28 NIE są jeszcze w `main` (do `main` tylko przez PR po testach).
+**NASTĘPNE ZADANIE (zaakceptowane 2026-11-06): system samodzielnego testowania** — plan w sekcji 7, „System testów (plan)”.
+Potem pierwsza seria w nowym trybie: przejścia między ścieżkami + przycisk „Dodaj przejście”.
+**Czeka na decyzję użytkownika:** sposób przejść między klipami na RÓŻNYCH ścieżkach (propozycja w sekcji 6, pytanie 4) — nic nie wdrożone.
+Potem: zadanie 2 (przycisk „Dodaj przejście”), zadanie 3 (przebudowa automatyzacji: najpierw analiza i projekt do akceptacji).
 
 **Foldery:** ta gałąź (`video-editor`) jest w `F:\JAYBS-WORKSPACE\jaybsworkspace-video` i TYLKO tam pracuje ten czat. Stary folder
 `F:\JAYBS-WORKSPACE\jaybsworkspace` jest na `main` i służy użytkownikowi do testowania całości i łączenia gałęzi — niczego w nim nie zmieniać.
@@ -30,8 +33,10 @@ Po połączeniu: 12 kluczowych plików sprawdzonych = wynik próby na sucho; `np
 - Visualizer+ na wolnym komputerze: w środowisku testowym (2 rdzenie, bez GPU) obraz potrafi stać do ~4–7 s (silnik wolniejszy niż czas
   rzeczywisty, bo dzieli wątek z edytorem). U użytkownika etapy 22–24 działają (potwierdzenie 2026-11-06).
 
-**Co dalej (kolejność ustalona z użytkownikiem):**
-1. Test etapu 27 (GIF) przez użytkownika → poprawki.
+**Co dalej (kolejność ustalona z użytkownikiem 2026-11-06):**
+1. Zadanie 1: przejścia między ścieżkami — po akceptacji propozycji. Test etapów 27–28 przez użytkownika → poprawki.
+1a. Zadanie 2: osobny przycisk „Dodaj przejście” (jak w edytorze Audio Visualizera; zaznaczony klip albo styk dwóch klipów, ikona, podpowiedź, EN/PL).
+1b. Zadanie 3: przebudowa automatyzacji (analiza DaVinci Resolve / Premiere / After Effects / FL Studio → projekt ze szkicami → akceptacja → etapy).
 2. A4 dalej: H.265, napisy SRT — każdy po osobnej zgodzie.
 3. Później (z listy przekazania): skok klawiszami do następnego klipu, minimapa osi, skrót do edytora krzywych, A2 (szybszy eksport).
 
@@ -163,11 +168,29 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
 - Etap 27 — poprawka błędu z etapu 23: po przeskoku do przodu (silnik startuje 1,5 s przed kursorem) kursor był chwilę PRZED początkiem
   przebiegu i program brał to za przewinięcie do tyłu → natychmiastowy drugi start w miejscu kursora (przeskok cofnięty, podwójny rozbieg).
   Teraz w trakcie odtwarzania taki stan jest ignorowany (`r.ahead`). Widoczne tylko na wolnym komputerze (częste przeskoki).
+- Etap 28 (2026-11-06): **kilka klipów Visualizer+ naraz** (zgłoszenie: A — dwa klipy na tej samej ścieżce z przejściem, drugi nie działa
+  płynnie; B — klipy na osobnych ścieżkach, pierwszy nie działa). Odtworzone w teście; wspólna przyczyna: silnik każdego klipu był ograniczony
+  do granic klipu i zarządzany tak, jakby naraz był widoczny tylko jeden Visualizer+. Konkretnie:
+  (1) przejście pokazuje klip A jeszcze pół przejścia za jego końcem, a klip B pół przejścia przed początkiem — silnik B startował dopiero
+  na granicy (w pierwszej połowie przejścia: restart co klatkę), a silnik A kończył na granicy (w drugiej połowie: zamrożona ostatnia klatka).
+  Teraz zasięg silnika obejmuje przejścia (`VZ.rangeOf`), B jest przygotowany od początku przejścia, A liczy do jego końca (podgląd i eksport);
+  (2) wyścig w silniku (`vzhost.js`): nowe zlecenie przychodzące, zanim poprzednie się zatrzymało, kończyło się błędem
+  „Cannot set properties of null” (klip stawał) — teraz zlecenia idą po kolei, ostatnie wygrywa;
+  (3) zgubione zgody na liczenie dalszych klatek (`vz-limit` przed startem zlecenia) — teraz zapamiętane;
+  (4) dwa Visualizer+ jeden na drugim (osobne ścieżki, ten sam czas): oba silniki liczyły się w jednym wątku, choć górny (krycie 100%,
+  tryb Normalny) całkowicie zakrywa dolny — oba nie nadążały. Teraz warstwy pod takim klipem nie są liczone (`R.plan`); przy kryciu < 100%
+  albo innym trybie mieszania oba są liczone i widoczne.
+  Wynik testu (`t_vz_wiele`): A — jeden przebieg silnika na klip, brak błędów, opóźnienie obrazu w przejściu 0,04–0,07 s; eksport 3–5 s
+  przez przejście: 60 klatek, żadna zamrożona; B — oba klipy działają, zakryty dolny nie zajmuje procesora.
+  (5) drobne, znalezione przy okazji: podpis miksu dźwięku był zapamiętywany na 40 ms także po zmianie projektu (np. wyciszenie
+  ścieżki tuż przed odczytem dawało przez chwilę stary miks) — teraz liczony od nowa po każdej zmianie.
+  Przejść między RÓŻNYMI ścieżkami jeszcze nie ma — propozycja czeka na decyzję (sekcja 6).
 
 ### Czeka na test użytkownika (w prawdziwym programie)
 - Etapy 16–18: użytkownik sprawdził 2026-11-05 — działają. Visualizer+ „działa średnio” (dwa błędy poniżej).
 - Etapy 22, 23 i 24 — użytkownik potwierdził 2026-11-06, że działają.
 - Etap 27 (eksport GIF) — czeka na test użytkownika.
+- Etap 28 (kilka klipów Visualizer+: przejście na tej samej ścieżce, nakładanie na osobnych ścieżkach) — czeka na test użytkownika.
 
 ### W trakcie (plan zatwierdzony 2026-11-05)
 - **[ZROBIONE w etapie 23 — opis zostaje dla historii] Zacinanie Visualizer+ przy przechodzeniu między klipami** (zgłoszenie użytkownika). Odtworzone: na granicy klipu nowy silnik
@@ -205,6 +228,9 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
 ## 6. Otwarte pytania
 
 1. Kolejność dalszej pracy (A4: GIF / H.265 / napisy SRT, poprawki po teście etapów 16–18) — do ustalenia z użytkownikiem.
+4. (2026-11-06) Przejścia między klipami na różnych ścieżkach — propozycja: „Narastanie / zanikanie obrazu” klipu (uchwyty w górnych
+   rogach klipu na osi, jak w DaVinci Resolve; suwaki w Inspektorze), a przycisk „Dodaj przejście” na zachodzących na siebie klipach z dwóch
+   ścieżek ustawia narastanie górnego na długość zakładki (efekt przenikania, jak „Cross Dissolve” w Premiere). Czeka na akceptację.
 2. Pełne treści pierwotnych instrukcji (prompt główny, poprawki) znane tylko ze streszczenia w `ZAPIS_ROZMOWY` — jeśli coś będzie niejasne, pytać.
 
 Rozwiązane (2026-11-04): etapy 16–18 były na GitHubie (wystarczył Pull); zapis poprzedniej rozmowy dostarczony;
@@ -265,6 +291,35 @@ Każda gałąź ma własny folder (git worktree). Każdy czat pracuje WYŁĄCZNI
 - `midi-extractor` → `F:\JAYBS-WORKSPACE\jaybsworkspace-midi`.
 - `image-converter` → `F:\JAYBS-WORKSPACE\jaybsworkspace-image`.
 Gałęzie trafiają do `main` przez Pull Request na GitHubie; aktualizacja gałęzi o nowy `main`: w jej folderze `git fetch` + `git merge origin/main`.
+
+### System testów (plan zaakceptowany przez użytkownika 2026-11-06)
+
+Cel: Claude testuje sam, użytkownik sprawdza tylko na końcu serii zmian.
+- **Podstawa:** rozbudowa `tests/ve` (Playwright + Chromium w środowisku Claude, prawdziwy `converter/video.js` i ffmpeg). Opcjonalnie
+  dodatkowy test prawdziwej aplikacji przez Playwright `_electron` — wymaga Electrona w środowisku Claude, czyli włączonej instalacji
+  pakietów (ustawienie użytkownika, działa od nowego czatu). Bez nowych bibliotek w `package.json`.
+- **Scenariusze:** start programu → Video Editor; projekt budowany z plików użytkownika (jedna i kilka ścieżek); odtwarzanie, przewijanie,
+  przeskoki, przechodzenie między klipami, przejścia, automatyzacja, cofnij/ponów, zapis/odczyt; zrzuty w stałych momentach porównywane
+  ze wzorcami (`wzorce/`); płynność (kl./s, czasy klatek: średnio/95%/najdłuższa przerwa, opóźnienie Visualizer+, restarty silnika);
+  błędy konsoli = błąd testu; eksport 3–5 s MP4 i GIF (ffprobe, liczba klatek, brak zamrożeń, zgodność z podglądem);
+  18 motywów × PL/EN (ucięte/wystające napisy, polskie teksty w EN, arkusz zrzutów przeglądany przez Claude).
+- **Losowe testy Visualizer+:** losowo liczba klipów (2–6), ścieżek (1–3), rozmieszczenie (po kolei / nakładanie), tryb, preset wbudowany,
+  parametry, krycie, mieszanie, źródło (miks/plik); tempo i beaty z analizy VE (`ve-media.js`), kontrolnie BPM silnikiem Beat Renamera
+  (bez zmiany jego pliku); początki, końce i przejścia na beatach, długość przejścia 1/2/4 beaty, rodzaj losowy. Seed na przebieg
+  (`SEED=… bash tests/ve/run.sh losowe`), ten sam seed = ten sam projekt; przy błędzie: seed, zrzut, opis, dane diagnostyczne, plik projektu.
+- **Tryb diagnostyczny:** panel w podglądzie VE, **Ctrl+Shift+D** (skrót wolny; obsługa w `ve-app.js`, bez `shared/keys.js`): kl./s,
+  czasy klatek, czas rysowania warstw, silniki Visualizer+ (stan, kl./s, opóźnienie, restarty, błędy, zakryty), źródła dźwięku i okna miksu,
+  pamięć; przycisk „Zapisz log”. Testy czytają te same dane.
+- **Pliki testowe użytkownika:** `F:\JAYBS-WORKSPACE\jaybsworkspace-video\tests\dane-lokalne\` (w `.gitignore`), podfoldery:
+  `video\`, `obrazy\gif|jpeg|png|svg|webp\`, `audio\` (luźne sample), `audio\jaybs-beaty\` (całe bity, tempo w nazwie, np. `trap_145bpm.wav`),
+  `wzorce\` i `raporty\` (zapisuje Claude). Opis w `CO_TU_WRZUCIC.txt`. Testy same wykrywają pliki; gdy kategorii brak — media sztuczne
+  + jasny komunikat. Claude kopiuje pliki do swojego środowiska przez połączenie z komputerem (limit 500 MB na raz).
+- **Czas:** szybki zestaw po każdej zmianie ~10–15 min, pełny na koniec serii ~60–90 min (z 5 losowymi przebiegami) — szacunek.
+- **Czego testy nie sprawdzą:** dźwięk na ucho, płynność na komputerze użytkownika, GPU, Windows / okna zapisu / ffmpeg z `.exe`
+  (to: „oczami użytkownika” przez podgląd ekranu, za zgodą, na koniec serii).
+- **Sposób pracy po wdrożeniu:** 2–3 powiązane zmiany w serii, każda w osobnym commicie; testy po każdej zmianie (z losowymi przebiegami);
+  przegląd zrzutów we wszystkich motywach; raport na koniec serii (co zrobione, wyniki z seedami, zrzuty, czego testy nie sprawdzą,
+  co sprawdzić ręcznie) + blok komend Gita; PROJEKT.md po każdej serii.
 
 ### Praca równoległa: moduł MIDI EXTRACTOR (inny czat)
 - Inny czat buduje moduł **MIDI Extractor** (audio → MIDI, rozdzielanie ścieżek; osobna zakładka i kafelek w hubie)
@@ -347,6 +402,7 @@ Gałęzie trafiają do `main` przez Pull Request na GitHubie; aktualizacja gał�
 | 2026-11-06 | 25 | `PROJEKT.md` | Nowy układ folderów (gałąź `video-editor` → `jaybsworkspace-video`); analiza łączenia z `main` (bez łączenia). |
 | 2026-11-06 | 26 | `PROJEKT.md` (łączenie) | Połączenie `main` → `video-editor`: rozwiązanie konfliktu w PROJEKT.md (sekcje 11–12 i zasady Gita z `main`). |
 | 2026-11-06 | 27 | `modules/videoeditor/ve-export.js`, `modules/videoeditor/index.html`, `modules/videoeditor/ve-vz.js`, `converter/video.js`, `main.js`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/*`, `PROJEKT.md` | Eksport GIF; poprawka cofania przeskoku w Visualizer+. |
+| 2026-11-06 | 28 | `modules/videoeditor/ve-vz.js`, `modules/videoeditor/ve-render.js`, `modules/visualizer/vzhost.js`, `tests/ve/t_vz_wiele.js` (nowy), `tests/ve/run.sh`, `PROJEKT.md` | Kilka klipów Visualizer+ naraz: zasięg silnika z przejściami, kolejka zleceń w silniku, zakryte warstwy nie są liczone. |
 
 ## 10. Zmiany we wspólnych plikach
 
@@ -364,13 +420,15 @@ konfiguracja repozytorium) — plik, co zmieniono i po co. Ułatwia łączenie z
 | 2026-11-06 | `converter/video.js` | Etap 27: tryb `fmt:"gif"` (osobna walidacja i argumenty ffmpeg, `beginGif`, etapy paleta + zapis w `finish`); ścieżka MP4 bez zmian. Plik procesu głównego używany tylko przez Video Editor. | Eksport GIF. |
 | 2026-11-06 | `shared/lang/en.videoeditor.js` | Etap 27: 8 nowych tłumaczeń okna eksportu GIF dopisanych na końcu (poprzedni ostatni wpis dostał przecinek). | Okno GIF po angielsku. |
 | 2026-11-06 | `README.txt` | Etap 27: akapit „Eksport GIF” na końcu + dopisek w linii o eksporcie MP4. | Instrukcja dla użytkownika. |
+| 2026-11-06 | `.gitignore` | Dopisane na końcu: `tests/dane-lokalne/`. | Pliki testowe użytkownika (wideo, obrazy, bity) i wyniki testów (wzorce, raporty) zostają tylko na komputerze. |
 
 Pliki wspólne programu (hub, `shared/*`, `main.js`, `preload.js`, `host.js`, `package.json`, `.github/`) — od przejęcia zmieniony
 `shared/lang/en.videoeditor.js` (etapy 23, 24, 27), `main.js` (etap 27, `pickSave` z opcją GIF), `README.txt` (etap 27) — wpisy w tabeli wyżej;
 reszta bez zmian (stan 2026-11-06; hub, `preload.js`, `package.json` zmieniały tylko gałęzie MIDI/Image, przyszły z `main`). Zmiany w modułach (nie są plikami wspólnymi, ale dla porządku): etap 22 — `modules/videoeditor/ve-vz.js`,
 `modules/visualizer/index.html` (pasek odtwarzacza: grupa „VOL” + pole `#volv`; ostrzeżenie `#wrn`); etap 23 — `ve-vz.js`,
 `modules/visualizer/vzhost.js` (nowe komunikaty `vz-pcm`, `vz-audio-err`); etap 24 — `ve-vz.js`, `ve-core.js` (sanitize: pole `vsrc`),
-`vzhost.js` (komunikat `vz-forget`).
+`vzhost.js` (komunikat `vz-forget`); etap 28 — `ve-vz.js`, `ve-render.js` (`R.plan` pomija warstwy zakryte przez Visualizer+),
+`vzhost.js` (zlecenia po kolei, zapamiętane `vz-limit`). Etap 28 nie zmienia plików wspólnych.
 
 ## 11. MIDI Extractor (gałąź `midi-extractor`, folder `F:\JAYBS-WORKSPACE\jaybsworkspace-midi`)
 
