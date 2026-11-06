@@ -75,5 +75,14 @@ JI18N.add("en",{
 "Klucz: {0}":"Key: {0}",
 "Wczytuję plik…":"Loading the file…",
 "Przetwarzam pitch… {0}%":"Processing pitch… {0}%",
-"Nie udało się przetworzyć pitchu dla tego pliku.":"Could not process the pitch for this file."
+"Nie udało się przetworzyć pitchu dla tego pliku.":"Could not process the pitch for this file.",
+"Okładka wysłana z Image Convertera – zapisze się razem z bitami (w folderze albo w ZIP)":"Cover sent from the Image Converter – it is saved together with the beats (in the folder or in the ZIP)",
+"Nie zapisuj okładki":"Do not save the cover",
+"Usuń okładkę":"Remove the cover",
+"Okładka dodana – zapisze się jako {0} razem z bitami.":"Cover added – it is saved as {0} together with the beats.",
+"Wyślij bity z nowymi nazwami (i okładkę, jeśli jest) do Audio Convertera – np. do MP3 z okładką widoczną na ikonie pliku":"Send the beats with the new names (and the cover, if there is one) to the Audio Converter – e.g. to MP3 with the cover shown on the file icon",
+"Nazwa pliku okładki. folder.jpg – Windows zwykle pokazuje go jako podgląd folderu; cover.jpg – nazwa spotykana w paczkach z muzyką":"Name of the cover file. folder.jpg – Windows usually shows it as the folder preview; cover.jpg – the name common in music packs",
+"Nazwa pliku okładki":"Cover file name",
+"Wysłano do Audio Convertera: {0} plik(ów) + okładka.":"Sent to the Audio Converter: {0} file(s) + cover.",
+"Wysłano do Audio Convertera: {0} plik(ów).":"Sent to the Audio Converter: {0} file(s)."
 },"pl");

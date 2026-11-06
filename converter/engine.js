@@ -116,6 +116,13 @@ function nearestMp3Rate(r) {
   return MP3_RATES.find(x => x <= r) || 8000;
 }
 
+// nowa okładka: plik JPG/PNG, istnieje, do 20 MB (inaczej pomijana)
+function coverFileOf(j) {
+  const p = j && typeof j.coverFile === "string" ? j.coverFile : "";
+  if (!p || !/\.(jpe?g|png)$/i.test(p)) return null;
+  try { const st = fs.statSync(p); return st.isFile() && st.size > 0 && st.size <= 20 * 1048576 ? p : null; } catch { return null; }
+}
+
 function createEngine({ ffmpegPath }) {
   let caps = null;
   const running = new Map(); // id -> { child, cancelled }
@@ -224,8 +231,10 @@ function createEngine({ ffmpegPath }) {
     if (!F.lossless && !info.lossless) warnings.push("Konwersja stratne → stratne obniża jakość. Jeśli masz oryginał, użyj go jako źródła.");
     // okladka i tagi
     const coverOk = ["mp3", "flac", "aac", "alac"].includes(format);
-    const cover = !!job.keepCover && info.hasCover && coverOk;
-    if (job.keepCover && info.hasCover && !coverOk) notes.push(`${F.label} nie przechowuje okładki, pominięto.`);
+    // okładka: "new" - nowa z pliku obrazu (wysłana z Image Convertera), "src" - z pliku źródłowego, false - bez
+    const cover = job.coverFile && coverOk ? "new" : !!job.keepCover && info.hasCover && coverOk ? "src" : false;
+    if ((job.keepCover && info.hasCover || job.coverFile) && !coverOk) notes.push(`${F.label} nie przechowuje okładki, pominięto.`);
+    else if (cover === "new") notes.push("Nowa okładka: " + path.basename(job.coverFile) + (info.hasCover ? " (zastępuje okładkę ze źródła)." : "."));
     return { format, ext: F.ext, muxer: F.muxer, quality, rate, rateChange, channels, chChange, outBits, outFmt, dither, resampler: c && c.soxr ? "soxr" : "swr", lossless, intOut, norm, cover, keepTags: job.keepTags !== false, srcDepth, notes, warnings, };
   }
 
@@ -314,7 +323,7 @@ function createEngine({ ffmpegPath }) {
       if (!c.ok) throw new Error(c.error || "Silnik ffmpeg jest niedostępny.");
       const job = {
         input: jobIn.input, outDir: jobIn.outDir || null, format: jobIn.format, quality: jobIn.quality, bits: jobIn.bits, rate: jobIn.rate, channels: jobIn.channels,
-        dither: jobIn.dither, keepTags: jobIn.keepTags, keepCover: jobIn.keepCover, norm: jobIn.norm, verify: !!jobIn.verify,
+        dither: jobIn.dither, keepTags: jobIn.keepTags, keepCover: jobIn.keepCover, coverFile: coverFileOf(jobIn), outName: typeof jobIn.outName === "string" ? jobIn.outName.slice(0, 180) : null, norm: jobIn.norm, verify: !!jobIn.verify,
         tags: { title: clean(jobIn.tags && jobIn.tags.title), artist: clean(jobIn.tags && jobIn.tags.artist), album: clean(jobIn.tags && jobIn.tags.album) }
       };
       if (!FORMATS[job.format]) throw new Error("Nieznany format wyjściowy.");
@@ -346,15 +355,19 @@ function createEngine({ ffmpegPath }) {
           notes.push(`Normalizacja: ${m.I.toFixed(1)} LUFS → ${(m.I + gain).toFixed(1)} LUFS (${gain >= 0 ? "+" : ""}${gain.toFixed(2)} dB).`);
         }
       }
-      const base = path.parse(job.input).name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_") || "plik";
+      // nazwa: nowa z Beat Renamera (outName) albo nazwa źródła
+      const base = (job.outName || path.parse(job.input).name).replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_").replace(/[. ]+$/, "") || "plik";
       const finalPath = uniqueOut(outDir, base, plan.ext, job.input);
       const tmp = path.join(outDir, `.${base}.jaybs-${id.replace(/[^\w-]/g, "")}.part`);
       tmpFiles.push(tmp);
 
       const af = filterChain(plan, gain);
       const buildArgs = withCover => {
-        const a = ["-hide_banner", "-nostdin", "-y", "-i", job.input, "-map", "0:a:0"];
-        if (withCover) a.push("-map", "0:v:0", "-c:v", "copy", "-disposition:v:0", "attached_pic");
+        const a = ["-hide_banner", "-nostdin", "-y", "-i", job.input];
+        if (withCover === "new") a.push("-i", job.coverFile);
+        a.push("-map", "0:a:0");
+        if (withCover === "src") a.push("-map", "0:v:0", "-c:v", "copy", "-disposition:v:0", "attached_pic");
+        else if (withCover === "new") a.push("-map", "1:v:0", "-c:v", "copy", "-disposition:v:0", "attached_pic", "-metadata:s:v", "comment=Cover (front)");
         a.push("-map_metadata", plan.keepTags ? (info.tagsInStream ? "0:s:a:0" : "0") : "-1", "-map_chapters", "-1");
         if (af) a.push("-af", af);
         a.push(...codecArgs(plan));
@@ -383,7 +396,7 @@ function createEngine({ ffmpegPath }) {
         try { fs.rmSync(tmp, { force: true }); } catch {}
         res = await exec(false);
         if (state.cancelled) return { ok: false, cancelled: true };
-        if (res.code === 0) warnings.push("Nie udało się przenieść okładki, plik zapisano bez niej.");
+        if (res.code === 0) warnings.push(plan.cover === "new" ? "Nie udało się dodać nowej okładki, plik zapisano bez niej." : "Nie udało się przenieść okładki, plik zapisano bez niej.");
       }
       if (res.code !== 0) {
         const tail = res.err.split(/\r?\n/).filter(l => l.trim() && !/^\s*(Stream|Metadata|Duration|Input|Output|frame=|size=)/.test(l)).slice(-3).join(" ");
@@ -423,7 +436,7 @@ function createEngine({ ffmpegPath }) {
 
   async function plan(jobIn, info) {
     const c = await capabilities();
-    const job = { format: jobIn.format, quality: jobIn.quality, bits: jobIn.bits, rate: jobIn.rate, channels: jobIn.channels, dither: jobIn.dither, keepTags: jobIn.keepTags, keepCover: jobIn.keepCover, norm: jobIn.norm };
+    const job = { format: jobIn.format, quality: jobIn.quality, bits: jobIn.bits, rate: jobIn.rate, channels: jobIn.channels, dither: jobIn.dither, keepTags: jobIn.keepTags, keepCover: jobIn.keepCover, coverFile: coverFileOf(jobIn), norm: jobIn.norm };
     if (!FORMATS[job.format]) return { ok: false, error: "Nieznany format." };
     return { ok: true, plan: publicPlan(makePlan(job, info, c)) };
   }

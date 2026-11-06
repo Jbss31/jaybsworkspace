@@ -133,6 +133,13 @@ ipcMain.handle("vid", async (e, name, args) => {
   } catch (err) { return { ok: false, err: String(err && err.message || err) }; }
 });
 
+// ---------- MIDI Extractor (modele ONNX, zapis .mid) - cała logika w midi/engine.js ----------
+try { require("./midi/engine").register({ ipcMain, dialog, app, getWin: () => win }); }
+catch (e) { console.error("MIDI Extractor: brak silnika midi/engine.js", e); }
+// ---------- Image Converter (sharp w osobnym procesie) - cała logika w image/engine.js ----------
+try { require("./image/engine").register({ ipcMain, dialog, shell, utilityProcess: require("electron").utilityProcess, getWin: () => win }); }
+catch (e) { console.error("Image Converter: brak silnika image/engine.js", e); }
+
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
   // Dzwiek systemowy (loopback) dla przycisku "System audio" w Visualizerze
