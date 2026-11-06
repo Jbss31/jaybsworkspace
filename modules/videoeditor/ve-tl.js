@@ -29,7 +29,7 @@ const tx=t=>HEAD+(t-TL.t0)*TL.pps,xt=x=>TL.t0+(x-HEAD)/TL.pps;
 TL.tx=tx;TL.xt=xt;
 // zakres przewijania poziomego (jak w DaVinci): lewy brzeg zablokowany na 0, z prawej mozna zajechac tak, ze koniec projektu (lub kursor) jest w 1/4 widoku (gdy calosc sie miesci: brak przewijania)
 TL.span=()=>Math.max(.01,(TL.w-HEAD)/TL.pps);
-TL.endT=()=>Math.max(VE.projDur?VE.projDur():0,VE.tm||0);
+TL.endT=()=>Math.max(VE.proj&&VE.projDur?VE.projDur():0,VE.tm||0); // VE.proj: przy starcie oś bywa przeliczana, zanim projekt powstanie (błąd „reading clips”)
 TL.maxT0=()=>{const sp=TL.span(),over=TL.endT()-sp;return over<=0?0:over+Math.min(over,sp*.75)}; // gdy calosc miesci sie w widoku: brak przewijania; potem plynnie do "koniec w 1/4 widoku"
 TL.setT0=v=>{TL.t0=clamp(isFinite(v)?v:0,0,TL.maxT0())};
 const fmt=(t,fps)=>{t=Math.max(0,t||0);const m=Math.floor(t/60),r=t-m*60,w=Math.floor(r),f=Math.floor((r-w)*(fps||30)+1e-6);return String(m).padStart(2,"0")+":"+String(w).padStart(2,"0")+":"+String(f).padStart(2,"0")};
@@ -89,10 +89,26 @@ function draw(){
  // klipy
  g.save();g.beginPath();g.rect(HEAD,RULER,W-HEAD,H-RULER);g.clip();
  const visT0=xt(HEAD),visT1=xt(W);
- // sciezka beatow (siatka)
- if(TL.showBeats&&TL.pps>25&&VE.beats.length){
-  g.fillStyle="rgba(255,255,255,.07)";
-  for(const b of VE.beats){if(b<visT0||b>visT1)continue;g.fillRect(px(tx(b)),RULER,1,H-RULER)}
+ // siatka tempa: beaty i takty z analizy BPM, widoczne przy każdym przybliżeniu (gdy za gęsto - tylko takty / co któryś takt)
+ TL.gridShown=[];
+ if(TL.showBeats){
+  const gr=VE.grid||[];
+  if(gr.length){
+   const P0=gr[0].p,bpx=P0*TL.pps; // odstęp beatów w pikselach
+   let lvl=0;if(bpx<6){lvl=1;let k=4;while(bpx*k<8){k*=2;lvl++}TL.gridEvery=k}else TL.gridEvery=1; // co ile beatów rysować (takty: co 4)
+   let bi=0;
+   for(const q of gr){
+    if(q.t<visT0-1||q.t>visT1+1)continue;
+    if(TL.gridEvery>1){if(!q.bar)continue;if(TL.gridEvery>4&&(bi++%(TL.gridEvery/4)))continue}
+    TL.gridShown.push(q.t);
+    g.globalAlpha=q.bar?.35:.2;g.fillStyle=q.bar?cols.acc:cols.tx;g.fillRect(px(tx(q.t)),RULER,1,H-RULER);
+   }
+   g.globalAlpha=1;
+  }else if(TL.pps>25&&VE.beats.length){ // brak siatki (krótki plik): wykryte uderzenia jak dawniej
+   g.globalAlpha=.13;g.fillStyle=cols.tx;
+   for(const b of VE.beats){if(b<visT0||b>visT1)continue;g.fillRect(px(tx(b)),RULER,1,H-RULER)}
+   g.globalAlpha=1;
+  }
  }
  for(const r of rows){
   if(r.y+r.h<RULER||r.y>H)continue;
@@ -124,7 +140,8 @@ function draw(){
   g.fillStyle=cols.hi;g.fillRect(x,RULER-9,1,8);g.fillStyle=cols.tx;
   g.textAlign="left";g.fillText(rlabel(t,step),x+3,10);
  }
- if(TL.showBeats&&TL.pps>25){g.fillStyle=cols.acc;for(const b of VE.beats){if(b<visT0||b>visT1)continue;g.fillRect(px(tx(b)),RULER-5,1,4)}}
+ if(TL.showBeats&&TL.gridShown&&TL.gridShown.length){g.fillStyle=cols.acc;for(const b of TL.gridShown){if(b<visT0||b>visT1)continue;g.fillRect(px(tx(b)),RULER-5,1,4)}}
+ else if(TL.showBeats&&TL.pps>25){g.fillStyle=cols.acc;for(const b of VE.beats){if(b<visT0||b>visT1)continue;g.fillRect(px(tx(b)),RULER-5,1,4)}}
  for(const m of p.marks){const x=tx(m.t);if(x<HEAD||x>W)continue;g.fillStyle="#ffd24a";g.beginPath();g.moveTo(x,RULER-1);g.lineTo(x-4,RULER-9);g.lineTo(x+4,RULER-9);g.closePath();g.fill()}
  // naglowki sciezek
  g.save();g.beginPath();g.rect(0,RULER,HEAD,H-RULER);g.clip();
@@ -250,7 +267,7 @@ TL.hitTest=hitTest;
 function snapTo(t,exclude,extra){
  if(!VE.snap)return{t,hit:null};
  const pts=VE.snapPoints(exclude);if(extra)pts.push(...extra);
- if(TL.showBeats)for(const b of VE.beats)pts.push(b);
+ if(TL.showBeats){for(const b of VE.beats)pts.push(b);if(TL.gridShown)pts.push(...TL.gridShown)} // także linie siatki tempa widoczne na osi
  let best=null,bd=8/TL.pps;
  for(const q of pts){const d=Math.abs(q-t);if(d<bd){bd=d;best=q}}
  return best==null?{t,hit:null}:{t:best,hit:best};
@@ -322,7 +339,7 @@ addEventListener("mousemove",e=>{
   // przyciaganie: poczatek lub koniec dowolnego z przesuwanych klipow
   let bestD=8/TL.pps,adj=0,hit=null;
   if(VE.snap){
-   const pts=VE.snapPoints(set);if(TL.showBeats)pts.push(...VE.beats);
+   const pts=VE.snapPoints(set);if(TL.showBeats){pts.push(...VE.beats);if(TL.gridShown)pts.push(...TL.gridShown)}
    for(const b of d.base){const c=VE.clipById(b.id);for(const edge of[b.s+dt,b.s+c.d+dt]){for(const q of pts){const df=q-edge;if(Math.abs(df)<bestD){bestD=Math.abs(df);adj=df;hit=q}}}}
   }
   dt+=adj;TL.snapLine=hit;

@@ -245,5 +245,6 @@ JI18N.add("en",{
 "Warstwy (ms: ostatnio / śr. / max)":"Layers (ms: last / avg / max)","sesje":"sessions","podgląd":"preview","zakryty":"covered","poza zakresem":"out of range",
 "miks":"mix","plik":"file","kl./s":"fps","opóźnienie":"delay","restarty":"restarts","błędy":"errors","elementy":"elements","grają":"playing",
 "plik(ów)":"file(s)","okna miksu":"mix windows","liczone":"computed","rozjazd":"drift","okno miksu":"mix window","Pamięć":"Memory",
-"To nie jest poprawny plik SVG.":"This is not a valid SVG file."
+"To nie jest poprawny plik SVG.":"This is not a valid SVG file.",
+"Beaty pojawią się, gdy na osi będzie plik z dźwiękiem (analiza tempa trwa chwilę po imporcie).":"Beats appear when there is an audio file on the timeline (tempo analysis takes a moment after import)."
 },"pl");

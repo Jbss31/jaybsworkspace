@@ -142,7 +142,8 @@ $("bdup").onclick=()=>VE.opDuplicate();
 $("bblade").onclick=()=>setTool(VE.TL.tool==="blade"?"select":"blade");
 function setTool(t){VE.TL.tool=t;$("bblade").classList.toggle("on",t==="blade");VE.TL.hover=null;VE.redraw()}
 $("bsnap").onclick=()=>{VE.snap=!VE.snap;$("bsnap").classList.toggle("on",VE.snap)};
-$("bbeat").onclick=()=>{VE.TL.showBeats=!VE.TL.showBeats;$("bbeat").classList.toggle("on",VE.TL.showBeats);VE.redraw()};
+$("bbeat").onclick=()=>{VE.TL.showBeats=!VE.TL.showBeats;$("bbeat").classList.toggle("on",VE.TL.showBeats);VE.redraw();
+ if(VE.TL.showBeats&&!(VE.grid&&VE.grid.length)&&!VE.beats.length)VE.toast("Beaty pojawią się, gdy na osi będzie plik z dźwiękiem (analiza tempa trwa chwilę po imporcie).",4000)};
 $("bzin").onclick=()=>VE.zoomBy(1.4);$("bzout").onclick=()=>VE.zoomBy(1/1.4);$("bzfit").onclick=()=>VE.zoomFit();
 $("bexp").onclick=()=>VE.openExport();
 $("bhelp").onclick=()=>helpDialog();

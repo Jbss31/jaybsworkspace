@@ -290,6 +290,10 @@ VE.rebuildBeats=()=>{
   for(const h of a.an.hits)if(h>=lo&&h<hi)out.push(c.s+(h-c.in)/c.speed);
  }
  out.sort((x,y)=>x-y);VE.beats=out;FX.beats=out;
+ // siatka tempa (BPM) z klipów z dźwiękiem: linie beatów i taktów na osi (bar = pierwszy beat taktu)
+ const gr=[];
+ for(const c of P().clips){if(c.mute||(c.k!=="audio"&&!(c.k==="video"&&c.aud)))continue;const tr=VE.trk&&VE.trk(c.tr);if(tr&&tr.mute)continue;for(const q of VE.gridTimes(c))if(q.t>=c.s-1e-6&&q.t<=c.s+c.d+1e-6)gr.push({t:q.t,bar:q.bar,p:(asset(c).an.gridP||.5)/(c.speed||1)})}
+ gr.sort((x,y)=>x.t-y.t);VE.grid=gr;
 };
 // siatka bitu (BPM) dla klipu
 VE.gridTimes=(c)=>{
