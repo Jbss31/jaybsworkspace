@@ -159,6 +159,16 @@ async function corners(file, opt) {
   const es2 = await eng.estimate(big, { format: "avif", avif: { quality: 50, effort: 6 } });
   const err = Math.abs(es2.size - realSlow.size) / realSlow.size;
   check("szacunek AVIF wysiłek 6 vs prawdziwy plik: błąd < 25%", err < 0.25, [es2.exact, es2.size, realSlow.size, Math.round(err * 100) + "%"]);
+  // zdjęcie z gładkim tłem i szczegółowym środkiem (jak ptak użytkownika): stara metoda myliła się o -51%
+  { const W = 1600, H = 1000, raw = Buffer.alloc(W * H * 3);
+    for (let i = 0; i < W * H; i++) { const x = i % W, y = (i / W) | 0, cx = x - 800, cy = y - 500, inner = cx * cx / 160000 + cy * cy / 40000 < 1;
+      const v = inner ? ((i * 2654435761) >>> 24) : 90 + (x >> 6); raw[i * 3] = v; raw[i * 3 + 1] = inner ? (v * 7) & 255 : 110 + (y >> 6); raw[i * 3 + 2] = inner ? (v * 13) & 255 : 70; }
+    const bird = f("bird.jpg"); await sharp(raw, { raw: { width: W, height: H, channels: 3 } }).jpeg({ quality: 92 }).toFile(bird);
+    for (const st of [{ format: "avif", avif: { quality: 50, effort: 7 } }, { format: "avif", avif: { lossless: true, effort: 7 } }]) {
+      const e = await eng.estimate(bird, st), r = await eng.start({ id: "bird" + st.avif.effort + st.avif.lossless, input: bird, outDir: dir, settings: st });
+      const er = Math.abs(e.size - r.size) / r.size;
+      check("szacunek przy gładkim tle + szczegółach (" + (st.avif.lossless ? "bezstratny" : "q50") + " e7): błąd < 12%", !e.exact && er < 0.12, [e.size, r.size, Math.round(er * 100) + "%"]);
+    } }
   console.log(`  (podgląd AVIF e9: ${pms} ms, szacunek: ${ems} ms, błąd szacunku e6: ${Math.round(err * 100)}%)`);
   const ll = await eng.preview(big, { format: "avif", avif: { lossless: true, effort: 9 } }, 1024);
   check("podgląd AVIF bezstratny: bez kodowania", ll.ok && ll.lossless);

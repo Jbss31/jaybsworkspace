@@ -92,10 +92,11 @@ function encodeRaw(s, raw, rinfo, S, rect, fast) {
 }
 
 // ---------- rozmiar pliku: dokładnie (gdy szybko) albo szacunek z próbek pełnej rozdzielczości ----------
-// przybliżony czas kodowania w sekundach na megapiksel (1 wątek; zmierzone na sharp 0.35)
+// przybliżony czas kodowania w sekundach na megapiksel (zmierzone 2026-11-06 na PRAWDZIWYM zdjęciu, sharp 0.35, 2 rdzenie:
+// AVIF stratny e4 5,9 / e6 17,6 / e9 61; bezstratny e4 8,6 / e6 21,8 / e9 77 s/MP; WebP bezstratny e4 1,1 s/MP)
 function costPerMP(S) {
   switch (S.format) {
-    case "avif": return S.avif.lossless ? 0.38 * Math.pow(1.83, S.avif.effort) : 0.07 * Math.pow(1.85, S.avif.effort);
+    case "avif": return S.avif.lossless ? 1.5 * Math.pow(1.55, S.avif.effort) : 0.6 * Math.pow(1.68, S.avif.effort);
     case "webp": return S.webp.lossless ? 0.3 + 0.25 * S.webp.effort : 0.08 + 0.03 * S.webp.effort;
     case "png": return 0.05 + 0.04 * S.png.level + (S.png.palette ? 0.4 : 0);
     case "gif": return 0.5;
@@ -118,21 +119,23 @@ async function estimate(a) {
     const w = r.info.width, h = r.info.pageHeight || r.info.height, fin = P.finish(b, r.data, w, h);
     return { ok: true, exact: true, size: fin.data.length, width: w, height: h, warnings: fin.warnings, ms: Date.now() - t0 };
   }
-  // wolne ustawienia: próbki 256×256 z pełnej rozdzielczości, kodowane z wysiłkiem ograniczonym do 4 (+ poprawka)
-  const G = await fullGeometry(s, file, info, S), W = G.info.width, H = G.info.height, T = 256;
-  const Sx = JSON.parse(JSON.stringify(S)); let corr = 1;
-  if (S.format === "avif" && S.avif.effort > 4) { corr = 1 - (S.avif.lossless ? 0.008 : 0.02) * (S.avif.effort - 4); Sx.avif.effort = 4; }
-  if (S.format === "webp" && S.webp.effort > 4) { corr = 1 - 0.01 * (S.webp.effort - 4); Sx.webp.effort = 4; }
-  let size;
-  if (W * H <= 6 * T * T) size = (await encodeRaw(s, G.data, G.info, Sx, null, false)).length * corr;
-  else {
-    const tw = Math.min(T, W), th = Math.min(T, H), pts = [];
-    for (const fy of [0.25, 0.75]) for (const fx of [1 / 6, 0.5, 5 / 6]) pts.push({ left: Math.max(0, Math.min(W - tw, Math.round(W * fx - tw / 2))), top: Math.max(0, Math.min(H - th, Math.round(H * fy - th / 2))), width: tw, height: th });
-    const hdrRaw = Buffer.alloc(16 * 16 * G.info.channels, 128);
-    const hdr = (await encodeRaw(s, hdrRaw, { width: 16, height: 16, channels: G.info.channels }, Sx, null, false)).length;
-    let net = 0; for (const r of pts) net += Math.max(0, (await encodeRaw(s, G.data, G.info, Sx, r, false)).length - hdr);
-    size = (net / (pts.length * tw * th) * W * H) * corr + hdr;
+  // wolne ustawienia: CAŁY obraz kodowany z najniższym wysiłkiem (szybko, uwzględnia całą treść - gładkie tło i szczegóły),
+  // a przelicznik "wysiłek użytkownika / najniższy" z 9 próbek 192×192 rozłożonych siatką. Próbki z wysiłkiem najwyżej 6:
+  // pomiar 2026-11-06 na prawdziwych zdjęciach - wysiłek 7–9 zmienia rozmiar o ≤ 2,5% (czasem plik jest większy), a trwa 3–4× dłużej.
+  // Dokładność metody (test na 4 zdjęciach): ±5% (stara metoda z 6 próbek: do -51% przy gładkim tle).
+  const G = await fullGeometry(s, file, info, S), W = G.info.width, H = G.info.height;
+  const S0 = JSON.parse(JSON.stringify(S)), Sx = JSON.parse(JSON.stringify(S));
+  if (S.format === "avif") { S0.avif.effort = 0; Sx.avif.effort = Math.min(S.avif.effort, S.avif.lossless ? 4 : 6); }   // bezstratny: e4 ≈ e6 (±3%)
+  if (S.format === "webp") { S0.webp.effort = 0; Sx.webp.effort = Math.min(S.webp.effort, 6); }
+  if (S.format === "png") { S0.png.level = Math.min(S.png.level, 1); }
+  const full0 = (await encodeRaw(s, G.data, G.info, S0, null, false)).length;
+  let bx = 0, b0 = 0;
+  const T = 192, tw = Math.min(T, W), th = Math.min(T, H);
+  for (let jy = 0; jy < 3; jy++) for (let ix = 0; ix < 3; ix++) {
+    const r = { left: Math.round((W - tw) * (ix + 0.5) / 3), top: Math.round((H - th) * (jy + 0.5) / 3), width: tw, height: th };
+    bx += (await encodeRaw(s, G.data, G.info, Sx, r, false)).length; b0 += (await encodeRaw(s, G.data, G.info, S0, r, false)).length;
   }
+  let size = full0 * (b0 ? bx / b0 : 1);
   if (S.edit.dpi && (S.format === "jpg" || S.format === "png")) size += 18;
   return { ok: true, exact: false, size: Math.round(size), width: W, height: H, warnings: G.b.warnings.concat(P.sizeWarnings(G.b, W, H)), ms: Date.now() - t0 };
 }

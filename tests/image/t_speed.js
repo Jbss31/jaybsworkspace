@@ -20,7 +20,8 @@ const check = (name, cond, extra) => { if (cond) ok++; else { bad++; console.log
   await fr.selectOption("#panel select", "avif");
   await fr.check("#panel label.chk:has-text('Lossless') input");
   await fr.$eval("#panel .s:last-of-type input[type=range]", i => { i.value = 9; i.dispatchEvent(new Event("input")); i.dispatchEvent(new Event("change")); });
-  check("AVIF wysiłek 9: ostrzeżenie 'bardzo wolno'", /Very slow: effort 9/.test(await fr.textContent("#panel")), await fr.textContent("#panel"));
+  check("AVIF wysiłek 9: ostrzeżenie (3–4× dłużej, ≤ 2% mniejszy)", /Effort 9 takes 3–4× longer than 6/.test(await fr.textContent("#panel")), await fr.textContent("#panel"));
+  check("AVIF bezstratny: podpowiedź z przyciskiem 'Użyj bezstratnego WebP'", !!(await fr.$("#panel .hint button:has-text('Use lossless WebP')")));
   const ready = () => fr.waitForFunction(() => document.getElementById("cmp").classList.contains("has") && document.getElementById("pbusy").hidden, null, { timeout: 60000 });
   let t0 = Date.now(); st.pick = [photo]; await fr.click("#bAdd"); await ready(); const tAdd = Date.now() - t0;
   check("dodanie zdjęcia -> podgląd widoczny < 5 s (bez czekania na AVIF wysiłek 9)", tAdd < 5000, tAdd);
@@ -55,6 +56,12 @@ const check = (name, cond, extra) => { if (cond) ok++; else { bad++; console.log
   await fr.click("[data-tab=format]"); await fr.uncheck("#panel label.chk:has-text('Lossless') input");
   t0 = Date.now(); await fr.waitForFunction(() => pv.last && pv.key === pvKey(sel()) && document.getElementById("pbusy").hidden, null, { timeout: 60000 }); const tLossy = Date.now() - t0;
   check("AVIF stratny wysiłek 9: podgląd < 5 s", tLossy < 5000, tLossy);
+  // przycisk: przełączenie na WebP bezstratny
+  await fr.click("[data-tab=format]"); await fr.check("#panel label.chk:has-text('Lossless') input");
+  await fr.click("#panel .hint button:has-text('Use lossless WebP')");
+  check("przycisk przełącza na WebP bezstratny", await fr.evaluate(() => S.format === "webp" && S.webp.lossless === true));
+  await fr.waitForFunction(() => /^WebP/.test(document.getElementById("fA").textContent) && !/…/.test(document.getElementById("fA").textContent), null, { timeout: 60000 });
+  check("WebP bezstratny: rozmiar policzony", /WebP · 3000×2000 · ≈? ?[\d.,]+ (kB|MB)/.test(await fr.textContent("#fA")), await fr.textContent("#fA"));
   console.log(`  (dodanie: ${tAdd} ms, odbicia: ${times.join("/")} ms, AVIF stratny: ${tLossy} ms - 1 wątek)`);
   check("brak błędów w konsoli", H.errors.length === 0, H.errors);
   console.log(`t_speed: ${ok} OK, ${bad} błędów`);

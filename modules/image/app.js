@@ -228,7 +228,7 @@ function renderPanel(keepFocus){
       case "avif":
         b.append(fRange("Quality","Higher = better picture, bigger file. AVIF looks good already at 45–60.",1,100,1,S.avif.quality,(v,f)=>upd(()=>{S.avif.quality=v},f),q),
           fCheck("Lossless","Lossless: every pixel stays exactly the same (bigger file).",S.avif.lossless,v=>upd(()=>{S.avif.lossless=v})),
-          fRange("Effort","Encoding effort: higher = slightly smaller file, MUCH slower (0–9). Each step up roughly doubles the time; 9 can be 50× slower than 4. Keep 4 or lower for big batches.",0,9,1,S.avif.effort,(v,f)=>upd(()=>{S.avif.effort=v},f),q));
+          fRange("Effort","Encoding effort (0–9): higher = slightly smaller file, MUCH slower. Each step up takes about 1.5–2× longer. Above 6 there is practically no gain. The encoder uses 4 processor threads per picture – several files at once use the processor better.",0,9,1,S.avif.effort,(v,f)=>upd(()=>{S.avif.effort=v},f),q));
         if(S.avif.lossless)b.firstChild.querySelectorAll("input").forEach(i=>i.disabled=true);break;
       case "gif":
         b.append(fRange("Colours","GIF stores at most 256 colours. Fewer colours = smaller file.",2,256,1,S.gif.colours,(v,f)=>upd(()=>{S.gif.colours=v},f),q),
@@ -240,7 +240,11 @@ function renderPanel(keepFocus){
     }
     // podpowiedzi przy ustawieniach, które bardzo wydłużają konwersję albo powiększają plik
     const si=sel(),fromJpg=si&&si.info&&si.info.ok&&si.info.format==="jpeg";
-    if(S.format==="avif"&&S.avif.effort>=7)b.append(mk("p","hint",T("Very slow: effort {0} can take a minute or more per large picture, for a file only a few % smaller. 4 is a good balance.",S.avif.effort)));
+    if(S.format==="avif"&&S.avif.effort>=7)b.append(mk("p","hint",T("Effort {0} takes 3–4× longer than 6 and makes the file at most ~2% smaller (sometimes even bigger) – measured on real photos. 4–6 is the sensible range.",S.avif.effort)));
+    if(S.format==="avif"&&S.avif.lossless){
+      const h=mk("p","hint",T("Lossless AVIF is usually 10–40% bigger and 8–25× slower than lossless WebP (measured on real photos). "));
+      const x=mk("button",null,T("Use lossless WebP"));x.title=T("Switch to WebP with the Lossless option");x.onclick=()=>upd(()=>{S.format="webp";S.webp.lossless=true});h.appendChild(x);b.append(h);
+    }
     if((S.format==="avif"&&S.avif.lossless||S.format==="webp"&&S.webp.lossless)&&fromJpg)b.append(mk("p","hint",T("Lossless from a JPG keeps every JPG artefact exactly – the file usually gets several times bigger. Lossless is meant for graphics, logos and screenshots.")));
     if(S.format==="png"&&!S.png.palette&&fromJpg)b.append(mk("p","hint",T("PNG from a photo (JPG) is usually several times bigger. For photos use JPG, WebP or AVIF.")));
     c.id="est";c.setAttribute("data-noi18n","");P.append(a,b,c);renderEstimate();

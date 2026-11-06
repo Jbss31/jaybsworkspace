@@ -482,3 +482,20 @@ Rozwiązanie (bez zmian w konwersji - plik końcowy nadal z ustawieniami użytko
   każde odbicie ~0,6 s z odświeżeniem ekranu, szacunek rozmiaru ~3–4 s w tle. Test `tests/image/t_speed.js` (13 kontroli).
 - Sama KONWERSJA z AVIF wysiłek 9 nadal jest bardzo wolna (to cecha kodera libaom, nie programu) - stąd ostrzeżenie w interfejsie.
 - `bash tests/image/run.sh`: t_core 68, t_geom 60, t_ui 46, t_queue 37, t_edit 32, t_speed 13 — razem 256 OK, 0 błędów.
+
+### Analiza szybkości AVIF i porównanie z innymi konwerterami (2026-11-06, po teście użytkownika: zdjęcie 6000×4000 →
+### 3840×2160 AVIF bezstratny wysiłek 9 = 85,5 s; szacunek „≈ 8,1 MB” przy wyniku 12,0 MB)
+- Pomiary na prawdziwych zdjęciach (skimage: motorcycle, astronaut, coffee, chelsea; tło 1920×1080; kolaż 2590×866), sharp 0.35:
+  - AVIF wysiłek 7–9 vs 6: rozmiar −2,4% … +1,2% (przy jakości 50 czasem WIĘKSZY), czas 3–4× dłuższy → wysiłek > 6 nie ma sensu;
+  - WebP bezstratny vs AVIF bezstratny (e4): WebP na KAŻDYM zdjęciu mniejszy o 10–40% i 8–25× szybszy (np. tło 1920×1080:
+    635 kB / 1,4 s vs 1064 kB / 32 s) — zgodne z niezależnym porównaniem (siipo.la: AVIF bezstratny ~37% większy, ~10× wolniej niż WebP).
+  - libaom (koder AVIF w sharp) używa własnych 4 wątków na obraz, niezależnie od ustawień sharp (dokumentacja sharp) — jedno duże
+    zdjęcie nie wykorzysta 12 wątków; partia kilku plików naraz - tak. Inne programy z tym samym koderem (XnConvert, GIMP przez
+    libheif, avifenc) mają te same ograniczenia; Squoosh (WebAssembly) jest wolniejszy. Domyślnie avifenc: speed 6, 1 wątek.
+- Szacunek rozmiaru - nowa metoda (`estimate` w `image/worker.js`): CAŁY obraz kodowany z wysiłkiem 0 + przelicznik z 9 próbek 192×192
+  (siatka 3×3) „wysiłek użytkownika (≤ 6, bezstratnie ≤ 4) / wysiłek 0”. Błąd na prawdziwych zdjęciach ±5% (stara metoda: 6 próbek
+  256×256, błąd do −51% przy gładkim tle - stąd 8,1 vs 12,0 MB u użytkownika). Model czasu `costPerMP` przeliczony na prawdziwym zdjęciu
+  (był 3–6× zaniżony - liczony na sztucznym obrazie).
+- Interfejs: podpowiedź przy AVIF wysiłek ≥ 7 z liczbami; przy AVIF bezstratnym - podpowiedź + przycisk „Użyj bezstratnego WebP”;
+  nowy opis suwaka wysiłku AVIF (4 wątki na obraz). Testy: `t_geom` +2 (szacunek przy gładkim tle < 12%), `t_speed` +3.
+- `bash tests/image/run.sh`: 261 OK, 0 błędów.
