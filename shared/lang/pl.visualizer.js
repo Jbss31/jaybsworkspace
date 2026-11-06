@@ -139,7 +139,7 @@ const V={
 "Visual tiling: off":"Kafelkowanie wizualizacji: wył.","Visual tiling: x4":"Kafelkowanie wizualizacji: x4","Visual tiling: x9":"Kafelkowanie wizualizacji: x9","Visual tiling: x16":"Kafelkowanie wizualizacji: x16",
 "Blur":"Rozmycie","Glow":"Poświata","Trail fade":"Zanikanie śladu","Line thickness":"Grubość linii","Element count":"Liczba elementów","Tunnel sides":"Boki tunelu",
 "Logo text (DVD mode, default: DVD)":"Tekst logo (tryb DVD, domyślnie: DVD)","Logo text":"Tekst logo",
-"Image effects":"Efekty obrazu","Spin + pulse":"Obrót + pulsowanie","Kaleidoscope":"Kalejdoskop",
+"Image effects":"Efekty obrazu","Spin + pulse":"Obrót + pulsowanie","Kaleidoscope":"Kalejdoskop","Static background":"Statyczne tło",
 "Switch images: manual":"Zmiana obrazów: ręczna","Switch images: on beat":"Zmiana obrazów: na beat","Switch images: timer":"Zmiana obrazów: co czas",
 "Transition: fade":"Przejście: zanikanie","Transition: slide":"Przejście: przesunięcie","Transition: zoom":"Przejście: zoom","Transition: spin":"Przejście: obrót",
 "Transition: glitch":"Przejście: glitch","Transition: flip horizontal":"Przejście: obrót poziomy","Transition: flip vertical":"Przejście: obrót pionowy",

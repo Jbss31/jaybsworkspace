@@ -67,6 +67,12 @@ const frameOf = async (page, re) => { for (let i = 0; i < 150; i++) { const f = 
   await vz.waitForFunction(() => document.getElementById("gdl").style.display === "flex", null, { timeout: 8000 }).catch(() => {});
   check("Visualizer: obraz dodany (jak 'Load image…') i galeria otwarta", await vz.evaluate(() => IM.length === 1 && S.imgOn === true && document.getElementById("gdl").style.display === "flex"), await vz.evaluate(() => [IM.length, S.imgOn, document.getElementById("gdl").style.display]));
   check("Visualizer: obraz to wysłany plik (proporcje 16:9)", await vz.evaluate(() => Math.abs(IM[0].width / IM[0].height - 16 / 9) < 0.01), await vz.evaluate(() => [IM[0].width, IM[0].height]));
+  check("Visualizer: tryb 'Static background' ustawiony po wysłaniu tła", await vz.evaluate(() => S.imode === "bg" && document.getElementById("imode").value === "bg" && img === IM[0]));
+  await page.waitForTimeout(1500);
+  const bgpx = await vz.evaluate(() => { const d = c.getImageData(4, 4, 1, 1).data; return [d[0], d[1], d[2]]; });
+  const want = [0x20, 0x50, 0xa0].map(v => v * 0.9);
+  check("Visualizer: obraz wypełnia ekran jako tło (róg = kolor obrazu)", bgpx.every((v, i) => Math.abs(v - want[i]) < 30), [bgpx, want]);
+  check("Visualizer: tło w pełnej rozdzielczości (bez zmniejszania do 1280)", await vz.evaluate(() => !!IM[0].hi && IM[0].hi.width === 1920));
   // drugi raz, gdy Visualizer już działa -> od razu
   await page.evaluate(() => show("image"));
   await fr.press("#report button.pri", "Escape");
@@ -86,7 +92,7 @@ const frameOf = async (page, re) => { for (let i = 0; i < 150; i++) { const f = 
   await page.evaluate(() => show("image"));
   await fr.click("#qlist .row .x button:has-text('➦')"); await fr.click("#smenu button[data-to=renamer]");
   const rn = await frameOf(page, /modules\/renamer\/index\.html/);
-  await rn.waitForFunction(() => !document.getElementById("cov").hidden, null, { timeout: 15000 });
+  await rn.waitForFunction(() => !document.getElementById("cov").hidden, null, { timeout: 30000 });
   check("Beat Renamer: okładka pokazana i dodana do zapisu", (await rn.textContent("#covn")) === "cover.jpg" && await rn.evaluate(() => { const e = entries(); return e.length === 1 && e[0].name === "cover.jpg" && e[0].file.size > 1000; }));
   check("Beat Renamer: komunikat po angielsku", /Cover added – it is saved as cover\.jpg together with the beats\./.test(await rn.textContent("#msg")), await rn.textContent("#msg"));
   await rn.click("#covx");

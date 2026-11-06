@@ -624,3 +624,17 @@ Nie zmieniono: `main.js`, `preload.js`, `package.json`, `modules/videoeditor/**`
 3. w `modules/image/app.js` dopisać cel do `SEND_TO`: `{to:"videoeditor",label:"Video Editor – picture or logo",fmts:["png","jpg","webp"],purpose:"media"}`
    + tłumaczenie PL w `pl.image.js`.
 
+### Poprawka po teście etapu g (2026-11-06, prośba użytkownika): tło w Audio Visualizerze
+`modules/visualizer/index.html` (dokładnie):
+- lista „Image effects” (`#imode`): nowa opcja `bg` „Static background” (na końcu listy);
+- `setImg`: przy obrazie większym niż 1280 px dodatkowo kopia `cn.hi` do 3840 px (tło w pełnej ostrości; efekty dalej używają 1280);
+- `frameBody`: w trybie `bg` zamiast wygaszania do czerni (`fillRect` ze śladem) rysowane jest tło `bgDraw(ślad)` - obraz wypełnia ekran
+  (przycięty do proporcji, jak „wypełnij”), bez obrotu i pulsowania, wizualizacja na nim; ślady i zmiana obrazu przechodzą płynnie;
+  „Opacity” = przyciemnienie tła;
+- nowa funkcja `bgDraw` (przed `drawCore`); `drawImg`: w trybie `bg` nic nie rysuje na wierzchu (zmiana obrazów wg „Switch images” działa);
+- „Randomize” nie włącza i nie wyłącza trybu `bg` (zostaje tak, jak ustawił użytkownik);
+- odbiornik „Wyślij do…”: przy celu „background” ustawia tryb `bg` i od razu pokazuje wysłany obraz.
+`shared/lang/pl.visualizer.js`: `"Static background":"Statyczne tło"`.
+Test `t_send` (+3: tryb, kolor tła na ekranie, pełna rozdzielczość). VE `tests/ve`: OK.
+Uwaga dla łączenia gałęzi: jeśli gałąź `video-editor` też zmienia `modules/visualizer/index.html`, zmiany są w 6 miejscach opisanych wyżej.
+
