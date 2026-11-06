@@ -673,3 +673,40 @@ Testy: `bash tests/image/run.sh` – 481 OK; Video Editor `tests/ve` – OK; wsz
 1. Video Editor jako cel „Wyślij do…” – na gałęzi `video-editor`, wg 3 kroków w opisie etapu g („Dla gałęzi video-editor”).
 2. Poprawki zauważone przy codziennym używaniu modułu.
 
+### Podsumowanie dla innych gałęzi (`video-editor`, `midi-extractor`) - stan 2026-11-06
+Wszystko w jednym miejscu; szczegóły w sekcjach wyżej.
+**Pliki wspólne zmienione przez `image-converter`:**
+- `hub/index.html`: skrypt `../shared/lang/pl.image.js` w `<head>`; zakładka `#t-image` „IMAGE CONVERTER” (po MIDI); kafelek po MIDI;
+  `MODS.image`, `NAMES.image`; `syncFs` obejmuje `image`; CSS dla wąskiego okna (`@media(max-width:1120px)` mniejsze odstępy zakładek,
+  `@media(max-width:1000px)` ukryte napisy „Hints”/„Theme” - zostają dla czytników ekranu); `SEND`/`ready`/`pend` + obsługa
+  `jaybs-send` (przekazywanie plików między modułami) + `ready[src]=true` i wysyłka oczekujących w `jaybs-ready`; blok `jaybs-img`
+  (lista dozwolonych funkcji silnika obrazu); `window.jaybs.onImg` → `jaybs-img-event` do ramki `image`.
+- `main.js`: 3 linie po MIDI Extractorze - `require("./image/engine").register({...utilityProcess...})`.
+- `preload.js`: `img(name,args)` (kanał IPC `img`), `onImg(cb)` (kanał `img-event`).
+- `package.json`: zależność `sharp ^0.35.5`; `build.files` + `image/**/*`, `node_modules/sharp/**/*`, `node_modules/@img/**/*`,
+  `node_modules/detect-libc/**/*`, `node_modules/semver/**/*`; `asarUnpack` + `node_modules/sharp/**/*`, `node_modules/@img/**/*`
+  (biblioteki natywne sharp/libvips muszą być poza asar). Po aktualizacji: `npm install`.
+- `shared/lang/pl.image.js` (nowy, tylko Image Converter). `shared/lang/en.converter.js`, `en.renamer.js`, `pl.visualizer.js` - dopisane klucze.
+- Bez zmian: `shared/i18n.js`, `shared/tips.js`, motywy, `shared/lang/pl.js`, `pl.midi.js`, `en.videoeditor.js`, `.gitignore`, `modules/videoeditor/**`, `modules/midi/**`, `midi/**`, `tests/ve/**`.
+**Inne moduły:** Audio Visualizer (`modules/visualizer/index.html`: tryb „Static background”, `setImg` z kopią `cn.hi`, `bgDraw`,
+odbiornik `jaybs-receive`; „Randomize” nie rusza trybu `bg`), Audio Converter (`modules/converter/index.html`, `converter/engine.js`:
+nowa okładka `coverFile`, nazwy `outName`, odbiornik `jaybs-receive`), Beat Renamer (`modules/renamer/index.html`: okładka
+`folder.jpg`/`cover.jpg`, przycisk „→ Audio Converter”, odbiornik). Dotychczasowe zachowanie tych modułów bez zmian, dopóki
+użytkownik nie użyje nowych funkcji (wyjątek: nazwy wynikowe w Audio Converterze nie kończą się już kropką/spacją).
+**Visualizer+ w Video Editorze** (`ve-vz.js` → `../visualizer/index.html?vz=1`, `vzhost.js`): `vzhost.js` wymusza `imgOn=false`,
+a tryb `bg` działa tylko przy `img && S.imgOn` - klatki dla VE bez zmian. Ustawienie `imode:"bg"` może trafić do zapisanych ustawień VE
+(to zwykły tekst), ale bez obrazu nic nie robi. Odbiornik `jaybs-receive` reaguje tylko na wiadomości od `parent` typu `jaybs-receive`
+(VE ich nie wysyła). Uwaga na przyszłość: jeśli VE kiedyś włączy obrazy w Visualizer+, tryb `bg` zacznie rysować tło zamiast czerni.
+**Zajęte nazwy:** kanały IPC `img`, `img-event`; wiadomości `jaybs-img`, `jaybs-img-result`, `jaybs-img-event`, `jaybs-send`,
+`jaybs-receive`; `localStorage`: `jaybs_img_settings`, `jaybs_img_sizepresets`, `jaybs_img_presets`, `jaybs_ren_covname`;
+folder tymczasowy `%TEMP%\jaybs-image-zip`; skrót Ctrl+Enter = „Konwertuj” tylko w ramce Image Convertera (F2/F3/F8/F11 bez zmian);
+zmienne globalne w module obrazu: `window.JIMGF`, `JIMGG`, `JIMGP`, `JIMGPR`.
+**„Wyślij do…” - jak dodać cel:** (1) w `hub/index.html` dopisać moduł do `SEND[nadawca]`; (2) w module docelowym odbiornik
+`addEventListener("message",e=>{if(e.source!==parent||e.data.type!=="jaybs-receive")return; /* e.data.files: [{name,mime,path,data}|{name,path,outName,data:null}], e.data.purpose, e.data.cover */})`
+- odbiornik zarejestrować PRZED `jaybs-ready` (hub dostarcza oczekujące wiadomości zaraz po nim); (3) nadawca:
+`parent.postMessage({type:"jaybs-send",to,purpose,files},"*")` (bajty `data` do 20 × 64 MB albo `{file: File, outName}` do 500 - ścieżkę ustala hub).
+**Ryzyko konfliktów przy łączeniu:** `hub/index.html` (zakładki, kafelki, `MODS`, `NAMES`, `syncFs`, obsługa wiadomości - dopiski
+w tych samych miejscach, co ewentualne zmiany innych gałęzi: zachować OBA dopiski), `main.js` (rejestracje silników jedna pod drugą),
+`preload.js` (kolejne funkcje w `exposeInMainWorld`), `package.json` (listy `files`/`asarUnpack`/`dependencies` - połączyć listy),
+`PROJEKT.md` (każda gałąź ma własną sekcję - zostawić wszystkie), `modules/visualizer/index.html` (jeśli `video-editor` go zmienia).
+
