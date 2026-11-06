@@ -638,3 +638,20 @@ Nie zmieniono: `main.js`, `preload.js`, `package.json`, `modules/videoeditor/**`
 Test `t_send` (+3: tryb, kolor tła na ekranie, pełna rozdzielczość). VE `tests/ve`: OK.
 Uwaga dla łączenia gałęzi: jeśli gałąź `video-editor` też zmienia `modules/visualizer/index.html`, zmiany są w 6 miejscach opisanych wyżej.
 
+### Beat Renamer: nazwa okładki i „→ Audio Converter” (2026-11-06, prośba użytkownika)
+Wyjaśnienie: Beat Renamer tylko kopiuje bity z nowymi nazwami (bez zmiany zawartości), więc okładka jest osobnym plikiem obok bitów;
+okładkę NA ikonie pliku daje Audio Converter (wklejona w tagi MP3/FLAC/M4A; WAV praktycznie jej nie przechowuje).
+`modules/renamer/index.html` (dokładnie):
+- przy okładce lista `#covname`: `folder` (domyślnie; Windows zwykle pokazuje `folder.jpg` jako podgląd folderu) albo `cover`;
+  wybór zapamiętany w `localStorage.jaybs_ren_covname`; funkcja `covBase()`; `entries()` używa tej nazwy;
+- przycisk `#toconv` „→ Audio Converter” (obok „Zapisz ZIP”; tylko w hubie; aktywny, gdy są bity i nic nie trwa) i funkcja
+  `sendToConverter()`: wysyła ORYGINALNE pliki (File) z nowymi nazwami bez rozszerzenia (`outName`; pusta, gdy wiersz niegotowy)
+  i ścieżkę okładki, jeśli przyszła z Image Convertera; `setCover` zapamiętuje też ścieżkę i odświeża przyciski.
+`hub/index.html`: `SEND` dopisane `renamer:["converter"]`; blok `jaybs-send` przyjmuje też pliki z dysku (`{file: File, outName}` -
+  ścieżkę ustala hub przez `jaybs.pathsFor`, do 500 plików) i `cover:{name, path}`; pliki z bajtami - bez zmian (do 20).
+`modules/converter/index.html`: funkcja `receiveAudio` (dodaje ścieżki do kolejki, ustawia `outName` wierszom, okładkę przez `setNewCover`);
+  odbiornik `purpose:"audio"`; wiersz pokazuje „stara nazwa → nowa nazwa”; `start` przekazuje `outName`.
+`converter/engine.js`: `outName` w zadaniu (do 180 znaków); nazwa pliku wynikowego = `outName` albo nazwa źródła (znaki niedozwolone → `_`,
+  kropki/spacje na końcu usuwane).
+`shared/lang/en.converter.js` (+3), `shared/lang/en.renamer.js` (+5). Test `t_send` (41).
+

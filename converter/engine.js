@@ -323,7 +323,7 @@ function createEngine({ ffmpegPath }) {
       if (!c.ok) throw new Error(c.error || "Silnik ffmpeg jest niedostępny.");
       const job = {
         input: jobIn.input, outDir: jobIn.outDir || null, format: jobIn.format, quality: jobIn.quality, bits: jobIn.bits, rate: jobIn.rate, channels: jobIn.channels,
-        dither: jobIn.dither, keepTags: jobIn.keepTags, keepCover: jobIn.keepCover, coverFile: coverFileOf(jobIn), norm: jobIn.norm, verify: !!jobIn.verify,
+        dither: jobIn.dither, keepTags: jobIn.keepTags, keepCover: jobIn.keepCover, coverFile: coverFileOf(jobIn), outName: typeof jobIn.outName === "string" ? jobIn.outName.slice(0, 180) : null, norm: jobIn.norm, verify: !!jobIn.verify,
         tags: { title: clean(jobIn.tags && jobIn.tags.title), artist: clean(jobIn.tags && jobIn.tags.artist), album: clean(jobIn.tags && jobIn.tags.album) }
       };
       if (!FORMATS[job.format]) throw new Error("Nieznany format wyjściowy.");
@@ -355,7 +355,8 @@ function createEngine({ ffmpegPath }) {
           notes.push(`Normalizacja: ${m.I.toFixed(1)} LUFS → ${(m.I + gain).toFixed(1)} LUFS (${gain >= 0 ? "+" : ""}${gain.toFixed(2)} dB).`);
         }
       }
-      const base = path.parse(job.input).name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_") || "plik";
+      // nazwa: nowa z Beat Renamera (outName) albo nazwa źródła
+      const base = (job.outName || path.parse(job.input).name).replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_").replace(/[. ]+$/, "") || "plik";
       const finalPath = uniqueOut(outDir, base, plan.ext, job.input);
       const tmp = path.join(outDir, `.${base}.jaybs-${id.replace(/[^\w-]/g, "")}.part`);
       tmpFiles.push(tmp);

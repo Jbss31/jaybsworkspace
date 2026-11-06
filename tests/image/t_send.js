@@ -39,6 +39,8 @@ const frameOf = async (page, re) => { for (let i = 0; i < 150; i++) { const f = 
     r = await E.start(job(f("z_okladka.mp3"), "mp3"));
     px = (await sharp(pic(r.out)).raw().toBuffer()).subarray(0, 3);
     check("bez nowej okładki: jak dotąd okładka ze źródła", r.ok && px[1] > 200 && px[2] < 80, [...px]);
+    r = await E.start(job(f("ton.wav"), "mp3", { outName: "140 BPM – Noc / C" }));
+    check("Audio Converter: nazwa z Beat Renamera (znaki niedozwolone zamienione)", r.ok && path.basename(r.out) === "140 BPM – Noc _ C.mp3", r.out);
     r = await E.start(job(f("ton.wav"), "wav", { coverFile: f("nowa.jpg") }));
     check("WAV: okładka pominięta z notatką", r.ok && r.notes.some(n => /nie przechowuje okładki/.test(n)), r.notes);
     fs.writeFileSync(f("zle.jpg.txt"), "x");
@@ -93,8 +95,30 @@ const frameOf = async (page, re) => { for (let i = 0; i < 150; i++) { const f = 
   await fr.click("#qlist .row .x button:has-text('➦')"); await fr.click("#smenu button[data-to=renamer]");
   const rn = await frameOf(page, /modules\/renamer\/index\.html/);
   await rn.waitForFunction(() => !document.getElementById("cov").hidden, null, { timeout: 30000 });
-  check("Beat Renamer: okładka pokazana i dodana do zapisu", (await rn.textContent("#covn")) === "cover.jpg" && await rn.evaluate(() => { const e = entries(); return e.length === 1 && e[0].name === "cover.jpg" && e[0].file.size > 1000; }));
-  check("Beat Renamer: komunikat po angielsku", /Cover added – it is saved as cover\.jpg together with the beats\./.test(await rn.textContent("#msg")), await rn.textContent("#msg"));
+  check("Beat Renamer: okładka pokazana, domyślnie folder.jpg (podgląd folderu w Windows)", (await rn.$eval("#covname", x => x.value)) === "folder" && (await rn.textContent("#covn")) === ".jpg" && await rn.evaluate(() => { const e = entries(); return e.length === 1 && e[0].name === "folder.jpg" && e[0].file.size > 1000; }));
+  check("Beat Renamer: komunikat po angielsku", /Cover added – it is saved as folder\.jpg together with the beats\./.test(await rn.textContent("#msg")), await rn.textContent("#msg"));
+  await rn.selectOption("#covname", "cover");
+  check("Beat Renamer: wybór nazwy cover.jpg, zapamiętany", await rn.evaluate(() => entries()[0].name === "cover.jpg" && localStorage.getItem("jaybs_ren_covname") === "cover"));
+  await rn.selectOption("#covname", "folder");
+  // Beat Renamer -> Audio Converter: bity z nowymi nazwami + okładka
+  const wav = f("bit 1.wav");
+  { const sr = 8000, n = sr * 8, b = Buffer.alloc(44 + n * 2); b.write("RIFF", 0); b.writeUInt32LE(36 + n * 2, 4); b.write("WAVEfmt ", 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(sr, 24); b.writeUInt32LE(sr * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write("data", 36); b.writeUInt32LE(n * 2, 40); for (let i = 0; i < n; i++) { const t = i / sr, beat = (t * 2.333) % 1 < 0.05 ? 1 : 0.3; b.writeInt16LE(Math.round(Math.sin(2 * Math.PI * 220 * t) * 9000 * beat), 44 + i * 2); } fs.writeFileSync(wav, b); }
+  await page.evaluate(d => { window.jaybs.pathsFor = fl => [...fl].map(x => d + "/" + x.name); }, dir);
+  check("Beat Renamer: przycisk → Audio Converter wyłączony bez bitów", await rn.$eval("#toconv", b => b.disabled && !b.hidden));
+  await rn.evaluate(async b => { addFiles([new File([new Uint8Array(b)], "bit 1.wav", { type: "audio/wav" })]); }, [...fs.readFileSync(wav)]);
+  await rn.waitForFunction(() => items.length === 1 && items[0].status !== "wait" && items[0].status !== "busy", null, { timeout: 30000 });
+  await rn.evaluate(() => { const it = items[0]; it.status = "ok"; it.bpm = 140; it.key = 0; it.title = "Noc"; refresh(); });
+  const wantName = await rn.evaluate(() => finalNames()[0].replace(/\.[^.]+$/, ""));
+  await rn.click("#toconv");
+  await cv.waitForFunction(() => items.some(i => i.outName), null, { timeout: 15000 });
+  const ci = await cv.evaluate(() => items.map(i => [i.path, i.outName]));
+  check("Audio Converter: bity z Beat Renamera z nowymi nazwami", ci.length === 1 && ci[0][0] === wav && ci[0][1] === wantName && await page.evaluate(() => document.body.dataset.view) === "converter", [ci, wantName]);
+  check("Audio Converter: okładka z Beat Renamera ustawiona", (await cv.evaluate(() => readSettings().coverFile)) === outJpg && !(await cv.$eval("#ncov", x => x.hidden)));
+  check("Audio Converter: wiersz pokazuje nową nazwę", (await cv.textContent("#rows")).includes("bit 1.wav → " + wantName));
+  check("Audio Converter: komunikat po angielsku", /From Beat Renamer: 1 file\(s\) with new names and a cover\./.test(await cv.textContent("#sum")), await cv.textContent("#sum"));
+  await cv.click("#ncovx");
+  await page.evaluate(() => show("renamer"));
+  await rn.evaluate(() => { items.length = 0; document.getElementById("rows").textContent = ""; refresh(); });
   await rn.click("#covx");
   check("Beat Renamer: ✕ usuwa okładkę", await rn.evaluate(() => document.getElementById("cov").hidden && entries().length === 0));
   // TIFF nie pójdzie do Visualizera

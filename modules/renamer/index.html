@@ -102,7 +102,8 @@ button.play{width:34px;padding:3px 0;text-align:center}
 <button id="clear" disabled title="Usuń wszystkie pliki z listy">Wyczyść listę</button>
 <button id="dir" class="pri" disabled title="Zapisz kopie z nowymi nazwami do wybranego folderu">Zapisz do folderu</button>
 <button id="zip" class="pri" disabled title="Zapisz kopie z nowymi nazwami w jednym pliku ZIP">Zapisz ZIP</button>
-<span id="cov" hidden title="Okładka wysłana z Image Convertera – zapisze się razem z bitami (w folderze albo w ZIP)">🖼 <b id="covn" data-noi18n></b> <button id="covx" class="small" title="Nie zapisuj okładki" aria-label="Usuń okładkę">✕</button></span>
+<button id="toconv" disabled title="Wyślij bity z nowymi nazwami (i okładkę, jeśli jest) do Audio Convertera – np. do MP3 z okładką widoczną na ikonie pliku">→ Audio Converter</button>
+<span id="cov" hidden title="Okładka wysłana z Image Convertera – zapisze się razem z bitami (w folderze albo w ZIP)">🖼 <select id="covname" title="Nazwa pliku okładki. folder.jpg – Windows zwykle pokazuje go jako podgląd folderu; cover.jpg – nazwa spotykana w paczkach z muzyką" aria-label="Nazwa pliku okładki"><option value="folder">folder</option><option value="cover">cover</option></select><b id="covn" data-noi18n></b> <button id="covx" class="small" title="Nie zapisuj okładki" aria-label="Usuń okładkę">✕</button></span>
 </div>
 
 <div class="wrap inset">
@@ -188,6 +189,7 @@ function refresh(){
   $('#empty').hidden = any; $('#tbl').hidden = !any;
   $('#zip').disabled = !allReady; $('#dir').disabled = !allReady;
   $('#fill').disabled = !any || saving; $('#clear').disabled = !any || busy || saving;
+  { const tc = $('#toconv'); if (tc) { tc.hidden = window.parent === window; tc.disabled = !any || busy || saving; } }
   updatePitchUI();
 }
 function makeRow(it){
@@ -641,15 +643,28 @@ async function runQueue(){
 function entries(){
   const n = finalNames(), list = items.map((it,i) => ({name:n[i], file:it.file}));
   // okładka z Image Convertera: "cover.jpg" (z numerem, gdy nazwa zajęta)
-  if (cover){ const used = new Set(n.map(x => x.toLowerCase())); let c = 'cover' + cover.ext, i = 1; while (used.has(c.toLowerCase())){ i++; c = `cover (${i})${cover.ext}`; } list.push({name:c, file:cover.file}); }
+  if (cover){ const used = new Set(n.map(x => x.toLowerCase())), b = covBase(); let c = b + cover.ext, i = 1; while (used.has(c.toLowerCase())){ i++; c = `${b} (${i})${cover.ext}`; } list.push({name:c, file:cover.file}); }
   return list;
 }
 // okładka wysłana z Image Convertera („Wyślij do…” przez hub); tylko na czas sesji
 let cover = null;
+// nazwa pliku okładki: folder (domyślnie - podgląd folderu w Windows) albo cover; zapamiętana
+const covBase = () => $('#covname').value === 'cover' ? 'cover' : 'folder';
+try { if (localStorage.getItem('jaybs_ren_covname') === 'cover') $('#covname').value = 'cover'; } catch {}
+$('#covname').addEventListener('change', () => { try { localStorage.setItem('jaybs_ren_covname', covBase()); } catch {} if (cover) $('#covn').textContent = cover.ext; });
 function setCover(f){
-  cover = f ? { file: new File([f.data], String(f.name || 'cover.jpg'), {type: f.mime || ''}), ext: (String(f.name).match(/\.(jpe?g|png|webp)$/i) || ['.jpg'])[0].toLowerCase().replace('.jpeg','.jpg') } : null;
-  $('#cov').hidden = !cover; $('#covn').textContent = cover ? 'cover' + cover.ext : '';
-  if (cover) setMsg('Okładka dodana – zapisze się jako ' + 'cover' + cover.ext + ' razem z bitami.');
+  cover = f ? { file: new File([f.data], String(f.name || 'cover.jpg'), {type: f.mime || ''}), path: typeof f.path === 'string' ? f.path : '', ext: (String(f.name).match(/\.(jpe?g|png|webp)$/i) || ['.jpg'])[0].toLowerCase().replace('.jpeg','.jpg') } : null;
+  $('#cov').hidden = !cover; $('#covn').textContent = cover ? cover.ext : '';
+  if (cover) setMsg('Okładka dodana – zapisze się jako ' + covBase() + cover.ext + ' razem z bitami.');
+  refresh();
+}
+// bity (oryginalne pliki z nowymi nazwami) + okładka do Audio Convertera przez hub
+function sendToConverter(){
+  if (!EMB || !items.length) return;
+  const n = finalNames();
+  const files = items.map((it,i) => ({file: it.file, outName: ready(it) ? n[i].replace(/\.[^.]+$/, '') : ''}));
+  parent.postMessage({type:'jaybs-send', to:'converter', purpose:'audio', files, cover: cover && cover.path ? {name: cover.file.name, path: cover.path} : null}, '*');
+  setMsg('Wysłano do Audio Convertera: ' + files.length + ' plik(ów)' + (cover && cover.path ? ' + okładka.' : '.'));
 }
 function cancelled(e){ return String(e) === 'Cancelled'; }
 async function saveFolder(){
@@ -689,6 +704,7 @@ async function saveZip(){
 }
 $('#zip').addEventListener('click', saveZip);
 $('#covx').addEventListener('click', () => { setCover(null); setMsg(''); });
+$('#toconv').addEventListener('click', sendToConverter);
 $('#dir').addEventListener('click', saveFolder);
 $('#fill').addEventListener('click', () => {
   items.forEach(it => { const t = it.file.name.replace(/\.[^.]+$/,''); it.title = t; it.cells.ti.value = t; });

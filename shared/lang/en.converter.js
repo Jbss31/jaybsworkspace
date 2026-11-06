@@ -65,6 +65,9 @@ for(const e of [0,1])for(const r of [0,1]){
 }
 /* stan silnika */
 /* nowa okładka z Image Convertera */
+D["Trwa konwersja – poczekaj na koniec i wyślij ponownie."]="Converting now – wait until it finishes and send again.";
+D["Z Beat Renamera: {0} plik(ów) z nowymi nazwami i okładką."]="From Beat Renamer: {0} file(s) with new names and a cover.";
+D["Z Beat Renamera: {0} plik(ów) z nowymi nazwami."]="From Beat Renamer: {0} file(s) with new names.";
 D["Nowa okładka:"]="New cover:";
 D["Okładka wysłana z Image Convertera – zostanie zapisana we wszystkich plikach (MP3, FLAC, M4A), zamiast okładki ze źródła"]="Cover sent from the Image Converter – it is saved in all files (MP3, FLAC, M4A) instead of the source cover";
 D["Usuń nową okładkę – wróć do okładki z pliku źródłowego"]="Remove the new cover – use the cover from the source file again";
