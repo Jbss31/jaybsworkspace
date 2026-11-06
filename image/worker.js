@@ -26,26 +26,134 @@ async function caps() {
   return { ok: true, sharp: sharp.versions.sharp, vips: sharp.versions.vips, threads: sharp.concurrency(), input: fin, output: fout };
 }
 
-// podgląd: wynik liczony naprawdę (dokładny rozmiar pliku) + obraz "przed" do wyświetlenia
+// ---------- podgląd (szybki) ----------
+// Obraz w rozmiarze ekranu (najwyżej PREVIEW_EDGE px) i z niższym wysiłkiem kodowania - wygląd jak w wyniku, czas ułamek sekundy.
+// Rozmiar pliku liczy osobno "estimate" (w tle), a fragment w pełnej rozdzielczości do zoomu 100% - "region".
+const PREVIEW_EDGE = 1600;
 async function preview(a) {
   const s = need(), file = String(a.path), t0 = Date.now();
   const info = await P.probe(s, file);
   if (!info.ok) return { ok: false, error: info.error };
-  const b = P.build(s, file, info, a.settings);
-  const r = await b.img.toBuffer({ resolveWithObject: true });
-  const outH = r.info.pageHeight || r.info.height;
-  let shown = r.data, shownMime = b.out.mime;
-  if (!b.out.browser) { shown = await s(r.data).png({ compressionLevel: 1 }).toBuffer(); shownMime = "image/png"; }
-  // "przed": oryginalne bajty, jeśli przeglądarka je pokaże (do 64 MB), w przeciwnym razie PNG z pierwszej klatki
+  const edge = Math.max(256, Math.min(4096, Number(a.edge) || PREVIEW_EDGE));
+  const b = await P.build(s, file, info, a.settings, { maxEdge: edge, fast: true });
+  // "przed": oryginalne bajty, gdy nic się nie zmienia w geometrii i przeglądarka je pokaże; inaczej ta sama geometria jako PNG
   let before, beforeMime = F.IN_BROWSER[info.format];
+  const sameGeo = b.plan.identity && !b.plan.trim;
   if (info.format === "heif") beforeMime = "image/avif";
-  if (beforeMime && info.size <= 64 * 1048576) before = fs.readFileSync(file);
-  else { before = await s(file, { limitInputPixels: P.LIMIT_PIXELS }).rotate().png({ compressionLevel: 1 }).toBuffer(); beforeMime = "image/png"; }
+  if (sameGeo && beforeMime && info.size <= 32 * 1048576) before = fs.readFileSync(file);
+  else { const bb = await P.build(s, file, info, a.settings, { lossless: true, maxEdge: edge }); before = await bb.img.toBuffer(); beforeMime = "image/png"; }
+  // "po": formaty bezstratne wyglądają dokładnie jak "przed" - nie kodujemy (oszczędza sekundy przy AVIF/WebP bezstratnym)
+  let after, afterMime = b.out.mime, w, h, pages = 1, same = false;
+  if (P.isLossless(b.S) && !b.animated && !(b.out.alpha === false)) {
+    const bb = sameGeo ? await P.build(s, file, info, a.settings, { lossless: true, maxEdge: edge }) : null;
+    after = bb ? await bb.img.toBuffer() : before; afterMime = "image/png"; same = true;
+    const m = await s(after).metadata(); w = m.width; h = m.height;
+  } else {
+    const r = await b.img.toBuffer({ resolveWithObject: true });
+    after = r.data; w = r.info.width; h = r.info.pageHeight || r.info.height; pages = r.info.pages || 1;
+    if (!b.out.browser) { after = await s(r.data).png({ compressionLevel: 1 }).toBuffer(); afterMime = "image/png"; }
+  }
+  const fullW = b.full.w || Math.round(w / b.k), fullH = b.full.h || Math.round(h / b.k);
   return {
-    ok: true, ms: Date.now() - t0, warnings: b.warnings,
+    ok: true, ms: Date.now() - t0, warnings: b.warnings.concat(P.sizeWarnings(b, fullW, fullH)), geometry: !sameGeo, lossless: same,
+    scale: w / fullW,
     before: { data: before, mime: beforeMime, size: info.size, width: info.width, height: info.height, label: info.label, pages: info.pages },
-    after: { data: shown, mime: shownMime, size: r.info.size, width: r.info.width, height: outH, label: b.out.label, pages: r.info.pages || 1, asPng: !b.out.browser }
+    after: { data: after, mime: afterMime, width: w, height: h, fullW, fullH, label: b.out.label, pages, asPng: !b.out.browser }
   };
+}
+
+// ---------- pamięć pełnej geometrii (surowe piksele) do próbek rozmiaru i fragmentów 100% ----------
+const geoCache = new Map();   // klucz -> Promise<{data, info, b}>; najwyżej 2 obrazy (pamięć)
+function geoKey(file, S) {
+  let mt = 0; try { mt = fs.statSync(file).mtimeMs; } catch {}
+  const g = { edit: Object.assign({}, S.edit, { dpi: 0 }), size: S.size };
+  return file + "|" + mt + "|" + JSON.stringify(g);
+}
+async function fullGeometry(s, file, info, S) {
+  const key = geoKey(file, S);
+  if (geoCache.has(key)) { const v = geoCache.get(key); geoCache.delete(key); geoCache.set(key, v); return v; }
+  const p = (async () => {
+    const b = await P.build(s, file, info, S, { geometry: true });
+    const r = await b.img.raw().toBuffer({ resolveWithObject: true });
+    return { data: r.data, info: r.info, b };
+  })();
+  geoCache.set(key, p); p.catch(() => geoCache.delete(key));
+  while (geoCache.size > 2) geoCache.delete(geoCache.keys().next().value);
+  return p;
+}
+// zakodowanie surowego fragmentu tak jak w wyniku (tło dla formatów bez alfy, DPI pomijamy)
+function encodeRaw(s, raw, rinfo, S, rect, fast) {
+  const out = F.OUT[S.format];
+  let img = s(raw, { raw: { width: rinfo.width, height: rinfo.height, channels: rinfo.channels } });
+  if (rect) img = img.extract(rect);
+  if (!out.alpha && rinfo.channels === 4) img = img.flatten({ background: S.background });
+  const [fmt, opts] = F.sharpOutput(fast ? P.fastSettings(S) : S);
+  return img.toFormat(fmt, opts).toBuffer();
+}
+
+// ---------- rozmiar pliku: dokładnie (gdy szybko) albo szacunek z próbek pełnej rozdzielczości ----------
+// przybliżony czas kodowania w sekundach na megapiksel (1 wątek; zmierzone na sharp 0.35)
+function costPerMP(S) {
+  switch (S.format) {
+    case "avif": return S.avif.lossless ? 0.38 * Math.pow(1.83, S.avif.effort) : 0.07 * Math.pow(1.85, S.avif.effort);
+    case "webp": return S.webp.lossless ? 0.3 + 0.25 * S.webp.effort : 0.08 + 0.03 * S.webp.effort;
+    case "png": return 0.05 + 0.04 * S.png.level + (S.png.palette ? 0.4 : 0);
+    case "gif": return 0.5;
+    default: return 0.08;
+  }
+}
+const EXACT_SECONDS = 1.5;
+async function estimate(a) {
+  const s = need(), file = String(a.path), t0 = Date.now();
+  const info = await P.probe(s, file);
+  if (!info.ok) return { ok: false, error: info.error };
+  const S = F.sanitize(a.settings);
+  const g = (await P.build(s, file, info, S, { geometry: true })).plan;   // tylko plan (bez liczenia pikseli)
+  const mp = (g.outW || info.width) * (g.outH || info.height) * Math.max(1, info.pages || 1) / 1e6;
+  const anim = info.pages > 1 && S.keepAnimation && F.OUT[S.format].anim;
+  const huge = (g.outW || info.width) * (g.outH || info.height) > 50e6;   // > 50 MP: bez kopii surowych pikseli w pamięci
+  if (anim || huge || mp * costPerMP(S) / 2 <= EXACT_SECONDS) {
+    const b = await P.build(s, file, info, S);
+    const r = await b.img.toBuffer({ resolveWithObject: true });
+    const w = r.info.width, h = r.info.pageHeight || r.info.height, fin = P.finish(b, r.data, w, h);
+    return { ok: true, exact: true, size: fin.data.length, width: w, height: h, warnings: fin.warnings, ms: Date.now() - t0 };
+  }
+  // wolne ustawienia: próbki 256×256 z pełnej rozdzielczości, kodowane z wysiłkiem ograniczonym do 4 (+ poprawka)
+  const G = await fullGeometry(s, file, info, S), W = G.info.width, H = G.info.height, T = 256;
+  const Sx = JSON.parse(JSON.stringify(S)); let corr = 1;
+  if (S.format === "avif" && S.avif.effort > 4) { corr = 1 - (S.avif.lossless ? 0.008 : 0.02) * (S.avif.effort - 4); Sx.avif.effort = 4; }
+  if (S.format === "webp" && S.webp.effort > 4) { corr = 1 - 0.01 * (S.webp.effort - 4); Sx.webp.effort = 4; }
+  let size;
+  if (W * H <= 6 * T * T) size = (await encodeRaw(s, G.data, G.info, Sx, null, false)).length * corr;
+  else {
+    const tw = Math.min(T, W), th = Math.min(T, H), pts = [];
+    for (const fy of [0.25, 0.75]) for (const fx of [1 / 6, 0.5, 5 / 6]) pts.push({ left: Math.max(0, Math.min(W - tw, Math.round(W * fx - tw / 2))), top: Math.max(0, Math.min(H - th, Math.round(H * fy - th / 2))), width: tw, height: th });
+    const hdrRaw = Buffer.alloc(16 * 16 * G.info.channels, 128);
+    const hdr = (await encodeRaw(s, hdrRaw, { width: 16, height: 16, channels: G.info.channels }, Sx, null, false)).length;
+    let net = 0; for (const r of pts) net += Math.max(0, (await encodeRaw(s, G.data, G.info, Sx, r, false)).length - hdr);
+    size = (net / (pts.length * tw * th) * W * H) * corr + hdr;
+  }
+  if (S.edit.dpi && (S.format === "jpg" || S.format === "png")) size += 18;
+  return { ok: true, exact: false, size: Math.round(size), width: W, height: H, warnings: G.b.warnings.concat(P.sizeWarnings(G.b, W, H)), ms: Date.now() - t0 };
+}
+
+// ---------- fragment w pełnej rozdzielczości (zoom 100% i więcej) ----------
+async function region(a) {
+  const s = need(), file = String(a.path), t0 = Date.now();
+  const info = await P.probe(s, file);
+  if (!info.ok) return { ok: false, error: info.error };
+  const S = F.sanitize(a.settings);
+  const pl = (await P.build(s, file, info, S, { geometry: true })).plan;
+  if ((pl.outW || info.width) * (pl.outH || info.height) > 50e6) return { ok: false, error: "too big" };
+  const G = await fullGeometry(s, file, info, S), W = G.info.width, H = G.info.height;
+  const q = a.rect || {};
+  const x = Math.max(0, Math.min(W - 1, Math.floor(+q.x || 0))), y = Math.max(0, Math.min(H - 1, Math.floor(+q.y || 0)));
+  const rect = { left: x, top: y, width: Math.max(1, Math.min(W - x, Math.ceil(+q.w || 1), 2400)), height: Math.max(1, Math.min(H - y, Math.ceil(+q.h || 1), 1600)) };
+  const before = await s(G.data, { raw: { width: W, height: H, channels: G.info.channels } }).extract(rect).png({ compressionLevel: 1 }).toBuffer();
+  let after, mime = F.OUT[S.format].mime;
+  if (P.isLossless(S) && F.OUT[S.format].alpha) { after = before; mime = "image/png"; }
+  else { after = await encodeRaw(s, G.data, G.info, S, rect, true); if (!F.OUT[S.format].browser) { after = await s(after).png({ compressionLevel: 1 }).toBuffer(); mime = "image/png"; } }
+  return { ok: true, rect: { x: rect.left, y: rect.top, w: rect.width, h: rect.height }, full: { w: W, h: H }, before, after, mime, ms: Date.now() - t0 };
 }
 
 // konwersja do pliku: zapis do pliku tymczasowego i zamiana nazwy dopiero na końcu (niedokończony plik nie zostaje)
@@ -54,14 +162,17 @@ async function convert(a) {
   const s = need(), file = String(a.input), out = String(a.output), id = String(a.id);
   const info = await P.probe(s, file);
   if (!info.ok) return { ok: false, error: info.error };
-  const b = P.build(s, file, info, a.settings);
   const tmp = path.join(path.dirname(out), "." + path.basename(out) + "." + id + ".part");
   try {
-    const r = await b.img.toFile(tmp);
+    const b = await P.build(s, file, info, a.settings);
+    const r = await b.img.toBuffer({ resolveWithObject: true });
+    const h = r.info.pageHeight || r.info.height, fin = P.finish(b, r.data, r.info.width, h);
+    if (cancelled.has(id)) return { ok: false, cancelled: true };
+    await fs.promises.writeFile(tmp, fin.data);
     if (cancelled.has(id)) { rm(tmp); return { ok: false, cancelled: true }; }
     if (fs.existsSync(out) && !a.replace) { rm(tmp); return { ok: false, error: "The output file appeared while converting: " + out }; }
     fs.renameSync(tmp, out);   // przy "zastąp" rename podmienia istniejący plik dopiero po udanym zapisie
-    return { ok: true, out, replaced: !!a.replace, size: r.size, width: r.width, height: r.pageHeight || r.height, warnings: b.warnings, srcSize: info.size };
+    return { ok: true, out, replaced: !!a.replace, size: fin.data.length, width: r.info.width, height: h, warnings: fin.warnings, srcSize: info.size };
   } catch (e) { rm(tmp); throw e; }
   finally { cancelled.delete(id); }
 }
@@ -70,13 +181,15 @@ function rm(p) { try { fs.unlinkSync(p); } catch {} }
 // miniatura do kolejki (pierwsza klatka, obrócona wg EXIF, najwyżej 96 px)
 async function thumb(a) {
   const s = need(), file = String(a.path);
-  return s(file, { animated: false, limitInputPixels: P.LIMIT_PIXELS, failOn: "error" }).rotate()
+  return s(file, { animated: false, limitInputPixels: P.LIMIT_PIXELS, failOn: "error" }).autoOrient()
     .resize(96, 96, { fit: "inside", withoutEnlargement: true }).webp({ quality: 70, effort: 1 }).toBuffer();
 }
 
 const OPS = {
   caps,
   thumb,
+  estimate,
+  region,
   probe: async a => { const s = need(); const out = []; for (const p of (a.paths || []).slice(0, 5000)) out.push(Object.assign({ path: p }, await P.probe(s, String(p)))); return out; },
   preview,
   convert,

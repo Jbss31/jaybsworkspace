@@ -13,7 +13,7 @@ const { makeSamples } = require("./samples");
   const H = await launch({ w: 1280, h: 800 });
   const { page, fr, st } = H;
   st.pick = [S.png, S.gif, S.photo, S.exif, S.svg, S.broken]; await fr.click("#bAdd");
-  await fr.waitForFunction(() => document.getElementById("cmp").classList.contains("has") && document.getElementById("pbusy").hidden, null, { timeout: 20000 });
+  await fr.waitForFunction(() => document.getElementById("cmp").classList.contains("has") && document.getElementById("pbusy").hidden && !/…/.test(document.getElementById("fA").textContent), null, { timeout: 20000 });
   await fr.selectOption("#panel select", "jpg");
   await fr.waitForFunction(() => /^JPG/.test(document.getElementById("fA").textContent), null, { timeout: 20000 });
   await fr.click("#bGo"); await fr.waitForSelector("#report", { timeout: 30000 });
@@ -24,6 +24,11 @@ const { makeSamples } = require("./samples");
   await fr.press("#report button.pri", "Escape");
   await fr.click("#qlist .row:nth-child(3)"); await fr.waitForFunction(() => document.getElementById("pbusy").hidden && /^JPG · 1200/.test(document.getElementById("fA").textContent), null, { timeout: 20000 });
   await fr.click("#zIn"); await fr.click("#zIn"); await page.mouse.move(5, 5);
+  // opcjonalnie: inna zakładka ustawień (TAB=size|edit|out) z przykładowymi ustawieniami
+  const TAB = process.env.TAB;
+  if (TAB === "size") { await fr.click("[data-tab=size]"); await fr.selectOption("#panel select >> nth=0", "igpt"); await page.waitForTimeout(800); }
+  if (TAB === "edit") { await fr.click("[data-tab=edit]"); await fr.click("#panel .seg button:has-text('90° ↻')"); await fr.selectOption("#panel select >> nth=0", "margins"); await fr.selectOption("#panel select >> nth=-1", "300"); await page.waitForTimeout(800); }
+  if (TAB === "out") { await fr.click("[data-tab=out]"); await page.waitForTimeout(300); }
   const n = await page.evaluate(() => JTHEMES.names.length);
   for (const lang of ["en", "pl"]) {
     await page.evaluate(l => JI18N.setLang(l, { broadcast: true }), lang); await page.waitForTimeout(200);

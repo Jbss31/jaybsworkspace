@@ -84,6 +84,9 @@ input[type=color]{width:44px;height:24px;padding:1px 2px;background:var(--pg);bo
 #pbusy[hidden]{display:none}
 #perr{position:absolute;left:8px;right:8px;bottom:8px;z-index:3;padding:4px 8px;background:var(--lcdbg);color:var(--bad,#ff6b6b);border:1px solid var(--hi);white-space:normal}
 #perr[hidden]{display:none}
+#pwarn{position:absolute;left:8px;right:8px;bottom:8px;z-index:3;padding:3px 8px;background:color-mix(in srgb,var(--lcdbg) 88%,transparent);color:var(--lacc);border:1px solid var(--hi);border-radius:var(--r);max-height:4.4em;overflow:auto;pointer-events:auto;font-size:.95em}
+#pwarn.bad{color:var(--bad,#ff6b6b);border-color:var(--bad,#ff6b6b)}
+#pwarn[hidden]{display:none}
 #cmp{position:absolute;inset:0;display:none}
 #cmp.has{display:block}
 .cmp-wrap{position:absolute;inset:0;display:grid;grid-template-columns:1fr;gap:4px}
@@ -95,7 +98,10 @@ input[type=color]{width:44px;height:24px;padding:1px 2px;background:var(--pg);bo
 .cmp-layer[hidden]{display:none}
 .cmp-stage{position:absolute;left:0;top:0;transform-origin:0 0}
 .cmp-stage img{display:block;max-width:none;user-select:none;-webkit-user-select:none}
-.cmp-stage.px img{image-rendering:pixelated}
+.cmp-stage.px img:not(.det){image-rendering:pixelated}
+.cmp-stage.pxd img.det{image-rendering:pixelated}
+.cmp-stage img.det{position:absolute;max-width:none}
+.cmp-stage img.det[hidden]{display:none}
 .cmp-split{position:absolute;top:0;bottom:0;width:16px;margin-left:-8px;cursor:ew-resize;z-index:2}
 .cmp-split i{position:absolute;left:7px;top:0;bottom:0;width:2px;background:var(--lacc);box-shadow:0 0 0 1px var(--lcdbg)}
 .cmp-split::after{content:"◀▶";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:10px;letter-spacing:-1px;padding:2px 3px;background:var(--lcdbg);color:var(--lacc);border:1px solid var(--lacc);border-radius:var(--r);white-space:nowrap}
@@ -119,6 +125,21 @@ input[type=color]{width:44px;height:24px;padding:1px 2px;background:var(--pg);bo
 .s{display:grid;grid-template-columns:96px minmax(0,1fr) 40px;gap:6px;align-items:center;min-width:0}
 .s span{color:var(--lacc);text-align:right}
 label.chk{display:flex;gap:6px;align-items:center;cursor:pointer}
+.f .lb{white-space:nowrap}
+.f .seg{flex-wrap:wrap}
+.f .seg button{padding:2px 8px}
+.nw{display:flex;gap:6px;align-items:center;min-width:0;flex-wrap:wrap}
+.nw input[type=number]{width:90px}
+.nw input[type=text]{flex:1 1 120px;min-width:0}
+.nw .u{opacity:.85}
+.nw button{padding:2px 8px}
+#panel input[type=text],#panel input[type=number]{color:var(--lcd);background:var(--lcdbg);border-color:var(--lo) var(--hi) var(--hi) var(--lo);padding:2px 6px}
+.marg{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}
+.marg .f{grid-template-columns:56px minmax(0,1fr)}
+.marg input[type=number]{width:64px}
+#panel .res{color:var(--lacc)}
+#panel .hint{color:var(--lacc);margin-top:2px}
+.est .w.bad{color:var(--bad,#ff6b6b)}
 .est b{color:var(--lacc);font-size:calc(15px*var(--fs,1));letter-spacing:1px}
 .est .w{color:var(--lacc);display:block}
 #dirv{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 6px;border:1px solid var(--hi)}
@@ -167,6 +188,7 @@ label.chk{display:flex;gap:6px;align-items:center;cursor:pointer}
    </div></div>
    <div id="pbusy" hidden>Computing preview…</div>
    <div id="perr" hidden></div>
+   <div id="pwarn" hidden role="status"></div>
   </div>
   <div class="foot inset" id="pfoot"><span><small>BEFORE</small><span id="fB">—</span></span><span><small>AFTER</small><span id="fA">—</span></span></div>
  </section>
@@ -187,6 +209,7 @@ label.chk{display:flex;gap:6px;align-items:center;cursor:pointer}
 <div id="sum" class="inset" role="status" aria-live="polite">No files.</div>
 </main>
 <script src="../../shared/themes.js"></script><script src="../../shared/scrub.js"></script>
-<script>var module={exports:{}};</script><script src="../../image/core/formats.js"></script><script>window.JIMGF=module.exports;</script>
+<script>var module={exports:{}};</script><script src="../../image/core/formats.js"></script><script>window.JIMGF=module.exports;module={exports:{}};</script>
+<script src="../../image/core/geometry.js"></script><script>window.JIMGG=module.exports;</script>
 <script src="compare.js"></script>
 <script src="app.js"></script></body></html>

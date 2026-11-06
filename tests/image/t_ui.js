@@ -30,7 +30,7 @@ const check = (name, cond, extra) => { if (cond) ok++; else { bad++; console.log
   check("komunikat o pominiętym pliku", /Skipped 1 file/.test(await fr.textContent("#sum")), await fr.textContent("#sum"));
 
   // podgląd pierwszego pliku (domyślnie WebP)
-  const waitPv = async () => { await fr.waitForFunction(() => document.getElementById("cmp").classList.contains("has") && document.getElementById("pbusy").hidden && [...document.querySelectorAll("#cmp img")].every(i => i.complete && i.naturalWidth > 0), null, { timeout: 30000 }); await page.waitForTimeout(80); };
+  const waitPv = async () => { await fr.waitForFunction(() => document.getElementById("cmp").classList.contains("has") && document.getElementById("pbusy").hidden && !/…/.test(document.getElementById("fA").textContent) && [...document.querySelectorAll("#cmp img:not(.det)")].every(i => i.complete && i.naturalWidth > 0), null, { timeout: 30000 }); await page.waitForTimeout(80); };
   await waitPv();
   check("podgląd: wybrany pierwszy plik", await fr.$eval("#qlist .row.sel .n", e => e.textContent) === "alpha.png");
   const fA1 = await fr.textContent("#fA");
@@ -43,7 +43,7 @@ const check = (name, cond, extra) => { if (cond) ok++; else { bad++; console.log
   await fr.waitForFunction(() => /^JPG/.test(document.getElementById("fA").textContent), null, { timeout: 10000 }); await waitPv();
   check("JPG: ostrzeżenie o tle w miejscu przezroczystości", /Transparency replaced/.test(await fr.textContent("#est")));
   check("JPG: pola Jakość/Chroma/Progressive/mozjpeg", (await fr.$$("#panel input[type=range]")).length === 1 && (await fr.$$("#panel input[type=checkbox]")).length === 3);
-  const sizeOf = async () => { const t = await fr.textContent("#fA"); const m = /· ([\d.,]+) (kB|MB)/.exec(t); return m ? parseFloat(m[1].replace(",", ".")) * (m[2] === "MB" ? 1024 : 1) : NaN; };
+  const sizeOf = async () => { const t = await fr.textContent("#fA"); const m = /· (?:≈ )?([\d.,]+) (kB|MB)/.exec(t); return m ? parseFloat(m[1].replace(",", ".")) * (m[2] === "MB" ? 1024 : 1) : NaN; };
   // jakość suwakiem (zdarzenie change) na zdjęciu
   await fr.click("#qlist .row:nth-child(4)"); await waitPv();
   const s85 = await sizeOf();

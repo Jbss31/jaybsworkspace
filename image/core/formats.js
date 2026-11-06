@@ -31,8 +31,34 @@ const DEFAULTS = {
   webp: { quality: 80, lossless: false, effort: 4 },
   avif: { quality: 55, lossless: false, effort: 4 },
   gif:  { colours: 256, dither: 1 },
-  tiff: { compression: "lzw", quality: 90 }
+  tiff: { compression: "lzw", quality: 90 },
+  // ROZMIAR: mode none | px | percent | long; fit (przy zachowanych proporcjach): fit (zmieść) | fill (wypełnij i przytnij) | pad (dopełnij tłem)
+  size: { mode: "none", width: 1920, height: 1080, percent: 50, long: 1920, lock: true, fit: "fit", anchor: "centre", noEnlarge: true, preset: "" },
+  // EDYCJA: obrót wg EXIF, obrót 0/90/180/270, odbicia, kadr none | ratio | margins | trim, DPI (0 = bez zmiany)
+  edit: { autoRotate: true, rotate: 0, flipH: false, flipV: false, crop: "none", ratioW: 1, ratioH: 1, cropAnchor: "centre", mt: 0, mr: 0, mb: 0, ml: 0, trim: 10, dpi: 0 }
 };
+
+// położenie kadru / przycięcia: środek, krawędzie, rogi; "attention" = inteligentnie (najciekawszy fragment, tylko przy "wypełnij")
+const ANCHORS = ["centre", "top", "bottom", "left", "right", "top-left", "top-right", "bottom-left", "bottom-right", "attention"];
+
+// gotowe rozmiary (sprawdzone 2026-11: Spotify - kwadrat 640–10000 px, sRGB, bez profilu i znacznika obrotu; dystrybutorzy 3000×3000;
+// YouTube 1280×720 16:9, plik < 2 MB; Instagram 1080×1080, 1080×1350 (4:5), 1080×1440 (3:4), 1080×1920 (9:16), 1080×566 (1.91:1), profil 320×320)
+const SIZE_PRESETS = [
+  { id: "cover3000", label: "Cover 3000×3000 (Spotify, distributors)", size: { mode: "px", width: 3000, height: 3000, lock: true, fit: "fill", anchor: "centre", noEnlarge: true } },
+  { id: "cover1400", label: "Cover 1400×1400 (podcasts, MP3 tags)", size: { mode: "px", width: 1400, height: 1400, lock: true, fit: "fill", anchor: "centre", noEnlarge: true } },
+  { id: "yt", label: "YouTube thumbnail 1280×720 (max 2 MB)", maxBytes: 2000000, maxLabel: "2 MB", size: { mode: "px", width: 1280, height: 720, lock: true, fit: "fill", anchor: "centre", noEnlarge: false } },
+  { id: "igsq", label: "Instagram square 1080×1080", size: { mode: "px", width: 1080, height: 1080, lock: true, fit: "fill", anchor: "centre", noEnlarge: false } },
+  { id: "igpt", label: "Instagram portrait 1080×1350 (4:5)", size: { mode: "px", width: 1080, height: 1350, lock: true, fit: "fill", anchor: "centre", noEnlarge: false } },
+  { id: "ig34", label: "Instagram portrait 1080×1440 (3:4)", size: { mode: "px", width: 1080, height: 1440, lock: true, fit: "fill", anchor: "centre", noEnlarge: false } },
+  { id: "igst", label: "Instagram story / reel 1080×1920 (9:16)", size: { mode: "px", width: 1080, height: 1920, lock: true, fit: "fill", anchor: "centre", noEnlarge: false } },
+  { id: "igls", label: "Instagram landscape 1080×566", size: { mode: "px", width: 1080, height: 566, lock: true, fit: "fill", anchor: "centre", noEnlarge: false } },
+  { id: "avatar", label: "Profile picture 320×320", size: { mode: "px", width: 320, height: 320, lock: true, fit: "fill", anchor: "centre", noEnlarge: false } },
+  { id: "fhd", label: "Full HD 1920×1080 (video, Visualizer)", size: { mode: "px", width: 1920, height: 1080, lock: true, fit: "fill", anchor: "centre", noEnlarge: false } },
+  { id: "uhd", label: "4K 3840×2160", size: { mode: "px", width: 3840, height: 2160, lock: true, fit: "fill", anchor: "centre", noEnlarge: false } },
+  { id: "icon", label: "App icon 1024×1024 (whole picture, padded)", size: { mode: "px", width: 1024, height: 1024, lock: true, fit: "pad", anchor: "centre", noEnlarge: false } },
+  { id: "web", label: "Web – long edge 1920 px", size: { mode: "long", long: 1920, noEnlarge: true } },
+  { id: "mail", label: "E-mail – long edge 1024 px", size: { mode: "long", long: 1024, noEnlarge: true } }
+];
 
 const clampN = (v, a, b, d) => { v = Number(v); return Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d; };
 const intN = (v, a, b, d) => Math.round(clampN(v, a, b, d));
@@ -54,7 +80,31 @@ function sanitize(s) {
     webp: { quality: intN(w.quality, 1, 100, D.webp.quality), lossless: bool(w.lossless, D.webp.lossless), effort: intN(w.effort, 0, 6, D.webp.effort) },
     avif: { quality: intN(a.quality, 1, 100, D.avif.quality), lossless: bool(a.lossless, D.avif.lossless), effort: intN(a.effort, 0, 9, D.avif.effort) },
     gif: { colours: intN(g.colours, 2, 256, D.gif.colours), dither: clampN(g.dither, 0, 1, D.gif.dither) },
-    tiff: { compression: pick(t.compression, ["lzw", "deflate", "jpeg", "none"], D.tiff.compression), quality: intN(t.quality, 1, 100, D.tiff.quality) }
+    tiff: { compression: pick(t.compression, ["lzw", "deflate", "jpeg", "none"], D.tiff.compression), quality: intN(t.quality, 1, 100, D.tiff.quality) },
+    size: sanitizeSize(s.size),
+    edit: sanitizeEdit(s.edit)
+  };
+}
+function sanitizeSize(z) {
+  z = z && typeof z === "object" ? z : {}; const D = DEFAULTS.size;
+  return {
+    mode: pick(z.mode, ["none", "px", "percent", "long"], D.mode),
+    width: intN(z.width, 0, 30000, D.width), height: intN(z.height, 0, 30000, D.height),   // 0 = automatycznie
+    percent: clampN(z.percent, 1, 1000, D.percent), long: intN(z.long, 1, 30000, D.long),
+    lock: bool(z.lock, D.lock), fit: pick(z.fit, ["fit", "fill", "pad"], D.fit), anchor: pick(z.anchor, ANCHORS, D.anchor),
+    noEnlarge: bool(z.noEnlarge, D.noEnlarge), preset: typeof z.preset === "string" ? z.preset.slice(0, 80) : ""
+  };
+}
+function sanitizeEdit(e) {
+  e = e && typeof e === "object" ? e : {}; const D = DEFAULTS.edit;
+  return {
+    autoRotate: bool(e.autoRotate, D.autoRotate), rotate: pick(Number(e.rotate), [0, 90, 180, 270], D.rotate),
+    flipH: bool(e.flipH, D.flipH), flipV: bool(e.flipV, D.flipV),
+    crop: pick(e.crop, ["none", "ratio", "margins", "trim"], D.crop),
+    ratioW: clampN(e.ratioW, 0.01, 100, D.ratioW), ratioH: clampN(e.ratioH, 0.01, 100, D.ratioH),
+    cropAnchor: pick(e.cropAnchor, ANCHORS.filter(a => a !== "attention"), D.cropAnchor),
+    mt: clampN(e.mt, 0, 95, 0), mr: clampN(e.mr, 0, 95, 0), mb: clampN(e.mb, 0, 95, 0), ml: clampN(e.ml, 0, 95, 0),
+    trim: intN(e.trim, 1, 100, D.trim), dpi: intN(e.dpi, 0, 2400, D.dpi)
   };
 }
 
@@ -66,7 +116,11 @@ function sharpOutput(S) {
     case "webp": return ["webp", S.webp.lossless ? { lossless: true, effort: S.webp.effort } : { quality: S.webp.quality, effort: S.webp.effort }];
     case "avif": return ["avif", S.avif.lossless ? { lossless: true, effort: S.avif.effort } : { quality: S.avif.quality, effort: S.avif.effort }];
     case "gif": return ["gif", { colours: S.gif.colours, dither: S.gif.dither, effort: 7 }];
-    case "tiff": return ["tiff", S.tiff.compression === "jpeg" ? { compression: "jpeg", quality: S.tiff.quality } : { compression: S.tiff.compression, predictor: S.tiff.compression === "none" ? "none" : "horizontal" }];
+    case "tiff": {
+      const o = S.tiff.compression === "jpeg" ? { compression: "jpeg", quality: S.tiff.quality } : { compression: S.tiff.compression, predictor: S.tiff.compression === "none" ? "none" : "horizontal" };
+      if (S.edit && S.edit.dpi) { o.xres = S.edit.dpi / 25.4; o.yres = S.edit.dpi / 25.4; o.resolutionUnit = "inch"; }   // sharp: piksele na mm
+      return ["tiff", o];
+    }
     default: throw new Error("Unknown output format: " + S.format);
   }
 }
@@ -82,4 +136,4 @@ function unsupportedByExt(p) {
 }
 const HEIC_MSG = "HEIC photos (iPhone) are not supported. On the iPhone: Settings → Camera → Formats → Most Compatible saves JPG instead.";
 
-module.exports = { IMAGE_EXT, OUT, OUT_ORDER, IN_BROWSER, IN_LABEL, DEFAULTS, sanitize, sharpOutput, unsupportedByExt, HEIC_MSG };
+module.exports = { IMAGE_EXT, OUT, OUT_ORDER, IN_BROWSER, IN_LABEL, DEFAULTS, ANCHORS, SIZE_PRESETS, sanitize, sanitizeSize, sanitizeEdit, sharpOutput, unsupportedByExt, HEIC_MSG };

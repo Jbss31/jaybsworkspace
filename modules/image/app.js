@@ -4,7 +4,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const EMB=window.parent!==window;
-const F=window.JIMGF;
+const F=window.JIMGF,G=window.JIMGG;
 const T=(s,...a)=>window.JI18N?JI18N.t(s,...a):s;
 const PL=()=>window.JI18N&&JI18N.lang==="pl";
 
@@ -53,8 +53,6 @@ function saveSettings(){try{localStorage.setItem(SKEY,JSON.stringify({s:S,out:O}
 
 // ---------- zakładki ustawień ----------
 const LATER={
- size:["Resize in pixels or percent, fit / fill / crop, keep proportions, never enlarge small images, size presets (3000×3000 cover, YouTube, Instagram, app icon) and your own.","Arrives in stage d."],
- edit:["Crop, rotate, flip, automatic rotation from EXIF, DPI.","Arrives in stage d. Now: images are always rotated according to EXIF."],
  mark:["Text or image watermark: position, size and opacity.","Arrives in stage e."],
  meta:["Keep or remove metadata (EXIF), remove GPS location separately, colour profiles (ICC), convert to sRGB.","Arrives in stage e. Now: all metadata (EXIF, GPS) is removed and colours are converted to sRGB."]
 };
@@ -85,7 +83,118 @@ function fRange(label,tip,min,max,step,val,on,show){
   r.append(l,i,v);return r;
 }
 function fCheck(label,tip,val,on){const l=mk("label","chk"),c=mk("input");c.type="checkbox";c.checked=!!val;c.onchange=()=>on(c.checked);l.title=tip;l.append(c,document.createTextNode(" "+label));return l}
-function upd(fn,final){fn();S=F.sanitize(S);saveSettings();if(final!==false){renderPanel(true);schedulePreview()}else schedulePreview(400)}
+function upd(fn,final){fn();S=F.sanitize(S);saveSettings();if(final!==false){renderPanel(true);schedulePreview()}else schedulePreview(400);if(pv.last)renderSizes()}
+
+// ---------- pola liczbowe i przełączniki ----------
+function fNum(label,tip,min,max,val,on,suffix,step){
+  const r=mk("div","f"),l=mk("label",null,label),w=mk("span","nw"),i=mk("input");
+  r.title=tip;i.type="number";i.min=min;i.max=max;i.step=step||1;i.value=val;const id="i"+(++fid);i.id=id;l.htmlFor=id;
+  const commit=()=>{let v=parseFloat(String(i.value).replace(",","."));if(!isFinite(v))v=min;v=Math.min(max,Math.max(min,v));i.value=v;on(v)};
+  i.onchange=commit;i.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();commit()}};
+  if(window.JSCRUB)JSCRUB.value(i,{min:+min,max:+max,step:step||1,get:()=>+i.value||0,apply:x=>{i.value=x},done:commit,hint:"Drag to change · Shift = fine · Ctrl = coarse · click = type"});
+  w.append(i);if(suffix)w.append(mk("span","u",suffix));r.append(l,w);return r;
+}
+function fSeg(label,tip,opts,val,on){
+  const r=mk("div","f"),l=mk("span","lb",label),g=mk("span","seg");r.title=tip;g.setAttribute("role","group");g.setAttribute("aria-label",label);
+  for(const [v,t,tt] of opts){const b=mk("button",null,t);b.type="button";if(tt)b.title=tt;b.classList.toggle("on",String(v)===String(val));b.setAttribute("aria-pressed",String(v)===String(val));b.onclick=()=>on(v);g.appendChild(b)}
+  r.append(l,g);return r;
+}
+const ANCHOR_LABEL={centre:"centre",top:"top",bottom:"bottom",left:"left",right:"right","top-left":"top left","top-right":"top right","bottom-left":"bottom left","bottom-right":"bottom right",attention:"smart (most interesting part)"};
+
+// ---------- presety rozmiarów: wbudowane + własne (localStorage) ----------
+const UKEY="jaybs_img_sizepresets";
+function userPresets(){try{const a=JSON.parse(localStorage.getItem(UKEY)||"[]");return Array.isArray(a)?a.filter(p=>p&&typeof p.label==="string"&&p.size).slice(0,50):[]}catch{return[]}}
+function saveUserPresets(a){try{localStorage.setItem(UKEY,JSON.stringify(a.slice(0,50)))}catch{}}
+function presetById(id){return F.SIZE_PRESETS.find(p=>p.id===id)||userPresets().find(p=>p.id===id)||null}
+function applyPreset(id){
+  const p=presetById(id);
+  if(!p){S.size.preset="";return}
+  S.size=F.sanitizeSize(Object.assign({},F.DEFAULTS.size,p.size,{preset:id}));
+}
+// ręczna zmiana pola rozmiaru = własne ustawienia (preset odznaczony)
+const updSize=(fn,final)=>upd(()=>{fn();S.size.preset=""},final);
+
+// wymiary wybranego pliku po zmianach (przewidywane; dokładne podaje podgląd)
+function resultLine(){
+  const it=sel();if(!it||!canConvert(it))return T("Select a file in the queue to see its result size.");
+  const p=G.plan(it.info,S);
+  const src=dims(it.info.width,it.info.height);
+  if(!p.outW)return T("Selected file: {0} → size known after trimming (see preview).",src);
+  return T("Selected file: {0} → {1}",src,dims(p.outW,p.outH));
+}
+
+function panelSize(P){
+  const a=mk("div","col"),b=mk("div","col"),c=mk("div","col");
+  // preset
+  const ups=userPresets();
+  const opts=[["",T("— your own settings —")],...F.SIZE_PRESETS.map(p=>[p.id,T(p.label)]),...ups.map(p=>[p.id,"★ "+p.label])];
+  a.append(fSelect("Preset","Ready-made sizes. ★ = your own presets.",opts,S.size.preset&&presetById(S.size.preset)?S.size.preset:"",v=>upd(()=>applyPreset(v))));
+  const pr=presetById(S.size.preset),own=pr&&!F.SIZE_PRESETS.includes(pr);
+  const row=mk("div","f"),l=mk("label",null,"Save as"),w=mk("span","nw"),nm=mk("input"),bs=mk("button",null,"Save"),bd=mk("button",null,"Delete");
+  nm.type="text";nm.maxLength=60;nm.placeholder=T("name of your preset");nm.id="i"+(++fid);l.htmlFor=nm.id;nm.value=own?pr.label:"";
+  row.title="Save the current size settings as your own preset";bs.title="Save the current size settings as your own preset";bd.title="Delete the selected own preset";
+  bd.disabled=!own;
+  const save=()=>{const name=nm.value.trim().slice(0,60);if(!name){nm.focus();return}
+    const list=userPresets(),ex=list.find(p=>p.label.toLowerCase()===name.toLowerCase());
+    const size=Object.assign({},S.size);delete size.preset;
+    let id;if(ex){ex.size=size;id=ex.id}else{id="u"+Date.now().toString(36);list.push({id,label:name,size})}
+    saveUserPresets(list);upd(()=>{S.size.preset=id});setSum(()=>T("Preset “{0}” saved.",name))};
+  bs.onclick=save;nm.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();save()}};
+  bd.onclick=()=>{if(!own)return;saveUserPresets(userPresets().filter(p=>p.id!==pr.id));const nme=pr.label;upd(()=>{S.size.preset=""});setSum(()=>T("Preset “{0}” deleted.",nme))};
+  w.append(nm,bs,bd);row.append(l,w);a.append(row);
+  if(pr&&pr.maxBytes)a.append(mk("p","n",T("Limit for this preset: {0}. The size is checked in the estimate.",pr.maxLabel||fmtSize(pr.maxBytes))));
+  // tryb i pola
+  b.append(fSeg("Resize","How to change the size",[["none","Original","Keep the original size"],["px","Pixels","Exact width and/or height in pixels"],["percent","Percent","Scale by a percentage"],["long","Long edge","Limit the longer side (good for web and e-mail)"]],S.size.mode,v=>updSize(()=>{S.size.mode=v})));
+  const Z=S.size;
+  if(Z.mode==="px"){
+    b.append(fNum("Width","Width in pixels (0 = automatic, from the height)",0,30000,Z.width,v=>updSize(()=>{Z.width=v}),"px"),
+      fNum("Height","Height in pixels (0 = automatic, from the width)",0,30000,Z.height,v=>updSize(()=>{Z.height=v}),"px"),
+      fCheck("Keep proportions","On: the picture is never stretched. Off: it is stretched to exactly this width and height.",Z.lock,v=>updSize(()=>{Z.lock=v})));
+    const both=Z.width&&Z.height;
+    const fs=fSelect("Fit mode","How the picture fits the width × height box. Fit inside: whole picture, may come out smaller. Fill and crop: exact size, edges are cut off. Pad: exact size, whole picture, empty bars are filled.",[["fit","fit inside"],["fill","fill and crop"],["pad","pad with bars"]],Z.fit,v=>updSize(()=>{Z.fit=v}));
+    if(!both||!Z.lock)fs.querySelector("select").disabled=true;b.append(fs);
+    const an=fSelect("Position","Which part stays when the picture is cut or padded",F.ANCHORS.filter(x=>Z.fit==="fill"||x!=="attention").map(x=>[x,T(ANCHOR_LABEL[x])]),Z.anchor,v=>updSize(()=>{Z.anchor=v}));
+    if(!both||!Z.lock||Z.fit==="fit")an.querySelector("select").disabled=true;b.append(an);
+  }else if(Z.mode==="percent"){
+    b.append(fRange("Scale","Percentage of the original size",1,400,1,Z.percent,(v,f)=>updSize(()=>{Z.percent=v},f),x=>x+"%"));
+  }else if(Z.mode==="long"){
+    b.append(fNum("Long edge","The longer side of the picture in pixels; the other side follows the proportions",1,30000,Z.long,v=>updSize(()=>{Z.long=v}),"px"));
+  }
+  if(Z.mode!=="none")b.append(fCheck("Don't enlarge small images","Pictures smaller than the target keep their size (enlarging adds no detail). SVG is always drawn sharp at the target size.",Z.noEnlarge,v=>updSize(()=>{Z.noEnlarge=v})));
+  if(Z.mode==="px"&&Z.fit==="pad"&&Z.lock&&Z.width&&Z.height)b.append(mk("p","n",F.OUT[S.format].alpha?T("Bars are transparent in {0}.",F.OUT[S.format].label):T("Bars use the background colour from the FORMAT tab.")));
+  c.append(mk("p","res",resultLine()));c.firstChild.id="resline";
+  c.append(mk("p","n","Order of work: EXIF rotation → rotate/flip → crop (EDIT tab) → resize."));
+  P.append(a,b,c);
+}
+
+function panelEdit(P){
+  const a=mk("div","col"),b=mk("div","col"),c=mk("div","col"),E=S.edit;
+  a.append(fCheck("Auto-rotate (EXIF)","Turn photos the right way up using the camera's orientation tag (EXIF). Recommended.",E.autoRotate,v=>upd(()=>{E.autoRotate=v})),
+    fSeg("Rotate","Turn the picture clockwise",[[0,"0°"],[90,"90° ↻"],[180,"180°"],[270,"90° ↺"]],E.rotate,v=>upd(()=>{E.rotate=+v})),
+    fSeg("Flip","Mirror the picture (after rotating)",[["h","⇆ "+T("mirror"),T("Mirror left ↔ right")],["v","⇅ "+T("upside down"),T("Flip top ↕ bottom")]],"",v=>upd(()=>{if(v==="h")E.flipH=!E.flipH;else E.flipV=!E.flipV})));
+  // przełączniki odbić pokazują stan
+  const fb=a.lastChild.querySelectorAll("button");fb[0].classList.toggle("on",E.flipH);fb[0].setAttribute("aria-pressed",E.flipH);fb[1].classList.toggle("on",E.flipV);fb[1].setAttribute("aria-pressed",E.flipV);
+  b.append(fSelect("Crop","Cut the picture before resizing",[["none","no crop"],["ratio","to aspect ratio"],["margins","cut margins (%)"],["trim","trim plain borders"]],E.crop,v=>upd(()=>{E.crop=v})));
+  if(E.crop==="ratio"){
+    const R=[[1,1],[4,5],[3,4],[2,3],[9,16],[16,9],[3,2],[4,3],[1.91,1]],cur=R.find(r=>r[0]===E.ratioW&&r[1]===E.ratioH);
+    b.append(fSelect("Ratio","Width : height of the cut",[...R.map(r=>[r.join(":"),r.join(":")+({"1:1":" – "+T("square"),"4:5":" – Instagram","9:16":" – "+T("story / reel"),"16:9":" – "+T("YouTube, video"),"1.91:1":" – "+T("link preview")}[r.join(":")]||"")]),["custom",T("custom…")]],cur?cur.join(":"):"custom",v=>upd(()=>{if(v!=="custom"){const[x,y]=v.split(":").map(Number);E.ratioW=x;E.ratioH=y}else if(cur){E.ratioW=5;E.ratioH=4}})));
+    if(!cur)b.append(fNum("Width part","Custom ratio – width part",0.01,100,E.ratioW,v=>upd(()=>{E.ratioW=v}),null,0.01),fNum("Height part","Custom ratio – height part",0.01,100,E.ratioH,v=>upd(()=>{E.ratioH=v}),null,0.01));
+    b.append(fSelect("Position","Which part of the picture stays",F.ANCHORS.filter(x=>x!=="attention").map(x=>[x,T(ANCHOR_LABEL[x])]),E.cropAnchor,v=>upd(()=>{E.cropAnchor=v})));
+  }else if(E.crop==="margins"){
+    const m=mk("div","marg");
+    for(const [k,lb] of [["mt","Top"],["mb","Bottom"],["ml","Left"],["mr","Right"]])m.append(fNum(lb,"Percent of the picture cut from this side",0,95,E[k],v=>upd(()=>{E[k]=v}),"%",0.5));
+    b.append(m);
+  }else if(E.crop==="trim"){
+    b.append(fRange("Tolerance","How different from the border colour a pixel must be to stay. Higher = cuts more (also soft shadows).",1,100,1,E.trim,(v,f)=>upd(()=>{E.trim=v},f),x=>String(x)),
+      mk("p","n","Removes plain borders around the picture (white, black or any single colour)."));
+  }
+  const D=[0,72,96,150,300,600];
+  c.append(fSelect("DPI","Print resolution written in the file. It does not change the pixels – only how big the picture prints.",[...D.map(d=>[String(d),d?d+" DPI":T("don't change")]),["custom",T("custom…")]],D.includes(E.dpi)?String(E.dpi):"custom",v=>upd(()=>{E.dpi=v==="custom"?(E.dpi&&!D.includes(E.dpi)?E.dpi:240):+v})));
+  if(!D.includes(E.dpi))c.append(fNum("Custom DPI","Your own DPI value",1,2400,E.dpi,v=>upd(()=>{E.dpi=v}),"DPI"));
+  c.append(mk("p","n",T("DPI is stored in JPG, PNG and TIFF (WebP, AVIF and GIF have no DPI).")));
+  if(E.dpi&&E.dpi>0&&sel()&&canConvert(sel())){const it=sel(),p=G.plan(it.info,S);if(p.outW)c.append(mk("p","n",T("Print size at {0} DPI: {1} × {2} cm",E.dpi,dec((p.outW/E.dpi*2.54).toFixed(1)),dec((p.outH/E.dpi*2.54).toFixed(1)))))}
+  P.append(a,b,c);
+}
 
 function renderPanel(keepFocus){
   const P=$("panel"),foc=keepFocus&&document.activeElement&&P.contains(document.activeElement)?document.activeElement.id:null;
@@ -119,7 +228,7 @@ function renderPanel(keepFocus){
       case "avif":
         b.append(fRange("Quality","Higher = better picture, bigger file. AVIF looks good already at 45–60.",1,100,1,S.avif.quality,(v,f)=>upd(()=>{S.avif.quality=v},f),q),
           fCheck("Lossless","Lossless: every pixel stays exactly the same (bigger file).",S.avif.lossless,v=>upd(()=>{S.avif.lossless=v})),
-          fRange("Effort","Encoding effort: higher = smaller file, much slower (0–9). AVIF is slow – keep 4 or lower for big batches.",0,9,1,S.avif.effort,(v,f)=>upd(()=>{S.avif.effort=v},f),q));
+          fRange("Effort","Encoding effort: higher = slightly smaller file, MUCH slower (0–9). Each step up roughly doubles the time; 9 can be 50× slower than 4. Keep 4 or lower for big batches.",0,9,1,S.avif.effort,(v,f)=>upd(()=>{S.avif.effort=v},f),q));
         if(S.avif.lossless)b.firstChild.querySelectorAll("input").forEach(i=>i.disabled=true);break;
       case "gif":
         b.append(fRange("Colours","GIF stores at most 256 colours. Fewer colours = smaller file.",2,256,1,S.gif.colours,(v,f)=>upd(()=>{S.gif.colours=v},f),q),
@@ -129,6 +238,11 @@ function renderPanel(keepFocus){
           fRange("Quality","Quality for JPEG compression inside TIFF",1,100,1,S.tiff.quality,(v,f)=>upd(()=>{S.tiff.quality=v},f),q));
         if(S.tiff.compression!=="jpeg")b.lastChild.querySelectorAll("input").forEach(i=>i.disabled=true);break;
     }
+    // podpowiedzi przy ustawieniach, które bardzo wydłużają konwersję albo powiększają plik
+    const si=sel(),fromJpg=si&&si.info&&si.info.ok&&si.info.format==="jpeg";
+    if(S.format==="avif"&&S.avif.effort>=7)b.append(mk("p","hint",T("Very slow: effort {0} can take a minute or more per large picture, for a file only a few % smaller. 4 is a good balance.",S.avif.effort)));
+    if((S.format==="avif"&&S.avif.lossless||S.format==="webp"&&S.webp.lossless)&&fromJpg)b.append(mk("p","hint",T("Lossless from a JPG keeps every JPG artefact exactly – the file usually gets several times bigger. Lossless is meant for graphics, logos and screenshots.")));
+    if(S.format==="png"&&!S.png.palette&&fromJpg)b.append(mk("p","hint",T("PNG from a photo (JPG) is usually several times bigger. For photos use JPG, WebP or AVIF.")));
     c.id="est";c.setAttribute("data-noi18n","");P.append(a,b,c);renderEstimate();
   }else if(tab==="out"){
     const a=mk("div","col"),b=mk("div","col"),n=mk("div","col");
@@ -147,10 +261,14 @@ function renderPanel(keepFocus){
     n.append(mk("p",null,O.exists==="overwrite"?"Overwrite: older files with the same name in the output location are replaced. Source files are never overwritten, and files from the same batch never replace each other.":"Source files are never overwritten. Files from the same batch never replace each other – they get a number."),mk("p","n","Name patterns and ZIP arrive in stage e."));
     P.append(a,b,n);
     if(running)P.querySelectorAll("button,input,select").forEach(x=>x.disabled=true);
+  }else if(tab==="size"){
+    panelSize(P);
+  }else if(tab==="edit"){
+    panelEdit(P);
   }else{
     const t=LATER[tab];const x=mk("div","col wide");x.append(mk("p",null,t[0]),mk("p","n",t[1]));P.appendChild(x);
   }
-  if(running&&tab==="format")P.querySelectorAll("input,select,button").forEach(x=>x.disabled=true);
+  if(running&&tab!=="out")P.querySelectorAll("input,select,button").forEach(x=>x.disabled=true);
   if(foc&&$(foc))$(foc).focus();
 }
 async function chooseDir(){try{const d=await rpc("pickDir");if(d){O.dir=d;saveSettings();renderPanel()}}catch(e){setSum(()=>T("Cannot choose a folder: {0}",e.message))}}
@@ -222,7 +340,7 @@ function select(id){
   if(selId===id)return;const old=sel();selId=id;
   for(const r of rowEl.values())r.tabIndex=-1;
   if(old)fillRow(old);const it=sel();if(it){fillRow(it);rowEl.get(it.id).tabIndex=0}
-  showPreview(null);schedulePreview(0);
+  showPreview(null);schedulePreview(0);if(tab!=="out")renderPanel(true);
 }
 function counts(){const c={all:items.length,done:0,skip:0,err:0,cancel:0,run:0,queued:0};for(const i of items)if(c[i.state]!==undefined)c[i.state]++;return c}
 function updateSum(){
@@ -277,40 +395,106 @@ async function addPaths(paths){
 }
 
 // ---------- podgląd przed/po ----------
-const cmp=JCMP.create($("cmp"),{onView:p=>{$("zoomv").textContent=p+"%"}});
+// Trzy niezależne kroki, żeby interfejs nie czekał na wolne kodowanie (np. AVIF z wysiłkiem 9):
+// 1) podgląd: obraz w rozmiarze ekranu, niższy wysiłek kodowania - ułamek sekundy;
+// 2) rozmiar pliku: w tle, tylko gdy zmienia się coś, co wpływa na rozmiar (odbicie/obrót - nie); dokładny albo "≈" z próbek;
+// 3) szczegóły: przy zoomie ≥ 60% doliczany fragment w pełnej rozdzielczości (prawdziwe piksele wyniku).
+const cmp=JCMP.create($("cmp"),{onView:p=>{$("zoomv").textContent=p+"%";scheduleDetail()}});
 let pv={busy:false,again:false,timer:0,key:"",last:null,urls:[]};
-function schedulePreview(ms){clearTimeout(pv.timer);pv.timer=setTimeout(runPreview,ms==null?120:ms)}
+const es={busy:false,again:false,timer:0,key:"",res:null,cache:new Map()};
+const dt={busy:false,again:false,timer:0,key:"",urls:[]};
+const pvKey=it=>it.path+"|"+JSON.stringify(S);
+// ustawienia wpływające na rozmiar pliku (bez obrotu, odbić i DPI - nie zmieniają liczby bajtów w istotny sposób)
+function estKey(it){const c=JSON.parse(JSON.stringify(S));c.edit.rotate=0;c.edit.flipH=false;c.edit.flipV=false;c.edit.dpi=0;c.size.preset="";return it.path+"|"+JSON.stringify(c)}
+function previewEdge(){const r=$("preview").getBoundingClientRect(),d=window.devicePixelRatio||1;return Math.round(Math.min(2048,Math.max(1024,Math.max(r.width,r.height)*d)))}
+function schedulePreview(ms){clearTimeout(pv.timer);pv.timer=setTimeout(runPreview,ms==null?60:ms)}
 async function runPreview(){
   const it=sel();
   if(!it||!it.info||!it.info.ok){showPreview(null);return}
   if(pv.busy){pv.again=true;return}
-  const key=it.path+"|"+JSON.stringify(S);if(key===pv.key&&pv.last)return;
+  const key=pvKey(it);if(key===pv.key&&pv.last)return;
   pv.busy=true;pv.again=false;$("pbusy").hidden=false;$("perr").hidden=true;
   try{
-    const r=await rpc("preview",it.path,S);
-    if(sel()===it&&key===it.path+"|"+JSON.stringify(S)){
+    const r=await rpc("preview",it.path,S,previewEdge());
+    if(sel()===it&&key===pvKey(it)){
       if(!r.ok){showPreview(null);$("perr").textContent=T(r.error||"Error");$("perr").hidden=false}
-      else{pv.key=key;showPreview(r,it)}
+      else{pv.key=key;showPreview(r)}
     }
   }catch(e){if(sel()===it){$("perr").textContent=T("Preview failed: {0}",e.message);$("perr").hidden=false}}
   finally{pv.busy=false;$("pbusy").hidden=true;if(pv.again){pv.again=false;schedulePreview(0)}}
+  scheduleEstimate();
 }
 function showPreview(r){
-  for(const u of pv.urls)URL.revokeObjectURL(u);pv.urls=[];pv.last=r;
-  if(!r){pv.key="";cmp.clear();$("pempty").hidden=false;$("fB").textContent="—";$("fA").textContent="—";$("perr").hidden=true;$("zoomv").textContent="";renderEstimate();return}
+  for(const u of pv.urls)URL.revokeObjectURL(u);pv.urls=[];pv.last=r;clearDetail();
+  if(!r){pv.key="";cmp.clear();$("pempty").hidden=false;$("fB").textContent="—";$("fA").textContent="—";$("perr").hidden=true;$("zoomv").textContent="";renderEstimate();renderWarn();return}
   const ub=URL.createObjectURL(new Blob([r.before.data],{type:r.before.mime})),ua=URL.createObjectURL(new Blob([r.after.data],{type:r.after.mime}));
-  pv.urls=[ub,ua];cmp.set(ub,ua,r.after.width,r.after.height);$("pempty").hidden=true;
-  $("fB").textContent=r.before.label+" · "+dims(r.before.width,r.before.height)+" · "+fmtSize(r.before.size);
-  $("fA").textContent=r.after.label+" · "+dims(r.after.width,r.after.height)+" · "+fmtSize(r.after.size)+" ("+pct(r.before.size,r.after.size)+")"+(r.after.asPng?" · "+T("preview shown as PNG"):"");
-  renderEstimate();
+  pv.urls=[ub,ua];cmp.set(ub,ua,r.after.width,r.after.height,{fullW:r.after.fullW,fullH:r.after.fullH});$("pempty").hidden=true;
+  renderSizes();
+}
+// rozmiar wyniku: z "estimate" (dokładny albo ≈), dopóki nie przyjdzie - "…"
+function curEst(){const it=sel();return it&&es.res&&es.res.key===estKey(it)?es.res:null}
+function sizeText(e){return e?(e.exact?"":"≈ ")+fmtSize(e.size):"…"}
+function renderSizes(){
+  const r=pv.last;if(!r)return;const e=curEst();
+  $("fB").textContent=r.before.label+" · "+dims(r.before.width,r.before.height)+" · "+fmtSize(r.before.size)+(r.geometry?" · "+T("shown with the same size and crop"):"");
+  $("fA").textContent=r.after.label+" · "+dims(r.after.fullW,r.after.fullH)+" · "+sizeText(e)+(e?" ("+pct(r.before.size,e.size)+")":"")+(r.after.asPng?" · "+T("preview shown as PNG"):"")+(r.lossless?" · "+T("lossless – looks identical"):"");
+  renderEstimate();renderWarn();
+}
+function scheduleEstimate(ms){clearTimeout(es.timer);es.timer=setTimeout(runEstimate,ms==null?250:ms)}
+async function runEstimate(){
+  const it=sel();if(!it||!canConvert(it))return;
+  const key=estKey(it);
+  if(es.res&&es.res.key===key){renderSizes();return}
+  if(es.cache.has(key)){es.res=es.cache.get(key);renderSizes();return}
+  if(es.busy){es.again=true;return}
+  es.busy=true;es.again=false;es.key=key;renderSizes();
+  try{
+    const r=await rpc("estimate",it.path,S);
+    if(r&&r.ok){r.key=key;es.cache.set(key,r);if(es.cache.size>60)es.cache.delete(es.cache.keys().next().value);if(sel()===it&&estKey(it)===key)es.res=r}
+  }catch(e){/* rozmiar zostaje "…" - podgląd działa dalej */}
+  finally{es.busy=false;renderSizes();if(es.again||(sel()&&estKey(sel())!==key)){es.again=false;scheduleEstimate(0)}}
+}
+// fragment w pełnej rozdzielczości przy dużym zoomie (gdy podgląd jest pomniejszony)
+function clearDetail(){for(const u of dt.urls)URL.revokeObjectURL(u);dt.urls=[];dt.key="";cmp.clearDetail()}
+function scheduleDetail(){clearTimeout(dt.timer);dt.timer=setTimeout(runDetail,300)}
+async function runDetail(){
+  const r=pv.last,it=sel();if(!r||!it||!(r.scale<0.98)||cmp.percent()<60)return;
+  const v=cmp.visible();if(!v)return;
+  const mx=v.w*0.25,my=v.h*0.25,rect={x:Math.max(0,Math.floor(v.x-mx)),y:Math.max(0,Math.floor(v.y-my)),w:Math.ceil(v.w+2*mx),h:Math.ceil(v.h+2*my)};
+  if(dt.rect&&dt.key===pv.key&&rect.x>=dt.rect.x&&rect.y>=dt.rect.y&&v.x+v.w<=dt.rect.x+dt.rect.w&&v.y+v.h<=dt.rect.y+dt.rect.h)return;   // widoczny fragment już policzony
+  if(dt.busy){dt.again=true;return}
+  dt.busy=true;dt.again=false;const key=pv.key;
+  try{
+    const d=await rpc("region",it.path,S,rect);
+    if(d&&d.ok&&key===pv.key&&pv.last){
+      for(const u of dt.urls)URL.revokeObjectURL(u);
+      const ub=URL.createObjectURL(new Blob([d.before],{type:"image/png"})),ua=URL.createObjectURL(new Blob([d.after],{type:d.mime}));
+      dt.urls=[ub,ua];dt.key=key;dt.rect=d.rect;cmp.setDetail(ub,ua,d.rect);
+    }
+  }catch(e){}
+  finally{dt.busy=false;if(dt.again){dt.again=false;scheduleDetail()}}
+}
+// ostrzeżenia: z podglądu + z obliczenia rozmiaru + limit rozmiaru presetu (np. YouTube 2 MB); [tekst, czy poważne]
+function warnList(r){
+  const e=curEst(),seen=new Set(),out=[];
+  for(const w of [...(r.warnings||[]),...(e&&e.warnings||[])])if(!seen.has(w)){seen.add(w);out.push([T(w),false])}
+  const pr=presetById(S.size.preset);
+  if(pr&&pr.maxBytes&&e&&e.size>pr.maxBytes)out.push([T("Too big for “{0}”: the limit is {1}. Lower the quality or use JPG.",T(pr.label),pr.maxLabel||fmtSize(pr.maxBytes)),true]);
+  return out;
+}
+function renderWarn(){
+  const b=$("pwarn"),r=pv.last;const list=r?warnList(r):[];
+  b.textContent="";b.hidden=!list.length;b.classList.toggle("bad",list.some(x=>x[1]));
+  for(const [w] of list)b.appendChild(mk("div",null,"⚠ "+w));
 }
 function renderEstimate(){
   const c=$("est");if(!c)return;c.textContent="";
-  const r=pv.last,it=sel();
-  c.title=T("Exact size: the selected file is really converted with these settings (nothing is saved until you press Convert).");
+  const r=pv.last,it=sel(),e=curEst();
+  c.title=T("The size is computed in the background with your exact settings (nothing is saved until you press Convert). ≈ = estimated from full-resolution samples, because encoding the whole picture with these settings is slow.");
   if(!r||!it){c.append(mk("span",null,T("Estimated size: select a file in the queue.")));return}
-  c.append(mk("span",null,T("Size after conversion:")),mk("b",null,fmtSize(r.after.size)+"  "+pct(r.before.size,r.after.size)),mk("span",null,T("instead of {0} · computed in {1} s",fmtSize(r.before.size),dec((r.ms/1000).toFixed(1)))));
-  for(const w of r.warnings||[])c.appendChild(mk("span","w","⚠ "+T(w)));
+  c.append(mk("span",null,T("Size after conversion:")),mk("b",null,sizeText(e)+(e?"  "+pct(r.before.size,e.size):"")));
+  c.append(mk("span",null,e?(e.exact?T("instead of {0} · exact, computed in {1} s",fmtSize(r.before.size),dec((e.ms/1000).toFixed(1))):T("instead of {0} · estimated in {1} s",fmtSize(r.before.size),dec((e.ms/1000).toFixed(1)))):T("computing in the background…")));
+  for(const [w,b] of warnList(r))c.appendChild(mk("span","w"+(b?" bad":""),"⚠ "+w));
 }
 $("pSlider").onclick=()=>setCmpMode("slider");$("pSide").onclick=()=>setCmpMode("side");
 function setCmpMode(m){cmp.mode(m);$("pSlider").classList.toggle("on",m==="slider");$("pSide").classList.toggle("on",m==="side");try{localStorage.jaybs_img_cmp=m}catch{}}
@@ -431,7 +615,7 @@ $("queue").addEventListener("keydown",e=>{if(e.target===$("queue")&&(e.key==="En
 }));
 
 // ---------- język: odśwież teksty składane w kodzie ----------
-if(window.JI18N)JI18N.onChange(()=>{setEng(engFn,$("eng").classList.contains("err"));renderRows();renderPanel();if(pv.last)showPreview(pv.last);if($("report"))showReport(lastReport)});
+if(window.JI18N)JI18N.onChange(()=>{setEng(engFn,$("eng").classList.contains("err"));renderRows();renderPanel();if(pv.last)renderSizes();if($("report"))showReport(lastReport)});
 
 // ---------- odtwarzacz huba: moduł nic nie odtwarza ----------
 addEventListener("message",e=>{const d=e.data;if(!d||e.source!==parent)return;if(d.type==="jaybs-cmd"){/* brak odtwarzania */}});
@@ -442,7 +626,7 @@ else applyTheme(0);
 
 // ---------- start ----------
 async function init(){
-  for(const id of["fA","fB","qcount","qfoot","sum","eng"])$(id).setAttribute("data-noi18n","");
+  for(const id of["fA","fB","qcount","qfoot","sum","eng","pwarn"])$(id).setAttribute("data-noi18n","");
   setEng(engFn);
   loadSettings();
   let t0="format";try{t0=localStorage.jaybs_img_tab||"format"}catch{}

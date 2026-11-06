@@ -88,7 +88,9 @@ function createImageEngine({ fork, pickFiles, pickDir, pickFolder, reveal, emit 
     scan,
     probe: list => w.call("probe", { paths: (Array.isArray(list) ? list : []).filter(p => typeof p === "string" && F.IMAGE_EXT.test(p)).slice(0, MAX_FILES) }),
     thumb: p => { p = String(p || ""); if (!F.IMAGE_EXT.test(p)) throw new Error("Not an image"); return w.call("thumb", { path: p }); },
-    preview: (p, settings) => w.call("preview", { path: String(p), settings: F.sanitize(settings) }),
+    preview: (p, settings, edge) => w.call("preview", { path: String(p), settings: F.sanitize(settings), edge: Number(edge) || 0 }),
+    estimate: (p, settings) => w.call("estimate", { path: String(p), settings: F.sanitize(settings) }),
+    region: (p, settings, rect) => w.call("region", { path: String(p), settings: F.sanitize(settings), rect: rect && typeof rect === "object" ? { x: +rect.x, y: +rect.y, w: +rect.w, h: +rect.h } : null }),
     async start(job) {
       job = job || {};
       const id = String(job.id || ""), input = String(job.input || "");
@@ -142,7 +144,7 @@ function register({ ipcMain, dialog, shell, utilityProcess, getWin }) {
     reveal: p => shell.showItemInFolder(p),
     emit: ev => { try { getWin().webContents.send("img-event", ev); } catch {} }
   });
-  const ALLOWED = new Set(["caps", "scan", "probe", "thumb", "preview", "start", "cancel", "pickFiles", "pickFolder", "pickDir", "reveal"]);
+  const ALLOWED = new Set(["caps", "scan", "probe", "thumb", "preview", "estimate", "region", "start", "cancel", "pickFiles", "pickFolder", "pickDir", "reveal"]);
   ipcMain.handle("img", async (e, name, args) => {
     const win = getWin();
     if (!win || e.senderFrame !== win.webContents.mainFrame) return { ok: false, err: "Odrzucono" };

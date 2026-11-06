@@ -321,7 +321,7 @@ Gałąź utworzona 2026-11-05 z `main` = `ca3443a` (Merge PR #27, MIDI Extractor
 
 ### Etapy
 a) zakładka, kafelek, pusty ekran — **zrobione i sprawdzone przez użytkownika (2026-11-05, commit `7cc26a5`)** · b) silnik, pojedynczy plik, ustawienia formatów, podgląd przed/po — **zrobione i sprawdzone przez użytkownika (2026-11-05, build .exe zielony)** ·
-c) kolejka, foldery, wielowątkowość, anulowanie/ponawianie, nadpisywanie, raport — **kod gotowy (2026-11-05), czeka na test użytkownika** · d) rozmiar, presety rozmiarów, kadrowanie, obrót, odbicie, EXIF, DPI ·
+c) kolejka, foldery, wielowątkowość, anulowanie/ponawianie, nadpisywanie, raport — **zrobione i sprawdzone przez użytkownika (2026-11-05)** · d) rozmiar, presety rozmiarów, kadrowanie, obrót, odbicie, EXIF, DPI — **kod gotowy (2026-11-06), czeka na test użytkownika** ·
 e) metadane/GPS, ICC/sRGB, znak wodny, ZIP, wzorce nazw, BMP/ICO/PSD · f) presety ustawień, pamięć ustawień, dopracowanie.
 
 ### Zmiany we WSPÓLNYCH plikach (do łączenia gałęzi)
@@ -346,7 +346,8 @@ e) metadane/GPS, ICC/sRGB, znak wodny, ZIP, wzorce nazw, BMP/ICO/PSD · f) prese
    przekazuje zdarzenia silnika (`img-event`) do ramki `image` jako `jaybs-img-event`.
 
 `hub/index.html` (etap c):
-10. w bloku `jaybs-img` (punkt 8) lista dozwolonych funkcji rozszerzona o `scan`, `thumb`, `pickFolder`.
+10. w bloku `jaybs-img` (punkt 8) lista dozwolonych funkcji rozszerzona o `scan`, `thumb`, `pickFolder` (etap c) oraz `estimate`,
+    `region` (poprawka szybkości podglądu po etapie d).
 
 `main.js` (etap b): po bloku MIDI Extractora jedna instrukcja (w `try/catch`):
 `require("./image/engine").register({ ipcMain, dialog, shell, utilityProcess: require("electron").utilityProcess, getWin: () => win })`.
@@ -418,3 +419,66 @@ pasek zakładek mieści się przy 901–1280 px we wszystkich motywach i obu ję
 - 18 motywów × EN/PL z kolejką i miniaturami + okno raportu (motywy 0, 9, 15) — wygląd poprawny. Okno 900×600: kolejka i podgląd widoczne.
 - Testy Video Editora `tests/ve/run.sh` z tym hubem: 85 kontroli, 0 błędów.
 - NIE sprawdzono: Electron (`npm start`) — okno wyboru folderu, przeciąganie folderów z Eksploratora, szybkość na komputerze użytkownika.
+
+### Etap d — rozmiar, presety, kadr, obrót, odbicie, EXIF, DPI (2026-11-06)
+Wspólne pliki: **bez zmian** (hub, main.js, preload.js, package.json, shared/* poza `shared/lang/pl.image.js`).
+- Presety sprawdzone w sieci 2026-11: Spotify (pomoc Spotify for Artists: kwadrat, 640–10000 px, sRGB, bez osadzonego profilu
+  i znacznika obrotu — domyślne ustawienia modułu to spełniają), dystrybutorzy 3000×3000, YouTube 1280×720 i plik < 2 MB
+  (sprawdzane jako 2 000 000 B, w interfejsie „2 MB”), Instagram 1080×1080, 1080×1350 (4:5), 1080×1440 (3:4), 1080×1920, 1080×566,
+  profil 320×320. Pozostałe: okładka 1400×1400, Full HD, 4K, ikona 1024×1024 (dopełnij), www 1920 i e-mail 1024 (dłuższy bok).
+- `image/core/geometry.js` (nowy, czysta logika): EXIF + obrót użytkownika + odbicia składane w jedną macierz 2×2 i rozkładane na
+  „odbicie poziome + obrót” — bo sharp ZAWSZE robi odbicie przed obrotem (sprawdzone) i nie obraca animacji o 90°. Zgodność z
+  `autoOrient()` sharp sprawdzona piksel po pikselu dla wszystkich 8 orientacji EXIF. Kadr: do proporcji (z kotwicą), marginesy %,
+  „przytnij jednolite brzegi” (trim, drugi przebieg). Rozmiar: oryginalny / piksele (zmieść, wypełnij i przytnij z kotwicą lub
+  „inteligentnie” = sharp attention, dopełnij pasami; bez proporcji = rozciągnij) / procent / dłuższy bok; „nie powiększaj”.
+  **Ustalenie:** przy dokładnym rozmiarze, „nie powiększaj” i za małym obrazie zachowujemy PROPORCJE celu w mniejszym rozmiarze
+  (okładka 3000×3000 z obrazu 1200×800 → 800×800 + ostrzeżenie), a nie zostawiamy prostokąta. Animacja: obrót 180° = dwa odbicia;
+  90° i „przytnij brzegi” → pierwsza klatka + ostrzeżenie. SVG: rasteryzacja od razu w docelowej rozdzielczości (ostro, także przy
+  „nie powiększaj”).
+- `image/core/dpi.js` (nowy): DPI wpisywane w gotowy plik bez przenoszenia EXIF/GPS — JPG (nagłówek JFIF), PNG (blok pHYs z CRC);
+  TIFF przez opcje sharp `xres/yres`; WebP/AVIF/GIF nie mają DPI (ostrzeżenie). Powód: `withMetadata({density})` w sharp przenosi
+  całe EXIF razem z GPS (sprawdzone).
+- `image/core/formats.js`: `size`, `edit` w ustawieniach (+ `sanitizeSize`, `sanitizeEdit`), `ANCHORS`, `SIZE_PRESETS` (z `maxBytes`).
+- `image/core/pipeline.js`: `build` asynchroniczne, wg planu geometrii; `finish` (DPI + ostrzeżenie „nie powiększono”);
+  `{lossless:true}` = obraz „przed” w tej samej geometrii (PNG). `image/worker.js`: zapis przez bufor (DPI), podgląd „przed” w tej
+  samej geometrii, gdy rozmiar/kadr/obrót się zmieniają (porównanie samej jakości; stopka pokazuje oryginał), miniatury `autoOrient()`.
+- `modules/image/app.js`, `index.html`: zakładki ROZMIAR (preset, „Zapisz jako”/„Usuń” własne presety w `localStorage.jaybs_img_sizepresets`,
+  tryby, pola liczbowe z przeciąganiem `JSCRUB`, linia „Wybrany plik: A → B”) i EDYCJA (obrót wg EXIF, 0/90/180/270, odbicia,
+  kadr, DPI + rozmiar wydruku w cm); pasek ostrzeżeń na dole podglądu widoczny w każdej zakładce (m.in. limit YouTube 2 MB);
+  `geometry.js` wczytywany w ramce tak jak `formats.js`.
+- Tłumaczenia: ok. 120 nowych wpisów w `pl.image.js`; brak duplikatów kluczy i brak kolizji z `pl.js`/`pl.midi.js` (z `pl.visualizer.js`
+  są różnice dla „Zoom”, „Position”, „Flip”, ale Visualizer to osobna ramka i nie wczytuje `pl.image.js`).
+
+### Sprawdzenia etapu d (2026-11-06, sesja Claude: Node + Chromium/Playwright + sharp 0.35.4, bez Electrona)
+- `bash tests/image/run.sh`: **t_core 67, t_geom 54, t_ui 46, t_queue 37, t_edit 31 — razem 235 OK, 0 błędów**. Nowe: `t_geom.js`
+  (kolory w rogach po obrotach/odbiciach/kadrach, EXIF 6 z i bez obrotu, wymiary każdego trybu rozmiaru, plan = wynik, animacje,
+  SVG 200×120 → 2000×1200, DPI 300 w JPG/PNG/TIFF bez EXIF, podgląd w tej samej geometrii), `t_edit.js` (UI: presety, własny
+  preset zapis/wczytanie/usunięcie, tryby, YouTube + PNG → ostrzeżenie 2 MB, JPG → brak, obrót/kadr/marginesy/DPI, konwersja 3 plików
+  do 256×256 300 DPI, zapamiętanie ustawień, PL).
+- 18 motywów: ROZMIAR (PL) i EDYCJA (EN) — wygląd poprawny.
+- NIE sprawdzono: Electron (`npm start`), szybkość na komputerze użytkownika.
+
+### Poprawka po teście etapu d: szybkość podglądu (2026-11-06, zgłoszenie użytkownika)
+Problem: „Computing preview” przy każdej zmianie (nawet odbiciu) i długie wczytywanie zdjęcia przy AVIF bezstratnym, wysiłek 9 —
+podgląd kodował CAŁY obraz w pełnej rozdzielczości z ustawieniami użytkownika. Pomiar (1 wątek, 1080×1350): AVIF bezstratny
+wysiłek 9 = 127 s, wysiłek 2 = 1,8 s (plik większy tylko o 4,5%); AVIF jakość 50: wysiłek 9 = 24 s, wysiłek 4 = 2 s.
+Rozwiązanie (bez zmian w konwersji - plik końcowy nadal z ustawieniami użytkownika):
+- `preview` (worker): obraz w rozmiarze ekranu (`edge` = rozmiar okna podglądu × DPR, 1024–2048 px) i z wysiłkiem ograniczonym
+  (AVIF/WebP ≤ 2, PNG ≤ 1 - wygląd prawie bez zmian); formaty bezstratne nie są kodowane w ogóle („po” = „przed”, napis
+  „bezstratnie – wygląda identycznie”). Zwraca pełne wymiary wyniku (`fullW/fullH`) i skalę podglądu.
+- `estimate` (worker, w tle): rozmiar pliku liczony osobno i tylko, gdy zmienia się coś, co wpływa na rozmiar (obrót, odbicia
+  i DPI - nie; wynik w pamięci podręcznej modułu, 60 pozycji). Gdy kodowanie całości jest szybkie (model czasu na MP w `costPerMP`,
+  próg 1,5 s) - dokładnie (z DPI); gdy wolne - „≈” z 6 próbek 256×256 pełnej rozdzielczości kodowanych z wysiłkiem ≤ 4 i poprawką
+  (test: błąd 4% dla AVIF wysiłek 6). Animacje i obrazy > 50 MP - zawsze dokładnie.
+- `region` (worker): przy zoomie ≥ 60% pełnego wyniku i pomniejszonym podglądzie - fragment widocznego obszaru w pełnej
+  rozdzielczości nakładany na podgląd (`compare.js` `setDetail`); pełna geometria (surowe piksele) w pamięci procesu w tle (2 obrazy).
+- `compare.js`: zoom i „100%” liczone wobec PEŁNEGO wyniku (wykryty i naprawiony błąd: procent liczony odwrotnie).
+- `pipeline.js`: `build` z opcjami `maxEdge`, `fast`, `geometry`; `fastSettings`, `isLossless`, `sizeWarnings`; po „przytnij brzegi”
+  rozmiar planowany od nowa dla przyciętego obrazu (`G.plan` na przyciętych wymiarach).
+- Zakładka FORMAT: podpowiedzi „Bardzo wolno” (AVIF wysiłek ≥ 7), „Bezstratnie z JPG…” (WebP/AVIF bezstratny z pliku JPG),
+  „PNG ze zdjęcia…”; nowy opis suwaka wysiłku AVIF (każdy krok ~2× dłużej).
+- Wspólne pliki: `hub/index.html` - lista dozwolonych funkcji `jaybs-img` rozszerzona o `estimate`, `region` (jedna linia, punkt 10).
+- Wynik (sesja Claude, 1 wątek): dodanie zdjęcia 3000×2000 przy AVIF bezstratnym wysiłek 9 → podgląd 0,6 s (było: minuty),
+  każde odbicie ~0,6 s z odświeżeniem ekranu, szacunek rozmiaru ~3–4 s w tle. Test `tests/image/t_speed.js` (13 kontroli).
+- Sama KONWERSJA z AVIF wysiłek 9 nadal jest bardzo wolna (to cecha kodera libaom, nie programu) - stąd ostrzeżenie w interfejsie.
+- `bash tests/image/run.sh`: t_core 68, t_geom 60, t_ui 46, t_queue 37, t_edit 32, t_speed 13 — razem 256 OK, 0 błędów.

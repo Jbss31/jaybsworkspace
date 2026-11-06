@@ -54,12 +54,13 @@ const check = (name, cond, extra) => { if (cond) ok++; else { bad++; console.log
   // podgląd
   const pv = await eng.preview(S.png, { format: "jpg", background: "#ff0000" });
   check("podgląd PNG->JPG: dane obu wersji", pv.ok && pv.before.data.length > 0 && pv.after.data.length > 0);
-  check("podgląd: rozmiar 'po' = długość danych JPG", pv.after.size === pv.after.data.length, [pv.after.size, pv.after.data.length]);
+  const e1 = await eng.estimate(S.png, { format: "jpg", background: "#ff0000" });
+  check("rozmiar (szybki format): dokładny", e1.ok && e1.exact && e1.size > 0, e1);
   check("podgląd: ostrzeżenie o tle", pv.warnings.some(w => /background colour #ff0000/.test(w)), pv.warnings);
   const px = await sharp(pv.after.data).raw().toBuffer({ resolveWithObject: true });
   check("podgląd: przezroczysty róg wypełniony na czerwono", px.data[0] > 240 && px.data[1] < 20 && px.data[2] < 20, [...px.data.slice(0, 3)]);
   const pt = await eng.preview(S.png, { format: "tiff" });
-  check("podgląd TIFF pokazany jako PNG", pt.ok && pt.after.mime === "image/png" && pt.after.asPng && pt.after.size > 0);
+  check("podgląd TIFF pokazany jako PNG", pt.ok && pt.after.mime === "image/png" && pt.after.asPng);
   const pe = await eng.preview(S.exif, { format: "png" });
   check("podgląd EXIF: wynik obrócony 100×200", pe.ok && pe.after.width === 100 && pe.after.height === 200, [pe.after && pe.after.width, pe.after && pe.after.height]);
   const pb = await eng.preview(S.broken, { format: "png" });
@@ -72,11 +73,12 @@ const check = (name, cond, extra) => { if (cond) ok++; else { bad++; console.log
   check("animacja wyłączona: 1 klatka", pn.ok && pn.after.pages === 1);
 
   // jakość wpływa na rozmiar
-  const q20 = await eng.preview(S.photo, { format: "jpg", jpg: { quality: 20 } }), q95 = await eng.preview(S.photo, { format: "jpg", jpg: { quality: 95 } });
-  check("JPG: jakość 20 < jakość 95", q20.after.size < q95.after.size, [q20.after.size, q95.after.size]);
-  const pl = await eng.preview(S.png, { format: "png", png: { palette: true, colours: 16 } }), pf = await eng.preview(S.png, { format: "png" });
-  check("PNG: paleta 16 kolorów mniejsza", pl.after.size < pf.after.size, [pl.after.size, pf.after.size]);
+  const q20 = await eng.estimate(S.photo, { format: "jpg", jpg: { quality: 20 } }), q95 = await eng.estimate(S.photo, { format: "jpg", jpg: { quality: 95 } });
+  check("JPG: jakość 20 < jakość 95", q20.size < q95.size, [q20.size, q95.size]);
+  const pl = await eng.estimate(S.png, { format: "png", png: { palette: true, colours: 16 } }), pf = await eng.estimate(S.png, { format: "png" });
+  check("PNG: paleta 16 kolorów mniejsza", pl.size < pf.size, [pl.size, pf.size]);
   const wl = await eng.preview(S.png, { format: "webp", webp: { lossless: true } });
+  check("WebP bezstratny: podgląd bez kodowania (wygląda identycznie)", wl.lossless === true);
   const wraw = await sharp(wl.after.data).ensureAlpha().raw().toBuffer(), sraw = await sharp(S.png).ensureAlpha().raw().toBuffer();
   check("WebP bezstratny = identyczne piksele", Buffer.compare(wraw, sraw) === 0);
 
