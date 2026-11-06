@@ -2,11 +2,15 @@
 
 > Plik roboczy dla kolejnych sesji z Claude. **Na początku każdej sesji przeczytaj go najpierw.**
 > Źródłem prawdy jest KOD w tym folderze, nie opisy z rozmów.
-> Ostatnia aktualizacja: 2026-11-06 (wieczór) — etap 29: system samodzielnego testowania + tryb diagnostyczny (Ctrl+Shift+D); gałąź `video-editor` w `F:\JAYBS-WORKSPACE\jaybsworkspace-video`.
+> Ostatnia aktualizacja: 2026-11-06 (wieczór) — etap 30: tempo w VE algorytmem Beat Renamera + import SVG (po etapie 29: testy + diagnostyka); gałąź `video-editor` w `F:\JAYBS-WORKSPACE\jaybsworkspace-video`.
 > Praca nad Video Editorem wznowiona 2026-11-06 (etap 27: eksport GIF). Zacznij od sekcji 0 i sekcji 7 („Foldery i gałęzie”).
 > Sekcje 0–10: Video Editor (gałąź `video-editor`); sekcja 11: MIDI Extractor; sekcja 12: Image Converter (obie z `main`).
 
 ## 0. Stan bieżący (2026-11-06)
+
+**Etap 30 (2026-11-06, zgoda użytkownika na pytania 5 i 6):** (a) tempo w VE liczone algorytmem Beat Renamera + poprawka dokładności siatki
+(wcześniej wszystkie tempa o ~0,25% za wysokie — siatka rozjeżdżała się o ok. 0,4 s na 3 min), (b) import SVG. Szczegóły w sekcji 4.
+Uwaga: commit 29b (pliki testów) NIE dotarł na GitHuba 2026-11-06 — pliki są w folderze, ponowiony w bloku komend etapu 30.
 
 **Gdzie skończyłem (wieczór, nowy czat):** etap 29 — **system samodzielnego testowania + tryb diagnostyczny** (zadanie A z przekazania).
 Etapy 27 i 28 są już na GitHubie (`video-editor`, commity `0e2ef0a`, `8488bda`, `44c15ad`); dysk = GitHub sprawdzone przed startem.
@@ -208,12 +212,25 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
     Electron), `t_app.js` (prawdziwa aplikacja Electron 33), `t_scen.js` (scenariusze na plikach użytkownika), `t_losowe.js` (losowe Visualizer+
     z seedem), `t_bpm.js` (tempo bitów), `t_motywy.js` (18 motywów × PL/EN), nowy `run.sh` (tryby: szybki / pełny / losowe / wybrane).
 
+- Etap 30 (2026-11-06, wieczór): (a) **tempo w VE algorytmem Beat Renamera** (`ve-media.js`: kopia `getFFT`/`normEnv`/`dftMag`/`foldBpm`/
+  `analyzeBPM` z `modules/renamer/index.html` w obiekcie `RB` — plik Beat Renamera bez zmian; tempo z zakresu Auto 78–156 jak w Beat Renamerze,
+  potem drobne dopasowanie okresu ±0,8% i fazy do uderzeń jak dotąd; plik za krótki dla Beat Renamera (< ok. 7 s) — dawna autokorelacja).
+  Wynik: 13/13 bitów użytkownika zgodnie z nazwą (wcześniej 9/13, w tym 4 z błędem 2:3 / 4:5). **Poprawiony też starszy błąd:** analiza zakładała
+  100 pomiarów/s, a było 99,77 (22 050 Hz) albo 100,23 (11 025 Hz z ffmpeg w programie) — tempa ~0,25% za wysokie (120,3 zamiast 120), siatka
+  rozjeżdżała się o ok. 0,4 s na 3 min; teraz `FR=sr/hop`, zapisywane w `an.fr` (waveform na osi w `ve-tl.js` też go używa). `analyzeBuf` /
+  `analyzePcm16` są teraz asynchroniczne. Pole `an.bpmSrc` = "rb" (Beat Renamer) albo "ac" (dawna metoda).
+  (b) **Import SVG** (`ve-media.js`): `.svg` jako obraz; przy imporcie rysunek zamieniany na canvas, dłuższy bok min. 2048 px (maks. 4096);
+  rozmiar z width/height (px) albo viewBox, bez rozmiaru 300×150 (jak przeglądarka); skrypty nie działają; uszkodzony plik — komunikat
+  „To nie jest poprawny plik SVG.”; `.svgz` — „Nieobsługiwany plik”. README: akapit na końcu. Testy: `t_svg.js` (nowy), `t_bpm.js` (siatka do końca
+  utworu, dźwięk 11 025 Hz jak w programie), `t_scen.js` (bez starego sprawdzenia „SVG nieobsługiwany”).
+
 ### Czeka na test użytkownika (w prawdziwym programie)
 - Etapy 16–18: użytkownik sprawdził 2026-11-05 — działają. Visualizer+ „działa średnio” (dwa błędy poniżej).
 - Etapy 22, 23 i 24 — użytkownik potwierdził 2026-11-06, że działają.
 - Etap 27 (eksport GIF) — czeka na test użytkownika.
 - Etap 28 (kilka klipów Visualizer+: przejście na tej samej ścieżce, nakładanie na osobnych ścieżkach) — czeka na test użytkownika.
 - Etap 29 — tryb diagnostyczny: Ctrl+Shift+D w VE, odtworzyć projekt, „Zapisz log” (czy plik się zapisuje i ma rozsądne liczby na Windows).
+- Etap 30 — beaty na osi dla kilku bitów (np. trap2, boombap1: linie beatów na uderzeniach do końca utworu); import pliku .svg i eksport.
 
 ### W trakcie (plan zatwierdzony 2026-11-05)
 - **[ZROBIONE w etapie 23 — opis zostaje dla historii] Zacinanie Visualizer+ przy przechodzeniu między klipami** (zgłoszenie użytkownika). Odtworzone: na granicy klipu nowy silnik
@@ -234,11 +251,11 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
 
 ## 5. Znane błędy i ryzyka
 
-- **(znalezione 2026-11-06 przez `t_bpm`) Analiza tempa w VE** (`ve-media.js`, `analyzeBuf`: siatka beatów na osi, przyciąganie do beatów)
+- **[NAPRAWIONE w etapie 30] (znalezione 2026-11-06 przez `t_bpm`) Analiza tempa w VE** (`ve-media.js`, `analyzeBuf`: siatka beatów na osi, przyciąganie do beatów)
   daje złe tempo dla 4 z 13 bitów użytkownika: trap2 81,5 (powinno 123), trap3 84,9 (127), boombap1 70,6 (88), boombap2 65,5 (97) — proporcje
   2:3 / 4:5, więc beaty na osi rozjeżdżają się z muzyką. Kolejne 4 bity: pół tempa (np. 60,1 zamiast 120 — beaty co drugi, mniejszy problem).
   Silnik Beat Renamera (`analyzeBPM`) na tych samych plikach: 13/13 zgodnie z nazwą (±1 BPM). Nic nie zmienione — pytanie 5 w sekcji 6.
-- **SVG** nie jest obsługiwany przez VE (import kończy się komunikatem „Nieobsługiwany plik”). Pytanie 6 w sekcji 6.
+- **[NAPRAWIONE w etapie 30]** SVG nie był obsługiwany przez VE.
 - Narzędzie testowe (nie program): Playwright nie przekazuje plików, których ścieżka ma znaki spoza ASCII (cudzysłowy „ ” w nazwach bitów) —
   testy podają je jako dane z tą samą nazwą. Dlatego nazw bitów z „ ” nie da się sprawdzić w teście aplikacji Electron ze ścieżką (kopiowane pod
   prostą nazwą); na Windows ścieżki z takimi znakami trzeba sprawdzić ręcznie (import bitu „@jaybs … “trap…”” + eksport MP4 z dźwiękiem).
@@ -266,9 +283,9 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
    rogach klipu na osi, jak w DaVinci Resolve; suwaki w Inspektorze), a przycisk „Dodaj przejście” na zachodzących na siebie klipach z dwóch
    ścieżek ustawia narastanie górnego na długość zakładki (efekt przenikania, jak „Cross Dissolve” w Premiere). Czeka na akceptację.
 2. Pełne treści pierwotnych instrukcji (prompt główny, poprawki) znane tylko ze streszczenia w `ZAPIS_ROZMOWY` — jeśli coś będzie niejasne, pytać.
-5. (2026-11-06) Analiza tempa w VE myli się dla części bitów (sekcja 5). Propozycja: VE liczy tempo tym samym algorytmem co Beat Renamer
+5. [ROZWIĄZANE 2026-11-06: tak → etap 30] Analiza tempa w VE myli się dla części bitów (sekcja 5). Propozycja: VE liczy tempo tym samym algorytmem co Beat Renamer
    (zmiana tylko w `ve-media.js`, Beat Renamer bez zmian), a fazę siatki (gdzie pada „raz”) jak dotąd. Czeka na zgodę.
-6. (2026-11-06) Czy VE ma przyjmować pliki SVG (jako obraz, przeliczony na bitmapę przy imporcie)?
+6. [ROZWIĄZANE 2026-11-06: tak → etap 30] Czy VE ma przyjmować pliki SVG (jako obraz, przeliczony na bitmapę przy imporcie)?
 
 Rozwiązane (2026-11-04): etapy 16–18 były na GitHubie (wystarczył Pull); zapis poprzedniej rozmowy dostarczony;
 A2 odłożone — szybszy eksport nie jest teraz priorytetem.
@@ -453,6 +470,7 @@ Cel: Claude testuje sam, użytkownik sprawdza tylko na końcu serii zmian.
 | 2026-11-06 | 27 | `modules/videoeditor/ve-export.js`, `modules/videoeditor/index.html`, `modules/videoeditor/ve-vz.js`, `converter/video.js`, `main.js`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/*`, `PROJEKT.md` | Eksport GIF; poprawka cofania przeskoku w Visualizer+. |
 | 2026-11-06 | 28 | `modules/videoeditor/ve-vz.js`, `modules/videoeditor/ve-render.js`, `modules/visualizer/vzhost.js`, `tests/ve/t_vz_wiele.js` (nowy), `tests/ve/run.sh`, `PROJEKT.md` | Kilka klipów Visualizer+ naraz: zasięg silnika z przejściami, kolejka zleceń w silniku, zakryte warstwy nie są liczone. |
 | 2026-11-06 | 29 | `modules/videoeditor/ve-diag.js` (nowy), `ve-app.js`, `ve-render.js`, `ve-vz.js`, `index.html`, `shared/lang/en.videoeditor.js`, `tests/ve/*` (`narzedzia.js`, `t_app.js`, `t_scen.js`, `t_losowe.js`, `t_bpm.js`, `t_motywy.js` nowe; `harness.js`, `run.sh`), `PROJEKT.md` | System samodzielnego testowania (Electron, pliki użytkownika, losowe Visualizer+ z seedem, motywy × języki, tempo) + tryb diagnostyczny Ctrl+Shift+D. |
+| 2026-11-06 | 30 | `modules/videoeditor/ve-media.js`, `ve-tl.js`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_svg.js` (nowy), `t_bpm.js`, `t_scen.js`, `run.sh`, `narzedzia.js`, `PROJEKT.md` | Tempo algorytmem Beat Renamera + dokładna siatka beatów; import SVG. |
 
 ## 10. Zmiany we wspólnych plikach
 
@@ -472,6 +490,8 @@ konfiguracja repozytorium) — plik, co zmieniono i po co. Ułatwia łączenie z
 | 2026-11-06 | `README.txt` | Etap 27: akapit „Eksport GIF” na końcu + dopisek w linii o eksporcie MP4. | Instrukcja dla użytkownika. |
 | 2026-11-06 | `.gitignore` | Dopisane na końcu: `tests/dane-lokalne/`. | Pliki testowe użytkownika (wideo, obrazy, bity) i wyniki testów (wzorce, raporty) zostają tylko na komputerze. |
 | 2026-11-06 | `shared/lang/en.videoeditor.js` | Etap 29: tłumaczenia trybu diagnostycznego (ok. 40 krótkich tekstów) dopisane na końcu słownika z komentarzem; poprzedni ostatni wpis dostał przecinek. | Panel diagnostyki i opis skrótu po angielsku. |
+| 2026-11-06 | `shared/lang/en.videoeditor.js` | Etap 30: jedno tłumaczenie na końcu („To nie jest poprawny plik SVG.”). | Komunikat importu SVG po angielsku. |
+| 2026-11-06 | `README.txt` | Etap 30: akapit na końcu (SVG, beaty jak w Beat Renamerze, Ctrl+Shift+D). | Instrukcja dla użytkownika. |
 
 Pliki wspólne programu (hub, `shared/*`, `main.js`, `preload.js`, `host.js`, `package.json`, `.github/`) — od przejęcia zmieniony
 `shared/lang/en.videoeditor.js` (etapy 23, 24, 27), `main.js` (etap 27, `pickSave` z opcją GIF), `README.txt` (etap 27) — wpisy w tabeli wyżej;
