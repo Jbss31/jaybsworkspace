@@ -2,7 +2,8 @@
 
 > Plik roboczy dla kolejnych sesji z Claude. **Na początku każdej sesji przeczytaj go najpierw.**
 > Źródłem prawdy jest KOD w tym folderze, nie opisy z rozmów.
-> Ostatnia aktualizacja: 2026-11-05 wieczorem — **PRACA WSTRZYMANA** (decyzja użytkownika). Zacznij od sekcji 0.
+> Ostatnia aktualizacja: 2026-11-06 — nowy układ folderów (gałąź `video-editor` w `F:\JAYBS-WORKSPACE\jaybsworkspace-video`).
+> **PRACA NAD VIDEO EDITOREM WSTRZYMANA** (decyzja użytkownika 2026-11-05). Zacznij od sekcji 0 i sekcji 7 („Foldery i gałęzie”).
 
 ## 0. Stan na przerwę (2026-11-05)
 
@@ -10,6 +11,19 @@
 `video-editor`, przetestowany automatycznie (cały zestaw `tests/ve`: 121 kontroli, 0 błędów). **Czeka na commit użytkownika.**
 Ostatni commit na `video-editor`: `7fe7e0e` („Zmiana przed przerwa” = etap 23). Etapy 22–24 NIE są jeszcze w `main`
 (do `main` tylko przez Pull Request po testach użytkownika).
+
+**Nowy układ folderów (2026-11-06):** ta gałąź (`video-editor`) jest w folderze `F:\JAYBS-WORKSPACE\jaybsworkspace-video`
+i TYLKO tam pracuje ten czat. Stary folder `F:\JAYBS-WORKSPACE\jaybsworkspace` jest na `main` i służy użytkownikowi do testowania
+całości i łączenia gałęzi — niczego w nim nie zmieniać. Szczegóły: sekcja 7, „Foldery i gałęzie”.
+Sprawdzone 2026-11-06: nowy folder na `video-editor`, commit `84f1b45`, stan czysty (58 śledzonych plików = treść commitu, brak
+nieśledzonych); w starym folderze nie było plików ignorowanych potrzebnych do pracy (poza `node_modules`, który nowy folder ma własny).
+
+**Łączenie z `main` (analiza 2026-11-06, NIE wykonane — wymaga zgody użytkownika):** `main` = `f382b82` (PR #26 = etap 22,
+PR #27 MIDI Extractor, PR #28 Image Converter). Próba na sucho (`git merge-tree`, bez zmiany gałęzi): kod łączy się sam, konflikt
+TYLKO w `PROJEKT.md`. Wersja na `main` ma w sekcjach 1–9 pozostawione znaczniki konfliktu (`<<<<<<< HEAD`) i nieaktualne kopie sekcji
+Video Editora; do zachowania z `main`: zasady Gita („Git — zasady obowiązkowe”, z gałęzi `midi-extractor`) oraz sekcje 11 (MIDI)
+i 12 (Image) bez zmian. Testy `tests/ve` na połączonej kopii: sprawdzenia logiki przechodzą; płynność wypada tak samo przed i po
+połączeniu (zależy od szybkości środowiska testowego). Po połączeniu u użytkownika: `npm install` (dochodzi `sharp`).
 
 **Niedokończone / niesprawdzone:**
 - Etapy 22, 23, 24 nie były testowane przez użytkownika w prawdziwym programie (`npm start` / .exe). Najważniejsze do sprawdzenia:
@@ -187,7 +201,7 @@ po „Nie pokazuj ponownie” nigdy; suwak głośności — chodziło o okno „
 ## 7. Sposób pracy i zasady (aktualne od 2026-11-05)
 
 ### Kto co robi
-- Claude zmienia pliki **w folderze użytkownika** `F:\JAYBS-WORKSPACE\jaybsworkspace` (gałąź `video-editor`, patrz niżej), testuje je
+- Claude zmienia pliki **w folderze użytkownika** `F:\JAYBS-WORKSPACE\jaybsworkspace-video` (gałąź `video-editor`, patrz niżej), testuje je
   na kopii w chmurze i po każdym etapie proponuje mały commit z opisem.
 - **Commit i push robi wyłącznie użytkownik** (VS Code). Claude nie robi `git push`.
 - (Historia: 2026-11-04 przez krótko obowiązywał „sposób A” — Claude wysyłał gałąź + PR i scalał po zielonym buildzie; tak powstał PR #25.
@@ -198,26 +212,35 @@ po „Nie pokazuj ponownie” nigdy; suwak głośności — chodziło o okno „
 - Pliki na dysku użytkownika mają końce linii CRLF (Git dla Windows je zamienia); nowe/zmieniane pliki zapisywać też z CRLF.
 - Gałęzie kopii zapasowych: `backup-przed-etapem-1`, `backup-przed-etapem-a`.
 
-### Gałęzie (od 2026-11-05)
-| Gałąź | Do czego | Kto |
-|---|---|---|
-| `video-editor` | **Cała praca tego czatu** (Video Editor i przydzielone zadania). Folder `F:\JAYBS-WORKSPACE\jaybsworkspace`. | ten czat (Claude) + commity/push użytkownika |
-| `main` | Stabilna wersja programu. Zmiany trafiają tu **dopiero po testach użytkownika, przez Pull Request na GitHubie** (robi to użytkownik). | użytkownik |
-| `midi-extractor` | Moduł MIDI Extractor, folder `F:\JAYBS-WORKSPACE\jaybsworkspace-midi`. **Nie ruszać.** | inny czat |
+### Foldery i gałęzie (od 2026-11-06)
+| Gałąź | Folder | Do czego | Kto |
+|---|---|---|---|
+| `main` | `F:\JAYBS-WORKSPACE\jaybsworkspace` | Stabilna wersja programu; **testowanie całości i łączenie gałęzi**. Zmiany trafiają tu dopiero po testach użytkownika, przez Pull Request na GitHubie. **Ten czat niczego tu nie zmienia** (może tylko czytać). | użytkownik |
+| `video-editor` | `F:\JAYBS-WORKSPACE\jaybsworkspace-video` | **Cała praca tego czatu** (Video Editor i przydzielone zadania). | ten czat (Claude) + commity/push użytkownika |
+| `midi-extractor` | `F:\JAYBS-WORKSPACE\jaybsworkspace-midi` | Moduł MIDI Extractor. **Nie ruszać.** | inny czat |
+| `image-converter` | `F:\JAYBS-WORKSPACE\jaybsworkspace-image` | Moduł Image Converter (scalony do `main` w PR #28). **Nie ruszać.** | inny czat |
+
+- Foldery `-video`, `-midi`, `-image` to **git worktree**: każdy ma zamiast katalogu `.git` mały plik `.git` wskazujący na wspólne
+  repozytorium w `F:\JAYBS-WORKSPACE\jaybsworkspace\.git` (np. `gitdir: F:/JAYBS-WORKSPACE/jaybsworkspace/.git/worktrees/jaybsworkspace-video`).
+  Dlatego **starego folderu nie wolno usuwać ani przenosić** — trzyma historię wszystkich gałęzi.
+- Każdy folder ma własne `node_modules` (po zmianie zależności: `npm install` w tym folderze).
+- (Historia: do 2026-11-06 gałąź `video-editor` była w folderze `F:\JAYBS-WORKSPACE\jaybsworkspace`.)
 
 - Claude pracuje wyłącznie na `video-editor`: nie przełącza się na `main` ani inne gałęzie i nie łączy gałęzi bez zgody użytkownika.
 - Claude nie robi `git push` — wysyłanie robi użytkownik.
-- Claude nie ma wiersza poleceń na komputerze użytkownika: aktualną gałąź sprawdza, czytając plik `.git/HEAD`
-  (odpowiednik `git branch --show-current`) **przed każdym zapisem plików**. Gdy folder jest na innej gałęzi niż `video-editor`
+- Claude nie ma wiersza poleceń na komputerze użytkownika: aktualną gałąź sprawdza, czytając plik HEAD
+  (odpowiednik `git branch --show-current`) **przed każdym zapisem plików**. Dla folderu `-video` (worktree) jest to
+  `F:\JAYBS-WORKSPACE\jaybsworkspace\.git\worktrees\jaybsworkspace-video\HEAD` (tylko odczyt). Gdy folder jest na innej gałęzi niż `video-editor`
   — nic nie zapisuje i pyta użytkownika. Gałąź `video-editor` utworzona 2026-11-05 z `main` (`1b63032`).
 
 ### Praca równoległa: moduł MIDI EXTRACTOR (inny czat)
 - Inny czat buduje moduł **MIDI Extractor** (audio → MIDI, rozdzielanie ścieżek; osobna zakładka i kafelek w hubie)
-  w folderze `F:\JAYBS-WORKSPACE\jaybsworkspace-midi`, na gałęzi `midi-extractor`. Na koniec zostanie połączony z `main`
+  w folderze `F:\JAYBS-WORKSPACE\jaybsworkspace-midi`, na gałęzi `midi-extractor` (scalony do `main` w PR #27). Na koniec zostanie połączony z `main`
   (tak samo jak `video-editor` — przez Pull Request po testach użytkownika).
 - Ten czat (Video Editor) pracuje tak, aby to połączenie było jak najprostsze:
   1. Zajmuje się tylko Video Editorem i przydzielonymi zadaniami. **Nic związanego z MIDI Extractorem.**
-  2. **Nie wchodzi** do folderu `jaybsworkspace-midi` i niczego w nim nie zmienia ani nie usuwa.
+  2. **Nie wchodzi** do folderów `jaybsworkspace-midi` i `jaybsworkspace-image` i niczego w nich nie zmienia ani nie usuwa;
+     w folderze `jaybsworkspace` (main) niczego nie zmienia.
   3. Bez wyraźnej zgody użytkownika **nie uruchamia** komend Gita zmieniających gałęzie lub historię:
      merge, rebase, reset, checkout innej gałęzi, branch -d, worktree remove, push --force (oraz żadnego push).
   4. **Pliki wspólne** (hub, nawigacja, system tłumaczeń `shared/i18n.js` i `shared/lang/*`, motywy, skróty klawiszowe,
@@ -281,6 +304,7 @@ po „Nie pokazuj ponownie” nigdy; suwak głośności — chodziło o okno „
 | 2026-11-05 | 22 | `modules/videoeditor/ve-vz.js`, `modules/visualizer/index.html`, `tests/ve/*`, `PROJEKT.md` | Okno „Zmień wygląd…” w naturalnej wielkości, głośność jak suwaki w panelach, ostrzeżenie raz na uruchomienie, naprawa fokusu/spacji. |
 | 2026-11-05 | 23 | `modules/videoeditor/ve-vz.js`, `modules/visualizer/vzhost.js`, `shared/lang/en.videoeditor.js`, `tests/ve/*`, `PROJEKT.md` | Odporność silnika Visualizer+ (przygotowanie, cache dźwięku, błąd dekodowania, przewijanie do tyłu, wolny silnik). |
 | 2026-11-05 | 24 | `modules/videoeditor/ve-vz.js`, `modules/videoeditor/ve-core.js`, `modules/visualizer/vzhost.js`, `shared/lang/en.videoeditor.js`, `tests/ve/*`, `PROJEKT.md` | Źródło dźwięku Visualizer+ „Cała oś czasu (miks)”; przycisk tworzy jeden klip na całą oś. |
+| 2026-11-06 | 25 | `PROJEKT.md` | Nowy układ folderów (gałąź `video-editor` → `jaybsworkspace-video`); analiza łączenia z `main` (bez łączenia). |
 
 ## 10. Zmiany we wspólnych plikach
 
