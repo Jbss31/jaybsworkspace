@@ -32,7 +32,7 @@ MODULY
   transformacje (pozycja, skala, obrót, krycie, kadrowanie) z keyframes, korekcja koloru, efekty klipu, napisy, kolory, klipy efektów,
   przejścia (kilkanaście rodzajów), znaczniki, I/O, Snap. Klip "Visualizer" (przycisk "Visualizer"): wbudowane widmo audio
   (słupki, lustrzane, fala, koło, kropki) liczone z wybranego pliku audio - to samo w podglądzie i w eksporcie.
-  Eksport MP4 (H.264 + AAC): rozdzielczość, fps, jakość. Projekt zapisuje się jako plik .jaybsv (bez mediów) - po otwarciu
+  Eksport MP4 (H.264 + AAC): rozdzielczość, fps, jakość - albo GIF (patrz niżej). Projekt zapisuje się jako plik .jaybsv (bez mediów) - po otwarciu
   przeciągnij te same pliki, a zostaną dopasowane po nazwie. Autozapis co 15 s. Formaty, których przeglądarka nie odtwarza,
   są automatycznie konwertowane do kopii roboczej (VP9, maks. 1920 px) - eksport też bierze wtedy tę kopię.
 - Audio Converter: wbudowany ffmpeg. Formaty: WAV (16/24/32f), AIFF, FLAC, ALAC, MP3 (320/V0/V2 i inne), AAC/M4A, OGG, Opus.
@@ -120,3 +120,9 @@ przyciągania; wartość z Shiftem zmienia się 5x wolniej); dwuklik na krzywej 
 odcinka (gładka / liniowa / skokowa / krzywa Beziera); przy krzywej Beziera widać dwa uchwyty odcinka (jak w FL Studio); Delete usuwa zaznaczony punkt;
 kółko myszy zmienia skalę wartości, Ctrl/Alt+kółko to zoom czasu; pola "czas" i "wartość" pozwalają wpisać dokładne liczby. Każda zmiana to osobny
 krok cofania (Ctrl+Z). Zmiany widać od razu w podglądzie. Krzywa jest zapisywana w projekcie razem z klipem.
+
+Eksport GIF (Video Editor): przycisk "Eksport" (Ctrl+E) -> Format "GIF (animacja, bez dźwięku)". Do wyboru szerokość (320 / 480 / 640 / 800 px
+albo "Jak w projekcie", maks. 1920 px; wysokość wg proporcji projektu) i 10-25 kl./s (domyślnie 480 px, 15 kl./s). GIF jest zapętlony w nieskończoność.
+Paleta 256 kolorów liczona z całego fragmentu + delikatny dithering. Klatki trafiają najpierw do bezstratnego pliku tymczasowego (nie zajmują
+pamięci), dlatego po ostatniej klatce chwilę trwa "Tworzenie palety kolorów i zapis GIF". Przy zakresie dłuższym niż 30 s okno ostrzega o dużym
+pliku (górny szacunek - gładki obraz wychodzi kilka razy mniej). Zakres najwygodniej ustawić znacznikami I i O.

@@ -2,48 +2,46 @@
 
 > Plik roboczy dla kolejnych sesji z Claude. **Na początku każdej sesji przeczytaj go najpierw.**
 > Źródłem prawdy jest KOD w tym folderze, nie opisy z rozmów.
-> Ostatnia aktualizacja: 2026-11-06 — nowy układ folderów (gałąź `video-editor` w `F:\JAYBS-WORKSPACE\jaybsworkspace-video`).
-> Praca nad Video Editorem wznowiona 2026-11-06. Zacznij od sekcji 0 i sekcji 7 („Foldery i gałęzie”).
+> Ostatnia aktualizacja: 2026-11-06 — etap 27 (eksport GIF); gałąź `video-editor` w `F:\JAYBS-WORKSPACE\jaybsworkspace-video`.
+> Praca nad Video Editorem wznowiona 2026-11-06 (etap 27: eksport GIF). Zacznij od sekcji 0 i sekcji 7 („Foldery i gałęzie”).
 > Sekcje 0–10: Video Editor (gałąź `video-editor`); sekcja 11: MIDI Extractor; sekcja 12: Image Converter (obie z `main`).
 
-## 0. Stan bieżący (2026-11-06; po przerwie od 2026-11-05)
+## 0. Stan bieżący (2026-11-06)
 
-**Gdzie skończyłem:** etap 24 (Visualizer+ ze źródłem „Cała oś czasu (miks)”) zapisany w folderze użytkownika na gałęzi
-`video-editor`, przetestowany automatycznie (cały zestaw `tests/ve`: 121 kontroli, 0 błędów). **Czeka na commit użytkownika.**
-Ostatni commit na `video-editor`: `7fe7e0e` („Zmiana przed przerwa” = etap 23). Etapy 22–24 NIE są jeszcze w `main`
-(do `main` tylko przez Pull Request po testach użytkownika).
+**Gdzie skończyłem:** etap 27 — **eksport GIF** — zapisany w folderze `F:\JAYBS-WORKSPACE\jaybsworkspace-video` (gałąź `video-editor`),
+przetestowany automatycznie (cały zestaw `tests/ve`: 138 kontroli, 0 błędów). **Czeka na commit użytkownika.**
+W tym samym etapie: poprawka błędu Visualizer+ z etapu 23 (przeskok do przodu był od razu cofany — sekcja 4).
+Ostatni commit przed etapem 27: połączenie `main` → `video-editor` (commit użytkownika 2026-11-06, „Połączenie main (MIDI Extractor,
+Image Converter) z video-editor; rozwiązanie konfliktu w PROJEKT.md”). Etapy 23–27 NIE są jeszcze w `main` (do `main` tylko przez PR po testach).
 
-**Nowy układ folderów (2026-11-06):** ta gałąź (`video-editor`) jest w folderze `F:\JAYBS-WORKSPACE\jaybsworkspace-video`
-i TYLKO tam pracuje ten czat. Stary folder `F:\JAYBS-WORKSPACE\jaybsworkspace` jest na `main` i służy użytkownikowi do testowania
-całości i łączenia gałęzi — niczego w nim nie zmieniać. Szczegóły: sekcja 7, „Foldery i gałęzie”.
-Sprawdzone 2026-11-06: nowy folder na `video-editor`, commit `84f1b45`, stan czysty (58 śledzonych plików = treść commitu, brak
-nieśledzonych); w starym folderze nie było plików ignorowanych potrzebnych do pracy (poza `node_modules`, który nowy folder ma własny).
+**Foldery:** ta gałąź (`video-editor`) jest w `F:\JAYBS-WORKSPACE\jaybsworkspace-video` i TYLKO tam pracuje ten czat. Stary folder
+`F:\JAYBS-WORKSPACE\jaybsworkspace` jest na `main` i służy użytkownikowi do testowania całości i łączenia gałęzi — niczego w nim nie zmieniać.
+Szczegóły: sekcja 7, „Foldery i gałęzie”.
 
-**Łączenie z `main` (zgoda użytkownika 2026-11-06, wykonane przez użytkownika w VS Code; `main` = `49927a5`, PR #30):** `main` = `f382b82` (PR #26 = etap 22,
-PR #27 MIDI Extractor, PR #28 Image Converter). Próba na sucho (`git merge-tree`, bez zmiany gałęzi): kod łączy się sam, konflikt
-TYLKO w `PROJEKT.md`. Wersja na `main` ma w sekcjach 1–9 pozostawione znaczniki konfliktu (`<<<<<<< HEAD`) i nieaktualne kopie sekcji
-Video Editora — w tej wersji usunięte (ich treść jest tu w nowszej postaci); zachowane z `main`: zasady Gita („Git — zasady obowiązkowe”, z gałęzi `midi-extractor`) oraz sekcje 11 (MIDI)
-i 12 (Image) bez zmian (+ opis folderów z `main` w sekcji 7). Testy `tests/ve` na połączonej kopii: sprawdzenia logiki przechodzą; płynność wypada tak samo przed i po
-połączeniu (zależy od szybkości środowiska testowego). Po połączeniu u użytkownika: `npm install` (dochodzi `sharp`).
+**Łączenie z `main` (2026-11-06, zgoda użytkownika, wykonał użytkownik w VS Code):** `main` = `49927a5` (PR #26 = etap 22, #27 MIDI Extractor,
+#28 i #30 Image Converter). Najpierw próba na sucho (`git merge-tree`, bez zmiany gałęzi): kod połączył się sam, konflikt TYLKO w `PROJEKT.md`.
+Wersja na `main` miała w sekcjach 1–9 pozostawione znaczniki konfliktu (`<<<<<<< HEAD`) i nieaktualne kopie sekcji Video Editora — tu usunięte
+(ich treść jest w nowszej postaci); zachowane z `main`: zasady Gita i opis folderów (sekcja 7) oraz sekcje 11 (MIDI) i 12 (Image) bez zmian.
+Po połączeniu: 12 kluczowych plików sprawdzonych = wynik próby na sucho; `npm install` (dochodzi `sharp`) — zrobione przez użytkownika.
 
 **Niedokończone / niesprawdzone:**
-- Etapy 22, 23, 24 nie były testowane przez użytkownika w prawdziwym programie (`npm start` / .exe). Najważniejsze do sprawdzenia:
-  płynność Visualizer+ z jednym długim klipem „miks” na projekcie z kilkoma MP4 (przejścia, przewijanie, start od środka, powrót na początek),
-  spacja po dodaniu Visualizer+, okno „Zmień wygląd…” (wielkość, suwak głośności, ostrzeżenie raz na uruchomienie).
-- Płynność na prawdziwym komputerze nieznana: silnik Visualizera działa w tym samym wątku co Video Editor (sekcja 5).
+- Etap 27 (GIF) nie był testowany w prawdziwym programie (`npm start` / .exe): okno zapisu „Zapisz GIF” (zmiana w `main.js`), ffmpeg z programu
+  (`ffmpeg-static`) — w teście użyto ffmpeg z systemu Linux; enkodery `gif` i `ffv1` są w standardowych buildach ffmpeg, ale na Windows nie sprawdzono.
+- Visualizer+ na wolnym komputerze: w środowisku testowym (2 rdzenie, bez GPU) obraz potrafi stać do ~4–7 s (silnik wolniejszy niż czas
+  rzeczywisty, bo dzieli wątek z edytorem). U użytkownika etapy 22–24 działają (potwierdzenie 2026-11-06).
 
 **Co dalej (kolejność ustalona z użytkownikiem):**
-1. ~~Uwagi użytkownika po teście etapów 22–24~~ — 2026-11-06: użytkownik potwierdził, że etapy 22–24 działają.
-2. A4: **eksport GIF** (przez wbudowany ffmpeg, bez nowych bibliotek; mała zmiana w `converter/video.js` — zapisać w sekcji 10).
-3. A4 dalej: H.265, napisy SRT — każdy po osobnej zgodzie.
-4. Później (z listy przekazania): skok klawiszami do następnego klipu, minimapa osi, skrót do edytora krzywych, A2 (szybszy eksport).
+1. Test etapu 27 (GIF) przez użytkownika → poprawki.
+2. A4 dalej: H.265, napisy SRT — każdy po osobnej zgodzie.
+3. Później (z listy przekazania): skok klawiszami do następnego klipu, minimapa osi, skrót do edytora krzywych, A2 (szybszy eksport).
 
 **Otwarte pytania do użytkownika:**
-1. Jak Visualizer+ działa na Twoim komputerze w trybie „miks” (płynność, opóźnienie obrazu względem muzyki)?
-2. Jeśli nadal nie nadąża: czy zgoda na przeniesienie silnika Visualizera do osobnego procesu (zmiana w `main.js` = plik wspólny)?
-3. Eksport GIF: jakie ustawienia domyślne (np. 480 px szerokości, 15 kl./s, maks. długość)?
-4. Czy przycisk „Visualizer+” ma zawsze tworzyć klip „miks” na całą oś (tak jest teraz), czy pytać o źródło?
+1. Jeśli Visualizer+ kiedyś nie nadąży na Twoim komputerze: zgoda na przeniesienie silnika do osobnego procesu (zmiana w `main.js` = plik wspólny)?
+2. Czy przycisk „Visualizer+” ma zawsze tworzyć klip „miks” na całą oś (tak jest teraz), czy pytać o źródło?
+3. Kolejność A4: najpierw H.265 czy napisy SRT?
 
+Rozwiązane 2026-11-06: etapy 22–24 działają u użytkownika; GIF — ustawienia domyślne zaakceptowane (480 px, 15 kl./s, zapętlony, ostrzeżenie > 30 s);
+połączenie z `main` — tak (zrobione).
 
 ---
 
@@ -155,9 +153,21 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
     głośność z klatek kluczowych nie wchodzi do miksu (tak samo jak w eksporcie);
   - w trybie miksu przejścia między klipami MP4 NIE restartują silnika (w teście: jeden przebieg przez całą oś, opóźnienie obrazu ~0,02 s).
 
+- Etap 27 (2026-11-06): **eksport GIF** — w oknie eksportu (przycisk „Eksport”, dawniej „Eksport MP4”) wybór Format: MP4 / GIF.
+  GIF: szerokość 320/480/640/800 px lub „Jak w projekcie” (maks. 1920), wysokość wg proporcji, 10/12/15/20/25 kl./s (domyślnie 480 px,
+  15 kl./s), zapętlony (NETSCAPE2.0, loop=0), bez dźwięku. ffmpeg w 3 krokach: klatki RGBA → bezstratny plik tymczasowy FFV1 (`%TEMP%\jaybs-gif-*`,
+  bez trzymania klatek w pamięci) → paleta 256 kolorów z całego fragmentu (`palettegen stats_mode=full`) → GIF (`paletteuse dither=sierra2_4a`).
+  Ostrzeżenie przy zakresie > 30 s z górnym szacunkiem rozmiaru (0,3 B/piksel — gładki obraz wychodzi kilka razy mniej; test: 133 KB zamiast
+  szacowanych 1139 KB). Okno pamięta ostatni format w sesji. Anulowanie usuwa plik i pliki tymczasowe. Pliki: `ve-export.js`, `index.html`
+  (przycisk), `converter/video.js` (tryb GIF, walidacja: 32–1920 px, kl./s z listy, `.gif`, bez dźwięku), `main.js` (okno zapisu z opcją GIF).
+- Etap 27 — poprawka błędu z etapu 23: po przeskoku do przodu (silnik startuje 1,5 s przed kursorem) kursor był chwilę PRZED początkiem
+  przebiegu i program brał to za przewinięcie do tyłu → natychmiastowy drugi start w miejscu kursora (przeskok cofnięty, podwójny rozbieg).
+  Teraz w trakcie odtwarzania taki stan jest ignorowany (`r.ahead`). Widoczne tylko na wolnym komputerze (częste przeskoki).
+
 ### Czeka na test użytkownika (w prawdziwym programie)
 - Etapy 16–18: użytkownik sprawdził 2026-11-05 — działają. Visualizer+ „działa średnio” (dwa błędy poniżej).
-- Etapy 22, 23 i 24 — czekają na test użytkownika (szczególnie płynność Visualizer+ z jednym długim klipem „miks” na prawdziwym komputerze).
+- Etapy 22, 23 i 24 — użytkownik potwierdził 2026-11-06, że działają.
+- Etap 27 (eksport GIF) — czeka na test użytkownika.
 
 ### W trakcie (plan zatwierdzony 2026-11-05)
 - **[ZROBIONE w etapie 23 — opis zostaje dla historii] Zacinanie Visualizer+ przy przechodzeniu między klipami** (zgłoszenie użytkownika). Odtworzone: na granicy klipu nowy silnik
@@ -314,6 +324,13 @@ Gałęzie trafiają do `main` przez Pull Request na GitHubie; aktualizacja gał�
     okna długiego klipu, przełączanie źródła + cofanie, zapis/odczyt + stary projekt, eksport przez granicę klipów (90 klatek).
   - `t_vz_przejscia` po etapie 24 tworzy klipy „plik” bezpośrednio (przycisk tworzy teraz „miks”); `t_i18n_nowe` +1 (opcja „miks” po angielsku).
   - Cały zestaw po etapie 24: **121 kontroli, 0 błędów**.
+  - `t_gif` 14 (etap 27) — walidacja w procesie głównym, okno (przełączanie MP4/GIF, opcje, ostrzeżenie > 30 s, „Jak w projekcie” = 1920),
+    eksport GIF 2 s przez wideo + Visualizer+ (480×270, 30 klatek, GIF89a, zapętlony, klatka ≈ obraz edytora), brak plików tymczasowych,
+    pamiętanie formatu, anulowanie, MP4 nadal H.264 + AAC. `t_i18n_nowe` +2 (okno GIF po angielsku), `t_vz_przejscia` +1 (przeskok nie jest
+    cofany; na kodzie bez poprawki kontrola oblewa). `t_vz`, `t_vz_miks`: pola okna eksportu wybierane od indeksu 1 (doszło pole „Format”).
+  - Progi płynności Visualizer+ w testach (2026-11-06): „brak trwałego zawieszenia” < 8 s (środowisko testowe jest dziś wolniejsze — silnik
+    bywa wolniejszy niż czas rzeczywisty); twarda kontrola w `t_vz_miks`: granice klipów nie restartują silnika (jedno okno miksu).
+  - Cały zestaw po etapie 27: **138 kontroli, 0 błędów** (Chromium + ffmpeg z systemu, bez Electrona).
 - NIE uruchomiono `npm start` / Electrona / .exe.
 
 ## 9. Dziennik zmian sesji
@@ -329,6 +346,7 @@ Gałęzie trafiają do `main` przez Pull Request na GitHubie; aktualizacja gał�
 | 2026-11-05 | 24 | `modules/videoeditor/ve-vz.js`, `modules/videoeditor/ve-core.js`, `modules/visualizer/vzhost.js`, `shared/lang/en.videoeditor.js`, `tests/ve/*`, `PROJEKT.md` | Źródło dźwięku Visualizer+ „Cała oś czasu (miks)”; przycisk tworzy jeden klip na całą oś. |
 | 2026-11-06 | 25 | `PROJEKT.md` | Nowy układ folderów (gałąź `video-editor` → `jaybsworkspace-video`); analiza łączenia z `main` (bez łączenia). |
 | 2026-11-06 | 26 | `PROJEKT.md` (łączenie) | Połączenie `main` → `video-editor`: rozwiązanie konfliktu w PROJEKT.md (sekcje 11–12 i zasady Gita z `main`). |
+| 2026-11-06 | 27 | `modules/videoeditor/ve-export.js`, `modules/videoeditor/index.html`, `modules/videoeditor/ve-vz.js`, `converter/video.js`, `main.js`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/*`, `PROJEKT.md` | Eksport GIF; poprawka cofania przeskoku w Visualizer+. |
 
 ## 10. Zmiany we wspólnych plikach
 
@@ -342,9 +360,14 @@ konfiguracja repozytorium) — plik, co zmieniono i po co. Ułatwia łączenie z
 | 2026-11-05 | `.gitignore` | Dopisane na końcu: `dist/`, `.fontcache/`, `modules/visualizer/fonts/*.woff2`, `*.log`, `npm-debug.log*`, `Thumbs.db`, `desktop.ini`, `.DS_Store`. Wpis `node_modules/` bez zmian. | Żeby wyniki budowania, cache czcionek, logi i pliki systemowe nie trafiały do repozytorium. |
 | 2026-11-05 | `shared/lang/en.videoeditor.js` | Etap 23: jedno nowe tłumaczenie dopisane na końcu słownika („Nie udało się odczytać dźwięku z pliku „{0}”.”); poprzedni ostatni wpis dostał tylko przecinek. | Komunikat błędu Visualizer+ po angielsku. |
 | 2026-11-05 | `shared/lang/en.videoeditor.js` | Etap 24: jedno nowe tłumaczenie na końcu („Cała oś czasu (miks)” → „Whole timeline (mix)”); poprzedni wpis dostał przecinek. | Opcja źródła dźwięku Visualizer+ po angielsku. |
+| 2026-11-06 | `main.js` | Etap 27: w `pickSave` (kanał `vid`) opcjonalny drugi argument `"gif"` → tytuł „Zapisz GIF”, filtr *.gif, rozszerzenie `.gif`. Bez tego argumentu — dokładnie jak dotąd (MP4; używa też Audio Visualizer). | Zapis pliku GIF z Video Editora. |
+| 2026-11-06 | `converter/video.js` | Etap 27: tryb `fmt:"gif"` (osobna walidacja i argumenty ffmpeg, `beginGif`, etapy paleta + zapis w `finish`); ścieżka MP4 bez zmian. Plik procesu głównego używany tylko przez Video Editor. | Eksport GIF. |
+| 2026-11-06 | `shared/lang/en.videoeditor.js` | Etap 27: 8 nowych tłumaczeń okna eksportu GIF dopisanych na końcu (poprzedni ostatni wpis dostał przecinek). | Okno GIF po angielsku. |
+| 2026-11-06 | `README.txt` | Etap 27: akapit „Eksport GIF” na końcu + dopisek w linii o eksporcie MP4. | Instrukcja dla użytkownika. |
 
 Pliki wspólne programu (hub, `shared/*`, `main.js`, `preload.js`, `host.js`, `package.json`, `.github/`) — od przejęcia zmieniony
-tylko `shared/lang/en.videoeditor.js` (etapy 23 i 24, wpisy w tabeli wyżej); reszta bez zmian (stan 2026-11-05). Zmiany w modułach (nie są plikami wspólnymi, ale dla porządku): etap 22 — `modules/videoeditor/ve-vz.js`,
+`shared/lang/en.videoeditor.js` (etapy 23, 24, 27), `main.js` (etap 27, `pickSave` z opcją GIF), `README.txt` (etap 27) — wpisy w tabeli wyżej;
+reszta bez zmian (stan 2026-11-06; hub, `preload.js`, `package.json` zmieniały tylko gałęzie MIDI/Image, przyszły z `main`). Zmiany w modułach (nie są plikami wspólnymi, ale dla porządku): etap 22 — `modules/videoeditor/ve-vz.js`,
 `modules/visualizer/index.html` (pasek odtwarzacza: grupa „VOL” + pole `#volv`; ostrzeżenie `#wrn`); etap 23 — `ve-vz.js`,
 `modules/visualizer/vzhost.js` (nowe komunikaty `vz-pcm`, `vz-audio-err`); etap 24 — `ve-vz.js`, `ve-core.js` (sanitize: pole `vsrc`),
 `vzhost.js` (komunikat `vz-forget`).

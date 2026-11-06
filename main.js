@@ -99,10 +99,11 @@ ipcMain.handle("vid", async (e, name, args) => {
     switch (name) {
       case "caps": return { ok: true, value: await v.capabilities() };
       case "pickSave": {
+        const gif = args[1] === "gif"; // Video Editor: eksport GIF (domyslnie MP4, jak dotad)
         const def = String(args[0] || "visualizer.mp4").replace(/[\\/:*?"<>|]+/g, "_").slice(0, 120);
-        const r = await dialog.showSaveDialog(win, { title: "Zapisz wideo", defaultPath: path.join(app.getPath("videos"), def), filters: [{ name: "Wideo MP4", extensions: ["mp4"] }] });
+        const r = await dialog.showSaveDialog(win, { title: gif ? "Zapisz GIF" : "Zapisz wideo", defaultPath: path.join(app.getPath("videos"), def), filters: [gif ? { name: "Animacja GIF", extensions: ["gif"] } : { name: "Wideo MP4", extensions: ["mp4"] }] });
         if (r.canceled || !r.filePath) return { ok: true, value: null };
-        let p = r.filePath; if (!/\.mp4$/i.test(p)) p += ".mp4";
+        let p = r.filePath; if (gif ? !/\.gif$/i.test(p) : !/\.mp4$/i.test(p)) p += gif ? ".gif" : ".mp4";
         savePaths.add(p);
         return { ok: true, value: p };
       }
