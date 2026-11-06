@@ -132,7 +132,10 @@ async function przebieg(seed) {
     if (ex.file) {
       const a = N.analizaPliku(ex.file); wynik.eksport = { frames: a.frames, frozenRun: a.frozenRun, sek: ex.sek };
       ok(Math.abs(a.frames - Math.round(len * fps)) <= 1, "eksport: liczba klatek = " + len + " s × " + fps, a.frames);
-      ok(a.frozenRun <= 6, "eksport: obraz się zmienia (≤ 6 klatek bez zmiany pod rząd)", a.frozenRun);
+      // „808 Wheel” (bass808) z natury stoi, gdy nie rozpozna nuty basu 808 (Visualizer: wysokość YIN z pewnością > 0,7) - wtedy tylko informacja
+      const tryby = await ve.evaluate(([a, b]) => VE.proj.clips.filter(c => c.k === "viz2" && c.s < b && c.s + c.d > a).map(c => c.vz.set.mode || "spectrum"), [t0, t1]);
+      if (a.frozenRun > 6 && tryby.includes("bass808")) console.log(`  ℹ eksport: ${a.frozenRun} klatek bez zmiany - w oknie jest „808 Wheel”, który stoi bez rozpoznanej nuty 808 (cecha trybu)`);
+      else ok(a.frozenRun <= 6, "eksport: obraz się zmienia (≤ 6 klatek bez zmiany pod rząd)", a.frozenRun);
       fs.copyFileSync(ex.file, path.join(H.OUT, `losowe_${seed}.mp4`));
     }
   } catch (e) { ok(false, "wyjątek: " + (e && e.message || e)); }
