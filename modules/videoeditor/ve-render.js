@@ -9,6 +9,7 @@ const sz=FX.size;
 
 /* ---------- plan klatki: co jest widoczne w chwili tm ---------- */
 // zwraca liste sciezek wideo od dolu do gory z klipem albo przejsciem
+R.vzCover=(c,tm)=>VE.vfade(c,tm)>=.999; // Visualizer+ w trakcie narastania / zanikania nie zakrywa warstw pod nim
 R.plan=function(tm){
  const p=VE.proj,out=[];
  const vts=p.tracks.filter(t=>t.k==="v").reverse();
@@ -190,21 +191,23 @@ R.render=function(ctx,tm,W,H,pool){
  ctx.fillStyle=p.bg;ctx.fillRect(0,0,W,H);
  for(const it of plan){
   if(it.kind==="clip"&&it.c.k==="fx"){
-   const c=it.c,amt=clamp(VE.val(c,"amt",tm),0,1);
+   const c=it.c,amt=clamp(VE.val(c,"amt",tm),0,1)*VE.vfade(c,tm); // warstwa korekcyjna: narastanie / zanikanie = siła efektu
    FX.fxApply(ctx,VE.fxEval(c,tm),amt,tm,W,H);continue;
   }
   const q0=R.dgL?performance.now():0; // tryb diagnostyczny (ve-diag.js): czas rysowania warstwy
   if(it.kind==="clip"){
    sz(LA,W,H);const g=LA.getContext("2d");g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation="copy";g.fillStyle="rgba(0,0,0,0)";g.fillRect(0,0,W,H);g.globalCompositeOperation="source-over";
+   const vf=VE.vfade(it.c,tm);if(vf<=.002)continue; // narastanie / zanikanie obrazu klipu
    drawLayer(g,it.c,tm,W,H,pool);
-   ctx.drawImage(LA,0,0);
+   ctx.globalAlpha=vf;ctx.drawImage(LA,0,0);ctx.globalAlpha=1;
    if(R.dgL)R.dgL(it,performance.now()-q0,pool);
   }else{
    sz(LA,W,H);sz(LB,W,H);sz(TL,W,H);
    for(const [cn,c] of [[LA,it.a],[LB,it.b]]){const g=cn.getContext("2d");g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation="copy";g.fillStyle="rgba(0,0,0,0)";g.fillRect(0,0,W,H);g.globalCompositeOperation="source-over";drawLayer(g,c,tm,W,H,pool)}
    const t=TL.getContext("2d");t.setTransform(1,0,0,1,0,0);t.globalCompositeOperation="copy";t.fillStyle="rgba(0,0,0,0)";t.fillRect(0,0,W,H);t.globalCompositeOperation="source-over";
    FX.drawTrans(t,LA,LB,it.p,it.t.type,W,H,tm);
-   ctx.drawImage(TL,0,0);
+   const vf=Math.min(VE.vfade(it.a,tm),VE.vfade(it.b,tm)); // przejście na tej samej ścieżce + narastanie/zanikanie obrazu któregoś klipu: słabsze krycie
+   ctx.globalAlpha=vf;ctx.drawImage(TL,0,0);ctx.globalAlpha=1;
    if(R.dgL)R.dgL(it,performance.now()-q0,pool);
   }
  }

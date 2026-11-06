@@ -315,6 +315,18 @@ VZ.sync=function(tm,playing){
    const r=s.run,T0=rangeOf(c).lo,k0=srcOf(c,T0).key;
    if(!r||r.err&&now-(r.errAt||(r.errAt=now))>4000||r.setKey!==setKey(c)||r.key!==k0||Math.abs(r.start-T0)>1e-3)pvStart(s,c,T0,true);
   }
+  // klip trwa, ale jest zakryty (nieprzezroczysty Visualizer+ nad nim), a w ciągu AHEAD s zostanie odsłonięty (np. górny klip zanika):
+  // silnik startuje wcześniej od bieżącej chwili i liczy razem z odtwarzaniem - w chwili odsłonięcia ma już klatki (bez rozbiegu)
+  for(const c of p.clips){
+   if(c.k!=="viz2"||vis.has(c.id)||hidden.has(c.tr))continue;
+   const g0=ext(c);if(!(tm>=c.s-g0.pre&&tm<c.s+c.d+g0.post))continue;
+   let soon=false;for(let dt=.5;dt<=AHEAD+1e-6&&!soon;dt+=.5)for(const it of R.plan(tm+dt)){if(it.kind==="clip"?it.c===c:(it.a===c||it.b===c)){soon=true;break}}
+   if(!soon||!okClip(c))continue;
+   const s=getSess("pv:"+c.id);s.used=now;vis.add(c.id);
+   const Ta=clampTa(c,clipAudioT(c,tm));let r=s.run;
+   if(!r||r.err&&now-(r.errAt||(r.errAt=now))>4000||r.setKey!==setKey(c)||r.key!==srcOf(c,Ta).key||Ta<r.start-1e-3||(!r.done&&Ta>r.start+r.count/r.fps+2.5))r=pvStart(s,c,Ta,true);
+   if(r&&!r.err){const i2=Math.max(0,Math.floor((Ta-r.start)*r.fps+1e-6));setLimit(s,r,i2+40);for(const k of r.frames.keys())if(k<i2-1)r.frames.delete(k)}
+  }
  }
  // sesje podgladu: zamykane dopiero po KEEP_S s nieuzywania albo gdy jest ich za duzo (dzwiek i tak zostaje w pamieci podrecznej VE)
  const pv=[...VZ.sess.entries()].filter(([k])=>k.startsWith("pv:"));

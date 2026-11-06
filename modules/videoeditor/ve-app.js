@@ -137,6 +137,7 @@ $("bviz2").onclick=()=>{VE.opAddViz2?VE.opAddViz2():VE.toast("Pełny Visualizer 
 $("bviz").onclick=()=>{VE.opAddViz?VE.opAddViz():VE.toast("Warstwa Visualizera jest niedostępna.")};
 {const sel=$("bfx");for(const k of Object.keys(FX.FXD)){const o=E("option",null,FX.FXD[k].l);o.value=k;sel.append(o)}sel.onchange=()=>{if(sel.value)VE.opAddFx(sel.value);sel.value=""}}
 $("bsplit").onclick=()=>VE.opSplit();
+$("btrans").onclick=()=>VE.opAddTransition();
 $("bdel").onclick=()=>VE.opDelete(false);$("brip").onclick=()=>VE.opDelete(true);
 $("bdup").onclick=()=>VE.opDuplicate();
 $("bblade").onclick=()=>setTool(VE.TL.tool==="blade"?"select":"blade");
@@ -202,7 +203,8 @@ const KEYS=[
  {id:"x5",label:"język",keys:["F3"],group:GK.sys,fixed:true},
  {id:"x6",label:"motyw",keys:["F8"],group:GK.sys,fixed:true},
  {id:"x7",label:"pełny ekran",keys:["F11"],group:GK.sys,fixed:true},
- {id:"x8",label:"tryb diagnostyczny",keys:["Ctrl+Shift+D"],group:GK.sys,fixed:true}
+ {id:"x8",label:"tryb diagnostyczny",keys:["Ctrl+Shift+D"],group:GK.sys,fixed:true},
+ {id:"trans",label:"dodaj przejście",keys:["T"],group:GK.ed}
 ];
 JKEYS.define("videoeditor",KEYS);
 const KS_PL={title:"Skróty klawiszowe",note:"Kliknij skrót, a potem naciśnij nową kombinację klawiszy. Esc anuluje, Backspace usuwa skrót. F1, F2, F3, F8 i F11 są zarezerwowane.",reset:"Przywróć domyślne",close:"Zamknij",press:"Naciśnij klawisz…",reserved:"Ten klawisz jest zarezerwowany przez program.",fixed:"Ten skrót jest stały dla: ",taken:"Odebrano skrót akcji: ",cleared:"Skrót usunięty.",restored:"Przywrócono domyślne.",clickTip:"Kliknij, a potem naciśnij nową kombinację klawiszy",fixedTip:"Ten skrót jest stały",resetOne:"Przywróć domyślny skrót tej akcji"};
@@ -219,7 +221,7 @@ const KA={
  marker:()=>VE.opMarker(),snap:()=>{VE.snap=!VE.snap;$("bsnap").classList.toggle("on",VE.snap);VE.toast("Przyciąganie: "+(VE.snap?"włączone":"wyłączone"),1200)},
  ioIn:()=>VE.opIO("in"),ioOut:()=>VE.opIO("out"),ioClear:()=>VE.opIO("clear"),trimS:()=>VE.opTrimToPlayhead("start"),trimE:()=>VE.opTrimToPlayhead("end"),
  fNew:()=>newDialog(false),fOpen:()=>$("fproj").click(),fSave:()=>VE.saveProject(),fExport:()=>VE.openExport(),
- zIn:()=>VE.zoomBy(1.4),zOut:()=>VE.zoomBy(1/1.4),zFit:()=>VE.zoomFit(),help:()=>helpDialog()
+ zIn:()=>VE.zoomBy(1.4),zOut:()=>VE.zoomBy(1/1.4),zFit:()=>VE.zoomFit(),help:()=>helpDialog(),trans:()=>VE.opAddTransition()
 };
 const KEEP_TYPING=new Set(["fSave","fOpen","fNew","fExport"]); // w polu tekstowym działają tylko skróty plikowe z Ctrl
 addEventListener("keydown",e=>{

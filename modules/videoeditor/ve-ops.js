@@ -240,6 +240,60 @@ VE.opTransition=function(c,side,type,d){
  if(!t){t={id:VE.uid(),a:a.id,b:b.id,type,d:d||1};P().trans.push(t)}else{t.type=type;if(d)t.d=d}
  VE.fixTrans();VE.commit("trans");VE.selTrans=null;VE.rerender();VE.redraw();return true;
 };
+/* ---------- „Dodaj przejście” (przycisk / klawisz T) ----------
+   - styk dwóch klipów na tej samej ścieżce: zwykłe przejście (Crossfade, 1 s albo mniej, gdy klipy krótkie); już jest - zostaje zaznaczone,
+   - dwa klipy na RÓŻNYCH ścieżkach zachodzące na siebie: górny narasta (albo zanika) przez całą zakładkę = przenikanie,
+   - pojedynczy klip bez sąsiada: narastanie i zanikanie obrazu (z tego, co pod spodem / z czerni).
+   Bez zaznaczenia: styk najbliżej kursora (do 0,5 s) albo klip pod kursorem. */
+VE.opAddTransition=function(){
+ const p=P(),fps=p.fps,fmt=x=>(Math.round(x*100)/100).toString().replace(".",",");
+ const vis=c=>c&&c.k!=="audio",tIdx=c=>p.tracks.findIndex(t=>t.id===c.tr),endOf=VE.endOf;
+ const ovl=(a,b)=>Math.min(endOf(a),endOf(b))-Math.max(a.s,b.s);
+ const T=(s,...a)=>{try{return window.JI18N?JI18N.t(s,...a):s.replace(/\{(\d)\}/g,(m,i)=>a[i])}catch{return s}};
+ const done=(msg,ids)=>{VE.commit("trans");VE.rerender();VE.redraw();if(ids)select(ids);else{VE.onSel&&VE.onSel()}VE.toast(msg,4000);return true};
+ const same=(a,b)=>{ // a kończy się tam, gdzie zaczyna b
+  const ex=VE.transBetween(a,b);
+  if(ex){VE.sel.clear();VE.selTrans=ex.id;VE.onSel&&VE.onSel();VE.redraw();VE.toast(T("Tu już jest przejście — zaznaczone (rodzaj i długość zmienisz po prawej)."),3500);return true}
+  const d=Math.max(1/fps,Math.min(1,a.d/2,b.d/2));
+  if(!VE.opTransition(b,"in","fade",d))return false;
+  const t=VE.transBetween(a,b);if(t){VE.sel.clear();VE.selTrans=t.id;VE.onSel&&VE.onSel();VE.redraw()}
+  VE.toast(T("Dodano przejście Crossfade ({0} s). Rodzaj i długość zmienisz po prawej.",fmt(t?t.d:d)),4000);return true;
+ };
+ const cross=(a,b)=>{ // klipy na różnych ścieżkach: górny przenika z dolnym na długość zakładki
+  const up=tIdx(a)<tIdx(b)?a:b,lo=up===a?b:a,o=ovl(up,lo);
+  if(!(o>1/fps))return false;
+  const ue=endOf(up),le=endOf(lo);
+  if(up.s>lo.s+1e-6&&ue>=le-1e-6){up.vfi=Math.min(o,up.d-(up.vfo||0));return done(T("Przenikanie: „{0}” narasta przez {1} s (cała zakładka z „{2}”).",up.name||"klip",fmt(up.vfi),lo.name||"klip"),[up.id])}
+  if(up.s<=lo.s+1e-6&&ue<le-1e-6){up.vfo=Math.min(o,up.d-(up.vfi||0));return done(T("Przenikanie: „{0}” zanika przez {1} s (cała zakładka z „{2}”).",up.name||"klip",fmt(up.vfo),lo.name||"klip"),[up.id])}
+  if(up.s>lo.s+1e-6&&ue<le-1e-6){const d=Math.min(1,up.d/3);up.vfi=d;up.vfo=d;return done(T("Przenikanie: „{0}” leży w środku „{1}” — narasta i zanika po {2} s.",up.name||"klip",lo.name||"klip",fmt(d)),[up.id])}
+  VE.toast(T("Górny klip zakrywa cały dolny — przesuń albo skróć jeden z nich, żeby powstała zakładka."),4500);return true;
+ };
+ const lone=c=>{const d=Math.max(1/fps,Math.min(1,c.d/3));c.vfi=d;c.vfo=d;return done(T("Klip „{0}”: narastanie i zanikanie obrazu po {1} s.",c.name||"klip",fmt(d)),[c.id])};
+ const partners=c=>p.clips.filter(x=>x!==c&&vis(x)&&x.tr!==c.tr&&ovl(x,c)>1/fps).sort((x,y)=>Math.abs(tIdx(x)-tIdx(c))-Math.abs(tIdx(y)-tIdx(c))||ovl(y,c)-ovl(x,c));
+ let cs=VE.selClips().filter(vis);
+ if(cs.length>=2){
+  const [a,b]=cs.slice(0,2).sort((x,y)=>x.s-y.s);
+  if(a.tr===b.tr&&Math.abs(endOf(a)-b.s)<.02)return same(a,b);
+  if(a.tr!==b.tr&&cross(a,b))return true;
+  VE.toast(T("Te dwa klipy ani się nie stykają, ani nie zachodzą na siebie."),3500);return false;
+ }
+ if(cs.length===1){
+  const c=cs[0],tm=VE.tm;
+  const nx=VE.nextAdj(c),pv=VE.prevAdj(c);
+  // styk bliżej kursora; bez styku - zakładka z inną ścieżką; bez niczego - narastanie/zanikanie
+  if(nx||pv){const useN=nx&&(!pv||Math.abs(tm-endOf(c))<=Math.abs(tm-c.s));return useN?same(c,nx):same(pv,c)}
+  const ps=partners(c);if(ps.length)return cross(c,ps[0]);
+  return lone(c);
+ }
+ // bez zaznaczenia: styk najbliżej kursora (do 0,5 s), potem klip pod kursorem (najwyższy)
+ const tm=VE.tm;let best=null;
+ for(const c of p.clips){if(!vis(c))continue;const nx=VE.nextAdj(c);if(nx){const d=Math.abs(endOf(c)-tm);if(d<=.5&&(!best||d<best.d))best={a:c,b:nx,d}}}
+ if(best)return same(best.a,best.b);
+ const under=p.clips.filter(c=>vis(c)&&c.s<=tm&&tm<endOf(c)).sort((x,y)=>tIdx(x)-tIdx(y));
+ if(under.length>=2)return cross(under[0],under[1]);
+ if(under.length===1){const ps=partners(under[0]);return ps.length?cross(under[0],ps[0]):lone(under[0])}
+ VE.toast(T("Zaznacz klip albo ustaw kursor na styku dwóch klipów."),3500);return false;
+};
 VE.opMarker=function(){
  const p=P(),near=p.marks.findIndex(m=>Math.abs(m.t-VE.tm)<.5/p.fps+.02);
  if(near>=0)p.marks.splice(near,1);else{p.marks.push({id:VE.uid(),t:VE.tm,n:""});p.marks.sort((a,b)=>a.t-b.t)}

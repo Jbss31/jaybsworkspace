@@ -39,7 +39,7 @@ function section(par,title,open){
 VE.secOpen={};
 function after(key){VE.commit("~"+key);VE.rerender();VE.redraw()}
 // suwak z polem liczbowym i (opcjonalnie) keyframes
-const SL_DEF={x:.5,y:.5,sc:1,rot:0,al:1,spd:1,tx:.5,ty:.5,trot:0,tal:1,size:.14,famt:1};
+const SL_DEF={x:.5,y:.5,sc:1,rot:0,al:1,spd:1,tx:.5,ty:.5,trot:0,tal:1,size:.14,famt:1,vfi:0,vfo:0};
 function slider(par,label,o){
  // dwie linie: nazwa + pole wartości (przeciągane) + klatki kluczowe u góry, suwak na całą szerokość pod spodem
  const row=E("div","irow sl"),lab=E("span","il",label),rng=E("input"),nb=E("input","nb");
@@ -248,6 +248,13 @@ function clipPanel(root,top,c){
  if(c.k==="text")textPanel(root,c);
  if(c.k==="fx")fxClipPanel(root,c);
  if(c.k==="solid"){const b=section(root,"Kolor tła");color(b,"Kolor",()=>c.col,v=>{c.col=v})}
+ if(c.k!=="audio"){ // narastanie / zanikanie obrazu (krycie całej warstwy; też przenikanie między ścieżkami - przycisk „Przejście”)
+  const b=section(root,"Narastanie i zanikanie obrazu");
+  const mx=Math.max(.1,Math.min(30,c.d));
+  slider(b,"Narastanie obrazu",{min:0,max:mx,step:.05,get:()=>c.vfi||0,set:v=>{c.vfi=clamp(v,0,c.d-(c.vfo||0))},unit:" s",key:"vfi"});
+  slider(b,"Zanikanie obrazu",{min:0,max:mx,step:.05,get:()=>c.vfo||0,set:v=>{c.vfo=clamp(v,0,c.d-(c.vfi||0))},unit:" s",key:"vfo"});
+  b.append(E("div","irow note",c.k==="fx"?"Siła efektu rośnie od 0 na początku klipu i maleje do 0 na końcu. Na osi: uchwyty w górnych rogach klipu.":"Krycie klipu rośnie od 0 % na początku i maleje do 0 % na końcu (przenikanie z tym, co pod spodem). Na osi: uchwyty w górnych rogach klipu."));
+ }
  if(VE.canTrans(c)){
   const b=section(root,"Przejścia",false);
   for(const side of["in","out"]){

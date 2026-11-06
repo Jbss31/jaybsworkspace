@@ -131,6 +131,20 @@ VE.expand=ids=>{
 /* ---------- przejscia ---------- */
 VE.transBetween=(a,b)=>P().trans.find(t=>t.a===a.id&&t.b===b.id);
 const canTrans=c=>c.k!=="audio"&&c.k!=="fx";
+/* ---------- narastanie / zanikanie OBRAZU klipu (vfi / vfo, sekundy osi; niezależne od fade'ów dźwięku fi / fo) ----------
+   Krycie całej warstwy rośnie liniowo 0→1 przez vfi s od początku i maleje 1→0 przez vfo s przed końcem (podgląd i eksport).
+   Przejście między klipami na RÓŻNYCH ścieżkach = narastanie (albo zanikanie) górnego klipu na długość zakładki (przenikanie). */
+VE.vfade=(c,tm)=>{
+ const fi=c.vfi||0,fo=c.vfo||0;if(!(fi>0||fo>0))return 1;
+ let m=1;const r=tm-c.s,rem=c.s+c.d-tm;
+ if(fi>0&&r<fi)m*=clamp(r/fi,0,1);
+ if(fo>0&&rem<fo)m*=clamp(rem/fo,0,1);
+ return m;
+};
+VE.fixVfade=c=>{ // po zmianie długości: narastanie + zanikanie nie dłuższe niż klip
+ if(!(c.vfi>0||c.vfo>0))return;
+ const d=c.d;c.vfi=clamp(c.vfi||0,0,d);c.vfo=clamp(c.vfo||0,0,d-c.vfi);
+};
 VE.canTrans=canTrans;
 VE.nextAdj=c=>{if(!canTrans(c))return null;const L=trackClips(c.tr);for(const x of L)if(x!==c&&Math.abs(x.s-endOf(c))<.02&&canTrans(x))return x;return null};
 VE.prevAdj=c=>{if(!canTrans(c))return null;const L=trackClips(c.tr);for(const x of L)if(x!==c&&Math.abs(endOf(x)-c.s)<.02&&canTrans(x))return x;return null};
@@ -179,7 +193,7 @@ function splitOne(c,tm){
  }
  cloneKfSplit(c,r,rel);
  c.d=rel;
- r.fi=0;c.fo=0;r.name=c.name;
+ r.fi=0;c.fo=0;r.vfi=0;c.vfo=0;r.name=c.name; // po podziale: narastanie zostaje na lewej części, zanikanie na prawej
  return r;
 }
 VE.splitAt=(ids,tm)=>{
@@ -216,13 +230,13 @@ VE.trimStart=(c,ns)=>{
  ns=clamp(ns,Math.max(0,lo),e-minD());const delta=ns-c.s;if(Math.abs(delta)<1e-9)return false;
  if(c.k==="video"||c.k==="audio"){if(!c.rev&&!c.freeze)c.in+=delta*c.speed}
  for(const k in c.kf)for(const q of c.kf[k])q.t-=delta;
- c.s=ns;c.d=e-ns;return true;
+ c.s=ns;c.d=e-ns;VE.fixVfade(c);return true;
 };
 VE.trimEnd=(c,ne)=>{
  const hi=endOf(c)+maxExtendEnd(c);
  ne=clamp(ne,c.s+minD(),hi);const nd=ne-c.s,delta=nd-c.d;if(Math.abs(delta)<1e-9)return false;
  if((c.k==="video"||c.k==="audio")&&c.rev&&!c.freeze)c.in-=delta*c.speed;
- c.d=nd;return true;
+ c.d=nd;VE.fixVfade(c);return true;
 };
 
 /* ---------- usuwanie ---------- */
@@ -250,7 +264,7 @@ VE.setSpeed=(c,sp)=>{
  const nxt=P().clips.filter(x=>x.tr===c.tr&&x!==c&&x.s>=endOf(c)-EPS).sort((a,b)=>a.s-b.s)[0];
  if(nxt&&c.s+nd>nxt.s+EPS){nd=nxt.s-c.s;if(nd<minD())return false;sp=srcLen/nd;sp=clamp(sp,.25,4);nd=srcLen/sp;if(c.s+nd>nxt.s+EPS)return false}
  const k=nd/c.d;for(const key in c.kf)for(const q of c.kf[key])q.t*=k;
- c.speed=sp;c.d=nd;return true;
+ c.speed=sp;c.d=nd;VE.fixVfade(c);return true;
 };
 VE.freezeFrame=(c,tm)=>{ // wstawia klatke stopu o dlugosci 2 s w miejscu kursora (dzieli klip)
  if(c.k!=="video"||tm<=c.s+minD()||tm>=endOf(c)-minD())return null;
@@ -385,6 +399,7 @@ VE.sanitize=function(o){
   if(c.k==="viz2")n.a=(typeof c.a==="string"&&/^[\w-]{1,24}$/.test(c.a)&&!c.a.startsWith("__"))?c.a:"";
   n.in=numIn(c.in,0,0,360000);n.speed=numIn(c.speed,1,.25,4);n.rev=!!c.rev;n.freeze=!!c.freeze;
   n.vol=numIn(c.vol,1,0,4);n.mute=!!c.mute;n.fi=numIn(c.fi,0,0,600);n.fo=numIn(c.fo,0,0,600);n.aud=!!c.aud;
+  if(c.vfi>0||c.vfo>0){n.vfi=numIn(c.vfi,0,0,600);n.vfo=numIn(c.vfo,0,0,600);VE.fixVfade(n)} // narastanie / zanikanie obrazu (tylko gdy ustawione)
   if(c.tf&&typeof c.tf==="object"){const t=n.tf;t.x=numIn(c.tf.x,.5,-2,3);t.y=numIn(c.tf.y,.5,-2,3);t.sc=numIn(c.tf.sc,1,.02,8);t.rot=numIn(c.tf.rot,0,-720,720);t.alpha=numIn(c.tf.alpha,1,0,1);
    for(const k of["cl","ct","cr","cb"])t[k]=numIn(c.tf[k],0,0,.9);if(t.cl+t.cr>.95){t.cl=t.cr=0}if(t.ct+t.cb>.95){t.ct=t.cb=0}t.fit=FIT.includes(c.tf.fit)?c.tf.fit:"fit"}
   if(c.cc&&typeof c.cc==="object"){const q=n.cc;q.bri=numIn(c.cc.bri,0,-100,100);q.con=numIn(c.cc.con,0,-100,100);q.sat=numIn(c.cc.sat,0,-100,100);q.hue=numIn(c.cc.hue,0,-180,180);q.tmp=numIn(c.cc.tmp,0,-100,100)}

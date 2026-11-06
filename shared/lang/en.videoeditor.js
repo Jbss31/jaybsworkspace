@@ -246,5 +246,24 @@ JI18N.add("en",{
 "miks":"mix","plik":"file","kl./s":"fps","opóźnienie":"delay","restarty":"restarts","błędy":"errors","elementy":"elements","grają":"playing",
 "plik(ów)":"file(s)","okna miksu":"mix windows","liczone":"computed","rozjazd":"drift","okno miksu":"mix window","Pamięć":"Memory",
 "To nie jest poprawny plik SVG.":"This is not a valid SVG file.",
-"Beaty pojawią się, gdy na osi będzie plik z dźwiękiem (analiza tempa trwa chwilę po imporcie).":"Beats appear when there is an audio file on the timeline (tempo analysis takes a moment after import)."
+"Beaty pojawią się, gdy na osi będzie plik z dźwiękiem (analiza tempa trwa chwilę po imporcie).":"Beats appear when there is an audio file on the timeline (tempo analysis takes a moment after import).",
+/* ---- przejścia między ścieżkami, narastanie / zanikanie obrazu, przycisk „Przejście” (seria B) ---- */
+"Dodaj przejście (T): na styku dwóch klipów, między zachodzącymi klipami na różnych ścieżkach (przenikanie) albo narastanie i zanikanie zaznaczonego klipu":"Add transition (T): at the cut between two clips, between overlapping clips on different tracks (cross dissolve) or fade in and out of the selected clip",
+"dodaj przejście":"add transition",
+"Tu już jest przejście — zaznaczone (rodzaj i długość zmienisz po prawej).":"There is already a transition here — selected (change its type and length on the right).",
+"Dodano przejście Crossfade ({0} s). Rodzaj i długość zmienisz po prawej.":"Added a Crossfade transition ({0} s). Change its type and length on the right.",
+"Przenikanie: „{0}” narasta przez {1} s (cała zakładka z „{2}”).":"Cross dissolve: “{0}” fades in over {1} s (the whole overlap with “{2}”).",
+"Przenikanie: „{0}” zanika przez {1} s (cała zakładka z „{2}”).":"Cross dissolve: “{0}” fades out over {1} s (the whole overlap with “{2}”).",
+"Przenikanie: „{0}” leży w środku „{1}” — narasta i zanika po {2} s.":"Cross dissolve: “{0}” lies inside “{1}” — it fades in and out over {2} s.",
+"Górny klip zakrywa cały dolny — przesuń albo skróć jeden z nich, żeby powstała zakładka.":"The upper clip covers the whole lower one — move or shorten one of them to create an overlap.",
+"Klip „{0}”: narastanie i zanikanie obrazu po {1} s.":"Clip “{0}”: video fade in and out of {1} s.",
+"Te dwa klipy ani się nie stykają, ani nie zachodzą na siebie.":"These two clips neither touch nor overlap.",
+"Zaznacz klip albo ustaw kursor na styku dwóch klipów.":"Select a clip or put the playhead on the cut between two clips.",
+"Narastanie i zanikanie obrazu":"Video fade in and out",
+"Narastanie obrazu":"Video fade in",
+"Zanikanie obrazu":"Video fade out",
+"Siła efektu rośnie od 0 na początku klipu i maleje do 0 na końcu. Na osi: uchwyty w górnych rogach klipu.":"The effect strength rises from 0 at the start of the clip and falls to 0 at the end. On the timeline: handles in the top corners of the clip.",
+"Krycie klipu rośnie od 0 % na początku i maleje do 0 % na końcu (przenikanie z tym, co pod spodem). Na osi: uchwyty w górnych rogach klipu.":"The clip's opacity rises from 0 % at the start and falls to 0 % at the end (dissolving with what is underneath). On the timeline: handles in the top corners of the clip.",
+"Przeciągnij: narastanie obrazu (krycie od 0 %)":"Drag: video fade in (opacity from 0 %)",
+"Przeciągnij: zanikanie obrazu (krycie do 0 %)":"Drag: video fade out (opacity to 0 %)"
 },"pl");

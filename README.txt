@@ -133,3 +133,8 @@ proporcje 300x150 (jak w przeglądarce). Skrypty w SVG nie działają. Spakowane
 Beaty na osi (Video Editor): tempo pliku liczone tym samym sposobem co w Beat Renamerze (zakres 78-156 BPM), siatka beatów dopasowana do uderzeń.
 Tryb diagnostyczny (Video Editor): Ctrl+Shift+D - panel w podglądzie (klatki/s, czasy rysowania, silniki Visualizer+, dźwięk, pamięć);
 "Zapisz log" zapisuje plik .json do zgłoszenia problemu.
+Przejścia i przenikanie (Video Editor): przycisk "Przejście" (klawisz T). Na styku dwóch klipów na tej samej ścieżce dodaje przejście
+(Crossfade; rodzaj i długość zmienisz w panelu po prawej). Dla dwóch klipów na RÓŻNYCH ścieżkach, które zachodzą na siebie, górny klip
+narasta (albo zanika) przez całą zakładkę - przenikanie jak "Cross Dissolve". Pojedynczy klip: narastanie i zanikanie obrazu po 1 s.
+Narastanie / zanikanie obrazu każdego klipu (wideo, obraz, tekst, kolor, Visualizer, efekt) ustawisz też ręcznie: kwadratowe uchwyty
+w górnych rogach klipu na osi albo suwaki "Narastanie obrazu" / "Zanikanie obrazu" po prawej. To krycie obrazu - dźwięk ma osobne fade'y.

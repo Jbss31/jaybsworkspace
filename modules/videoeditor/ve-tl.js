@@ -200,6 +200,24 @@ function drawClip(c,r){
  if(c.fi>0||c.fo>0){g.strokeStyle="#fff";g.globalAlpha=.9;g.lineWidth=1.5;g.beginPath();
   if(c.fi>0){g.moveTo(x0,y+h);g.lineTo(x0+c.fi*TL.pps,y+2)}
   if(c.fo>0){g.moveTo(x1,y+h);g.lineTo(x1-c.fo*TL.pps,y+2)}g.stroke();g.globalAlpha=1}
+ // narastanie / zanikanie obrazu: przyciemniony trójkąt w górnym rogu + linia krycia; uchwyty w górnych rogach (zaznaczony klip albo ustawione)
+ if(c.k!=="audio"){
+  const fi=c.vfi||0,fo=c.vfo||0,xi=x0+fi*TL.pps,xo=x1-fo*TL.pps,top=y+1;
+  if(fi>0||fo>0){
+   g.fillStyle="rgba(0,0,0,.38)";g.beginPath();
+   if(fi>0){g.moveTo(x0,top);g.lineTo(xi,top);g.lineTo(x0,y+h);g.closePath()}
+   if(fo>0){g.moveTo(x1,top);g.lineTo(xo,top);g.lineTo(x1,y+h);g.closePath()}
+   g.fill();g.strokeStyle=cols.acc;g.lineWidth=1.5;g.beginPath();
+   if(fi>0){g.moveTo(x0,y+h);g.lineTo(xi,top)}
+   if(fo>0){g.moveTo(x1,y+h);g.lineTo(xo,top)}
+   g.stroke();
+  }
+  const hov=TL.hover&&TL.hover.c===c;
+  if((sel||hov||fi>0||fo>0)&&w>18){
+   g.fillStyle=cols.acc;g.strokeStyle="#000";g.lineWidth=1;
+   for(const hx of [clamp(xi,x0+3,x1-3),clamp(xo,x0+3,x1-3)]){g.fillRect(hx-3,top,6,6);g.strokeRect(hx-3+.5,top+.5,5,5)}
+  }
+ }
  if(c.mute||(c.k==="video"&&c.aud&&false)){g.fillStyle="rgba(0,0,0,.45)";g.fillRect(x0,y,w,h)}
  // keyframes zaznaczonego klipu
  if(sel){
@@ -249,6 +267,11 @@ function hitTest(x,y){
  for(const c of list){
   const x0=tx(c.s),x1=tx(VE.endOf(c)),e=Math.min(8,(x1-x0)/3);
   if(y<r.y+2||y>r.y+r.h-2)continue;
+  if(c.k!=="audio"&&y<r.y+12&&x1-x0>18){ // uchwyty narastania / zanikania obrazu (górne rogi klipu)
+   const xi=clamp(x0+(c.vfi||0)*TL.pps,x0+3,x1-3),xo=clamp(x1-(c.vfo||0)*TL.pps,x0+3,x1-3);
+   if(Math.abs(x-xi)<6&&(Math.abs(x-xi)<=Math.abs(x-xo)))return{k:"vfadein",c,tr:r.tr};
+   if(Math.abs(x-xo)<6)return{k:"vfadeout",c,tr:r.tr};
+  }
   if(c.k==="audio"||(c.k==="video"&&c.aud)){ // uchwyty fade
    if(y<r.y+14){
     if(Math.abs(x-(x0+c.fi*TL.pps))<7&&x>=x0&&x<x1)return{k:"fadein",c,tr:r.tr};
@@ -312,6 +335,7 @@ cv.addEventListener("mousedown",e=>{
   TL.drag={k:h.k==="edgeL"?"trimL":"trimR",main:h.c.id,ids,moved:false};VE.redraw();return;
  }
  if(h.k==="fadein"||h.k==="fadeout"){if(locked(h.c))return;selectClip(h.c,e);TL.drag={k:h.k,main:h.c.id,moved:false};return}
+ if(h.k==="vfadein"||h.k==="vfadeout"){if(locked(h.c))return;selectClip(h.c,e);TL.drag={k:h.k,main:h.c.id,moved:false};return}
  // puste miejsce: kursor + odznaczenie
  if(!e.shiftKey){VE.sel.clear();VE.selTrans=null;VE.selTrack=null;VE.onSel&&VE.onSel()}
  VE.seek(snapTo(xt(m.x),null).t);TL.drag={k:"scrub"};VE.redraw();
@@ -320,8 +344,10 @@ addEventListener("mousemove",e=>{
  const m=ev(e),d=TL.drag;
  if(!d){
   const inside=e.target===cv;
-  if(inside){const h=hitTest(m.x,m.y);TL.hover=Object.assign({},h,{bx:TL.tool==="blade"?m.x:null});
-   cv.style.cursor=TL.tool==="blade"?"crosshair":(h.k==="edgeL"||h.k==="edgeR")?"ew-resize":(h.k==="fadein"||h.k==="fadeout")?"pointer":h.k==="clip"?"grab":h.k==="trans"?"pointer":"default";
+  if(inside){const h=hitTest(m.x,m.y),pc=TL.hover&&TL.hover.c;TL.hover=Object.assign({},h,{bx:TL.tool==="blade"?m.x:null});
+   if(pc!==h.c)VE.redraw(); // uchwyty narastania / zanikania pokazują się nad klipem pod myszą
+   const tip=h.k==="vfadein"?"Przeciągnij: narastanie obrazu (krycie od 0 %)":h.k==="vfadeout"?"Przeciągnij: zanikanie obrazu (krycie do 0 %)":"";if(cv.title!==tip)cv.title=tip;
+   cv.style.cursor=TL.tool==="blade"?"crosshair":(h.k==="edgeL"||h.k==="edgeR")?"ew-resize":(h.k==="fadein"||h.k==="fadeout"||h.k==="vfadein"||h.k==="vfadeout")?"pointer":h.k==="clip"?"grab":h.k==="trans"?"pointer":"default";
    if(TL.tool==="blade")VE.redraw();}
   return;
  }
@@ -377,6 +403,13 @@ addEventListener("mousemove",e=>{
   }
   VE.fixTrans();VE.rerender();VE.redraw();VE.updInspVals&&VE.updInspVals();return;
  }
+ if(d.k==="vfadein"||d.k==="vfadeout"){
+  d.moved=true;const c=VE.clipById(d.main);if(!c)return;
+  const sn=snapTo(xt(m.x),new Set([c.id]));TL.snapLine=sn.hit;const t=sn.t;
+  if(d.k==="vfadein")c.vfi=clamp(t-c.s,0,c.d-(c.vfo||0));else c.vfo=clamp(VE.endOf(c)-t,0,c.d-(c.vfi||0));
+  if(c.vfi<1/VE.proj.fps/2)c.vfi=0;if(c.vfo<1/VE.proj.fps/2)c.vfo=0;
+  VE.rerender();VE.redraw();VE.updInspVals&&VE.updInspVals();return;
+ }
  if(d.k==="fadein"||d.k==="fadeout"){
   d.moved=true;const c=VE.clipById(d.main);if(!c)return;
   const t=xt(m.x);
@@ -390,6 +423,7 @@ addEventListener("mouseup",()=>{
  if(d.k==="move"&&d.moved){VE.fixTrans();VE.commit("move")}
  else if((d.k==="trimL"||d.k==="trimR")&&d.moved)VE.commit("trim");
  else if((d.k==="fadein"||d.k==="fadeout")&&d.moved)VE.commit("fade");
+ else if((d.k==="vfadein"||d.k==="vfadeout")&&d.moved)VE.commit("vfade");
  if(d.k==="move"||d.k==="trimL"||d.k==="trimR"){VE.onSel&&VE.onSel()}
  VE.rerender();VE.redraw();
 });
@@ -422,7 +456,7 @@ VE.ensureVisible=()=>{const x=tx(VE.tm);if(x>TL.w-30||x<HEAD){TL.setT0(VE.tm-(TL
 // auto-przewijanie przy przeciaganiu (kursor/klip/przyciecie/fade) blisko prawej lub lewej krawedzi osi
 let asT=0;
 function autoScrollKick(){if(asT)return;asT=setInterval(()=>{
-  const d=TL.drag,lm=TL.lm;if(!d||!lm||!(d.k==="scrub"||d.k==="move"||d.k==="trimL"||d.k==="trimR"||d.k==="fadein"||d.k==="fadeout")||d.k==="move"&&!d.moved){clearInterval(asT);asT=0;return}
+  const d=TL.drag,lm=TL.lm;if(!d||!lm||!(d.k==="scrub"||d.k==="move"||d.k==="trimL"||d.k==="trimR"||d.k==="fadein"||d.k==="fadeout"||d.k==="vfadein"||d.k==="vfadeout")||d.k==="move"&&!d.moved){clearInterval(asT);asT=0;return}
   const r=cv.getBoundingClientRect(),x=lm.cx-r.left,Z=48;let v=0;
   if(x>TL.w-Z)v=Math.min(1,(x-(TL.w-Z))/Z);else if(x<HEAD+Z)v=-Math.min(1,(HEAD+Z-x)/Z);
   if(!v){return}
