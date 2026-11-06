@@ -4,7 +4,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const EMB=window.parent!==window;
-const F=window.JIMGF,G=window.JIMGG;
+const F=window.JIMGF,G=window.JIMGG,PT=window.JIMGP;
 const T=(s,...a)=>window.JI18N?JI18N.t(s,...a):s;
 const PL=()=>window.JI18N&&JI18N.lang==="pl";
 
@@ -44,18 +44,24 @@ const dims=(w,h)=>w&&h?w+"×"+h:"";
 const SKEY="jaybs_img_settings";
 // S = ustawienia obrazu (wspólne z silnikiem, image/core/formats.js); O = zapis: folder, podfoldery, istniejące pliki, ile naraz, podfoldery przy dodawaniu
 let S=F.sanitize({});
-const O={dir:null,keepTree:true,exists:"number",threads:6,recursive:true};
+const O={dir:null,keepTree:true,exists:"number",threads:6,recursive:true,pattern:PT.DEFAULT,zip:false,zipName:PT.DEFAULT_ZIP};
 function loadSettings(){try{const o=JSON.parse(localStorage.getItem(SKEY)||"null");if(o){S=F.sanitize(o.s);const w=o.out||{};
   O.dir=typeof w.dir==="string"&&w.dir?w.dir:(typeof o.o==="string"&&o.o?o.o:null);
   O.keepTree=w.keepTree!==false;O.exists=["number","skip","overwrite"].includes(w.exists)?w.exists:"number";
-  O.threads=Math.max(1,Math.min(16,Math.round(+w.threads)||6));O.recursive=w.recursive!==false}}catch{}}
+  O.threads=Math.max(1,Math.min(16,Math.round(+w.threads)||6));O.recursive=w.recursive!==false;
+  O.pattern=PT.sanitizePattern(w.pattern,PT.DEFAULT)||PT.DEFAULT;O.zip=w.zip===true;O.zipName=PT.sanitizePattern(w.zipName,PT.DEFAULT_ZIP)||PT.DEFAULT_ZIP}}catch{}}
+// zmienne wzorca nazw dla pliku (wymiary z planu - te same, które policzy silnik; przy "przytnij brzegi" wymiary przed przycięciem)
+function nameVars(it,n,now){const p=it&&it.info&&it.info.ok?G.plan(it.info,S):null;const st=PT.stamp(now||new Date());return{w:p?p.outW:0,h:p?p.outH:0,n,date:st.date,time:st.time}}
+function nameExample(it){
+  if(!it||!it.info||!it.info.ok)return"";
+  const v=nameVars(it,1),pi=it.name.replace(/\.[^.]*$/,""),ext=(it.name.match(/\.([^.]*)$/)||["",""])[1].toLowerCase();
+  const folder=(it.path.split(/[\\/]/).slice(-2,-1)[0])||"";
+  return it.name+" → "+PT.expand(O.pattern,Object.assign(v,{name:pi,ext,format:F.OUT[S.format].ext,folder}))+"."+F.OUT[S.format].ext;
+}
+function zipExample(){const st=PT.stamp(new Date());return PT.expand(O.zipName,{name:"images",date:st.date,time:st.time,n:items.filter(canConvert).length||1})+".zip"}
 function saveSettings(){try{localStorage.setItem(SKEY,JSON.stringify({s:S,out:O}))}catch{}}
 
 // ---------- zakładki ustawień ----------
-const LATER={
- mark:["Text or image watermark: position, size and opacity.","Arrives in stage e."],
- meta:["Keep or remove metadata (EXIF), remove GPS location separately, colour profiles (ICC), convert to sRGB.","Arrives in stage e. Now: all metadata (EXIF, GPS) is removed and colours are converted to sRGB."]
-};
 let tab="format";
 function setTab(t){
   if(!["format","size","edit","mark","meta","out"].includes(t))t="format";tab=t;
@@ -83,7 +89,10 @@ function fRange(label,tip,min,max,step,val,on,show){
   r.append(l,i,v);return r;
 }
 function fCheck(label,tip,val,on){const l=mk("label","chk"),c=mk("input");c.type="checkbox";c.checked=!!val;c.onchange=()=>on(c.checked);l.title=tip;l.append(c,document.createTextNode(" "+label));return l}
-function upd(fn,final){fn();S=F.sanitize(S);saveSettings();if(final!==false){renderPanel(true);schedulePreview()}else schedulePreview(400);if(pv.last)renderSizes()}
+// poprawienie ustawień W MIEJSCU (te same obiekty S.edit, S.mark...): pola paneli trzymają do nich odwołania, a przy suwakach
+// i polach tekstowych panel nie jest przebudowywany - nowy obiekt zgubiłby kolejne zmiany
+function syncInto(t,n){for(const k of Object.keys(t))if(!(k in n))delete t[k];for(const k of Object.keys(n)){const v=n[k];if(v&&typeof v==="object"&&!Array.isArray(v)&&t[k]&&typeof t[k]==="object"&&!Array.isArray(t[k]))syncInto(t[k],v);else t[k]=v}return t}
+function upd(fn,final){fn();syncInto(S,F.sanitize(S));saveSettings();if(final!==false){renderPanel(true);schedulePreview()}else schedulePreview(400);if(pv.last)renderSizes()}
 
 // ---------- pola liczbowe i przełączniki ----------
 function fNum(label,tip,min,max,val,on,suffix,step){
@@ -167,6 +176,69 @@ function panelSize(P){
   P.append(a,b,c);
 }
 
+// ZNAK WODNY: tekst albo obraz (logo), położenie, wielkość, krycie
+function panelMark(P){
+  const a=mk("div","col"),b=mk("div","col"),c=mk("div","col"),M=S.mark;
+  a.append(fSeg("Watermark","Text or picture put on every converted image",[["none","none"],["text","text"],["image","image"]],M.type,v=>upd(()=>{M.type=v})));
+  if(M.type==="text"){
+    const r=mk("div","f"),l=mk("label",null,"Text"),w=mk("span","nw"),i=mk("input");i.type="text";i.id="mtext";l.htmlFor="mtext";i.value=M.text;i.maxLength=200;r.title="Text of the watermark, e.g. © Your Name 2026";
+    i.oninput=()=>upd(()=>{M.text=i.value},false);w.append(i);r.append(l,w);a.append(r);
+    a.append(fSelect("Font","Font of the text (fonts installed in Windows)",[["sans","sans-serif (Arial)"],["serif","serif (Georgia)"],["mono","monospace (Consolas)"]],M.font,v=>upd(()=>{M.font=v})));
+    const cr=mk("div","f"),cl=mk("label",null,"Colour"),ci=mk("input");ci.type="color";ci.id="mcol";cl.htmlFor="mcol";ci.value=M.colour;cr.title="Colour of the text";
+    ci.oninput=()=>upd(()=>{M.colour=ci.value},false);ci.onchange=()=>upd(()=>{M.colour=ci.value});
+    const cw=mk("span","nw");cw.append(ci,fCheck("bold","Bold letters",M.bold,v=>upd(()=>{M.bold=v})),fCheck("shadow","Soft dark shadow under the text – readable on light and dark photos",M.shadow,v=>upd(()=>{M.shadow=v})));cr.append(cl,cw);a.append(cr);
+  }else if(M.type==="image"){
+    const r=mk("div","f"),l=mk("label",null,"Picture"),w=mk("span","nw"),x=mk("button",null,"Choose…");x.title="Choose the watermark picture – best a PNG logo with a transparent background";
+    x.onclick=async()=>{try{const p=await rpc("pickFiles");if(p&&p[0])upd(()=>{M.image=p[0]})}catch(e){setSum(()=>T("Cannot open the file window: {0}",e.message))}};
+    w.append(x);r.append(l,w);a.append(r);
+    const d=mk("div","n",M.image?M.image.split(/[\\/]/).pop():T("no picture chosen"));d.id="mimg";d.title=M.image||"";d.setAttribute("data-noi18n","");a.append(d);
+  }
+  if(M.type==="none"){a.append(mk("p","n","Choose text or image to put a watermark on every converted picture – e.g. your name or logo."));P.append(a);return}
+  // położenie: siatka 3×3 + kafelki
+  const pr=mk("div","f"),pl=mk("span","lb","Position"),pw=mk("span","mpos"),g=mk("span","pgrid");pr.title=T("Where the watermark is placed");
+  const AR={"top-left":"↖",top:"↑","top-right":"↗",left:"←",centre:"•",right:"→","bottom-left":"↙",bottom:"↓","bottom-right":"↘"};
+  for(const k of Object.keys(AR)){const x=mk("button",null,AR[k]);x.type="button";x.title=T(ANCHOR_LABEL[k]);x.setAttribute("data-noi18n","");x.classList.toggle("on",M.position===k);x.setAttribute("aria-pressed",M.position===k);x.onclick=()=>upd(()=>{M.position=k});g.appendChild(x)}
+  const tb=mk("button","tile",T("tiled"));tb.type="button";tb.title=T("Repeat the watermark over the whole picture (hard to remove)");tb.classList.toggle("on",M.position==="tile");tb.setAttribute("aria-pressed",M.position==="tile");tb.onclick=()=>upd(()=>{M.position="tile"});
+  pw.append(g,tb);pr.append(pl,pw);b.append(pr);
+  const pc=x=>dec(String(x))+"%";
+  if(M.type==="text")b.append(fRange("Size","Height of the letters in % of the shorter side of the picture – the same look on small and big pictures",1,20,0.5,M.size,(v,f)=>upd(()=>{M.size=v},f),pc));
+  else b.append(fRange("Size","Width of the picture watermark in % of the image width",2,100,1,M.imageSize,(v,f)=>upd(()=>{M.imageSize=v},f),pc));
+  b.append(fRange("Opacity","How visible the watermark is (100% = fully covering)",0.05,1,0.05,M.opacity,(v,f)=>upd(()=>{M.opacity=v},f),x=>Math.round(x*100)+"%"));
+  const mg=fRange("Margin","Distance from the edge in % of the shorter side",0,15,0.5,M.margin,(v,f)=>upd(()=>{M.margin=v},f),pc);
+  if(M.position==="tile"||M.position==="centre")mg.querySelectorAll("input").forEach(i=>i.disabled=true);b.append(mg);
+  c.append(mk("p","n","The watermark is put on after resizing, so it keeps its size relative to the result. You see it in the AFTER preview."));
+  if(M.type==="image"&&!M.image)c.append(mk("p","hint","Choose a picture for the watermark."));
+  if(M.type==="text"&&!M.text.trim())c.append(mk("p","hint","Type the text of the watermark."));
+  P.append(a,b,c);
+}
+
+// METADANE: EXIF (aparat, data, autor…), osobno GPS, profil kolorów
+function panelMeta(P){
+  const a=mk("div","col"),b=mk("div","col"),c=mk("div","col"),M=S.meta,fmt=F.OUT[S.format].label;
+  a.append(fCheck("Keep metadata (EXIF)","Keep the photo information: camera, lens, exposure, date taken, author, copyright. Without it the file is smaller and shows nothing about you or your camera.",M.keep,v=>upd(()=>{M.keep=v})));
+  const g=fCheck("Remove GPS location","Remove the place where the photo was taken (GPS) but keep the rest of the information. Recommended for photos you publish.",M.removeGps,v=>upd(()=>{M.removeGps=v}));
+  if(!M.keep){g.querySelector("input").disabled=true;g.title=T("Only with “Keep metadata” – without it the location is removed anyway.")}
+  a.append(g,mk("p","n",M.keep?(M.removeGps?"Kept: EXIF without the location. Removed: GPS, XMP, IPTC.":"Kept: EXIF with the location and XMP. Removed: IPTC."):"All metadata is removed (EXIF, GPS, XMP, IPTC)."),
+    mk("p","n","The orientation tag is always reset – the picture is already turned the right way."));
+  b.append(fSelect("Colours","Colour profile (ICC) of the result",[["srgb","sRGB – no profile (web, smallest)"],["srgb-embed","sRGB with the profile embedded"],["keep","keep the original profile"]],M.icc,v=>upd(()=>{M.icc=v})),
+    mk("p","n",{srgb:"Colours are converted to sRGB – the standard for screens, the web and social media. Best for most pictures.","srgb-embed":"Colours are converted to sRGB and the small sRGB profile is added (about 0.5 kB) – some printers and programs read colours more reliably.",keep:"The original numbers and profile stay (e.g. Adobe RGB, Display P3) – for printing and further editing. Programs without colour management may show dull colours."}[M.icc]));
+  if(M.keep&&!F.EXIF_FORMATS.includes(S.format))b.append(mk("p","hint",T("{0} does not store metadata (EXIF) – it is removed.",fmt)));
+  if(M.icc!=="srgb"&&!F.ICC_FORMATS.includes(S.format))b.append(mk("p","hint",T("{0} does not store a colour profile – colours are converted to sRGB.",fmt)));
+  // co zawiera wybrany plik
+  const it=sel(),i=it&&it.info;c.setAttribute("data-noi18n","");
+  c.append(mk("p",null,T("Selected file:")));
+  if(!i||!i.ok)c.append(mk("p","n",T("no file selected")));
+  else{
+    const yes=T("yes"),no=T("no");
+    const row=(k,v)=>{const p=mk("p");p.append(mk("b",null,k+": "),document.createTextNode(v));return p};
+    c.append(row(T("EXIF"),i.exif?yes:no),
+      row(T("GPS location"),i.gps?(M.keep&&!M.removeGps?T("yes – will be kept"):T("yes – will be removed")):no),
+      row(T("Colour profile"),i.icc?(i.iccName||T("unnamed")):T("none (sRGB assumed)")));
+    if(i.xmp||i.iptc)c.append(row(T("Other"),[i.xmp?"XMP":"",i.iptc?"IPTC":""].filter(Boolean).join(", ")));
+  }
+  P.append(a,b,c);
+}
+
 function panelEdit(P){
   const a=mk("div","col"),b=mk("div","col"),c=mk("div","col"),E=S.edit;
   a.append(fCheck("Auto-rotate (EXIF)","Turn photos the right way up using the camera's orientation tag (EXIF). Recommended.",E.autoRotate,v=>upd(()=>{E.autoRotate=v})),
@@ -202,7 +274,7 @@ function renderPanel(keepFocus){
   if(tab==="format"){
     const a=mk("div","col"),b=mk("div","col"),c=mk("div","col est");
     a.append(
-      fSelect("Format","Output format",F.OUT_ORDER.map(k=>[k,F.OUT[k].label+(F.OUT[k].later?" "+T("(stage {0})",F.OUT[k].later):""),!!F.OUT[k].later]),S.format,v=>upd(()=>{S.format=v})),
+      fSelect("Format","Output format",F.OUT_ORDER.map(k=>[k,F.OUT[k].label]),S.format,v=>upd(()=>{S.format=v})),
       (()=>{const r=mk("div","f"),l=mk("label",null,"Background"),i=mk("input");i.type="color";i.value=S.background;i.id="bgc";l.htmlFor="bgc";
         const tip="Colour put in place of transparency when the format has no transparency (JPG)";r.title=tip;i.oninput=()=>upd(()=>{S.background=i.value},false);i.onchange=()=>upd(()=>{S.background=i.value});
         const w=mk("span");w.style.cssText="display:flex;gap:8px;align-items:center;min-width:0";w.append(i,mk("span",null,F.OUT[S.format].alpha?T("used only for JPG"):T("fills transparent areas")));r.append(l,w);return r})(),
@@ -237,6 +309,12 @@ function renderPanel(keepFocus){
         b.append(fSelect("Compression","TIFF compression. LZW and Deflate are lossless, JPEG is lossy (smaller).",[["lzw","LZW – lossless"],["deflate","Deflate – lossless"],["jpeg","JPEG – lossy"],["none","none"]],S.tiff.compression,v=>upd(()=>{S.tiff.compression=v})),
           fRange("Quality","Quality for JPEG compression inside TIFF",1,100,1,S.tiff.quality,(v,f)=>upd(()=>{S.tiff.quality=v},f),q));
         if(S.tiff.compression!=="jpeg")b.lastChild.querySelectorAll("input").forEach(i=>i.disabled=true);break;
+      case "bmp":
+        b.append(mk("p","n","BMP has no compression and no transparency: the file is very big (width × height × 3 bytes). Transparent areas get the background colour. Use it only when a program needs BMP."));break;
+      case "ico":{
+        const r=mk("div","f"),l=mk("label",null,"Sizes"),w=mk("span");w.style.cssText="display:flex;gap:4px 10px;flex-wrap:wrap;min-width:0";r.title=T("Icon sizes saved together in one ICO file. Windows picks the one it needs. The picture is fitted into a square (transparent edges).");
+        F.ICO_SIZES.forEach(n=>{const c=fCheck(String(n),"",S.ico.sizes.includes(n),v=>upd(()=>{const z=new Set(S.ico.sizes);v?z.add(n):z.delete(n);if(!z.size)z.add(n);S.ico.sizes=F.ICO_SIZES.filter(k=>z.has(k))}));c.title=T("{0} × {0} pixels",n);c.setAttribute("data-noi18n","");w.appendChild(c)});
+        r.append(l,w);b.append(r,mk("p","n","Each size is stored as PNG (works in Windows Vista and newer, browsers and editors). Size settings from the SIZE tab are applied first, then each icon size is made from the result."));break;}
     }
     // podpowiedzi przy ustawieniach, które bardzo wydłużają konwersję albo powiększają plik
     const si=sel(),fromJpg=si&&si.info&&si.info.ok&&si.info.format==="jpeg";
@@ -262,15 +340,34 @@ function renderPanel(keepFocus){
       fSelect("If file exists","What to do when a file with the output name already exists",[["number","add a number: photo (2).webp"],["skip","skip the file"],["overwrite","overwrite the old file"]],O.exists,v=>{O.exists=v;saveSettings();renderPanel()}),
       fRange("Files at once","How many files are converted at the same time. More = faster on a strong processor, but uses more memory.",1,16,1,O.threads,(v,f)=>{O.threads=v;if(f)saveSettings()},x=>String(x))
     );
-    n.append(mk("p",null,O.exists==="overwrite"?"Overwrite: older files with the same name in the output location are replaced. Source files are never overwritten, and files from the same batch never replace each other.":"Source files are never overwritten. Files from the same batch never replace each other – they get a number."),mk("p","n","Name patterns and ZIP arrive in stage e."));
+    b.append(mk("p","n",O.exists==="overwrite"?"Overwrite: older files with the same name in the output location are replaced. Source files are never overwritten, and files from the same batch never replace each other.":"Source files are never overwritten. Files from the same batch never replace each other – they get a number."));
+    // wzorzec nazw
+    const tf=(label,tip,val,on,id)=>{const r=mk("div","f"),l=mk("label",null,label),w=mk("span","nw"),i=mk("input");i.type="text";i.id=id;l.htmlFor=id;i.value=val;i.maxLength=120;i.spellcheck=false;r.title=tip;i.oninput=()=>on(i.value);i.onchange=()=>{saveSettings()};w.append(i);r.append(l,w);return{r,i}};
+    const ex=mk("div","n",nameExample(sel()||items.find(canConvert)));ex.id="pex";ex.setAttribute("data-noi18n","");
+    const pf=tf("File name","Pattern for the new file names. Click a tag below to insert it. Example: {name}_{w}x{h} → photo_1920x1080",O.pattern,v=>{O.pattern=PT.sanitizePattern(v,PT.DEFAULT);saveSettings();ex.textContent=nameExample(sel()||items.find(canConvert))},"ipat");
+    const toks=mk("div","toks");
+    const TT={name:"original name",n:"number in the batch (1, 2, 3…); {n:3} = 001",w:"width of the result",h:"height of the result",format:"output format",date:"date of the conversion",time:"time of the conversion",folder:"folder of the source file",ext:"original extension"};
+    for(const k of PT.TOKENS){const x=mk("button",null,"{"+k+"}");x.setAttribute("data-noi18n","");x.title=T(TT[k]);x.onclick=()=>{const i=pf.i,s=i.selectionStart??i.value.length,e=i.selectionEnd??s;i.value=i.value.slice(0,s)+"{"+k+"}"+i.value.slice(e);i.focus();i.setSelectionRange(s+k.length+2,s+k.length+2);i.dispatchEvent(new Event("input"));saveSettings()};toks.appendChild(x)}
+    const rs=mk("button",null,"↺");rs.title=T("Back to the original name");rs.onclick=()=>{pf.i.value=PT.DEFAULT;pf.i.dispatchEvent(new Event("input"));saveSettings()};toks.appendChild(rs);
+    n.append(pf.r,toks,ex);
+    // ZIP
+    n.append(fCheck("Pack into a ZIP file","Save all converted files from one batch in a single ZIP file (handy for sending). Files are packed without extra compression – images are already compressed.",O.zip,v=>{O.zip=v;saveSettings();renderPanel()}));
+    if(O.zip){
+      const zx=mk("div","n",zipExample());zx.id="zex";zx.setAttribute("data-noi18n","");
+      const zf=tf("ZIP name","Name of the ZIP file. Tags: {date}, {time}, {n} = number of files",O.zipName,v=>{O.zipName=PT.sanitizePattern(v,PT.DEFAULT_ZIP);saveSettings();zx.textContent=zipExample()},"izip");
+      zx.title=T(O.dir?"The ZIP is saved in the chosen folder. “If file exists” applies to the ZIP file.":"The ZIP is saved next to the first source file. “If file exists” applies to the ZIP file.");
+      n.append(zf.r,zx);
+    }
     P.append(a,b,n);
     if(running)P.querySelectorAll("button,input,select").forEach(x=>x.disabled=true);
   }else if(tab==="size"){
     panelSize(P);
   }else if(tab==="edit"){
     panelEdit(P);
-  }else{
-    const t=LATER[tab];const x=mk("div","col wide");x.append(mk("p",null,t[0]),mk("p","n",t[1]));P.appendChild(x);
+  }else if(tab==="meta"){
+    panelMeta(P);
+  }else if(tab==="mark"){
+    panelMark(P);
   }
   if(running&&tab!=="out")P.querySelectorAll("input,select,button").forEach(x=>x.disabled=true);
   if(foc&&$(foc))$(foc).focus();
@@ -517,7 +614,9 @@ async function convertAll(onlyFailed){
   if(!todo.length)return;
   running=true;stopFlag=false;sumFn=null;saveSettings();renderPanel();closeReport();
   const settings=JSON.parse(JSON.stringify(S)),batch="b"+Date.now().toString(36),t0=Date.now();
-  const opt={outDir:O.dir,keepTree:!!O.keepTree,exists:O.exists};
+  const now=new Date(),st=PT.stamp(now),zip=!!O.zip;
+  const opt={outDir:O.dir,keepTree:!!O.keepTree,exists:O.exists,pattern:O.pattern,zip};
+  const num=new Map(todo.map((it,i)=>[it,i+1]));
   prog={total:todo.length,finished:0};
   todo.forEach(i=>{i.state="queued";i.msg=()=>T("waiting");i.tip="";i.result=null});renderRows();
   setSum(()=>T("Converting… {0} at once",Math.min(O.threads,todo.length)));
@@ -526,7 +625,7 @@ async function convertAll(onlyFailed){
     const jobId="i"+it.id+"_"+Date.now().toString(36);live.set(jobId,it);
     it.state="run";it.msg=()=>T("converting…");updateRow(it);
     try{
-      const r=await rpc("start",Object.assign({id:jobId,batch,input:it.path,rel:it.rel,settings},opt));
+      const r=await rpc("start",Object.assign({id:jobId,batch,input:it.path,rel:it.rel,settings,vars:nameVars(it,num.get(it),now)},opt));
       if(r.cancelled){it.state="cancel";it.msg=()=>T("cancelled")}
       else if(!r.ok){it.state="err";it.msg=()=>T(r.error||"Conversion error")}
       else if(r.skipped){it.state="skip";it.result=r;it.msg=()=>T("skipped – the file already exists");it.tip=r.out}
@@ -541,8 +640,18 @@ async function convertAll(onlyFailed){
   const lane=async()=>{while(!stopFlag&&next<todo.length)await one(todo[next++])};
   await Promise.all(Array.from({length:Math.max(1,Math.min(O.threads,todo.length))},lane));
   for(const it of todo)if(it.state==="queued"){it.state="cancel";it.msg=()=>T("cancelled")}
+  // ZIP: spakowanie gotowych plików (także po anulowaniu - to, co już zrobione)
+  let Z=null;
+  const doneItems=todo.filter(i=>i.state==="done");
+  if(zip&&doneItems.length){
+    setSum(()=>T("Packing the ZIP file…"));
+    try{Z=await rpc("zip",{batch,outDir:O.dir,name:O.zipName,exists:O.exists,near:doneItems[0].path,date:st.date,time:st.time})}catch(e){Z={ok:false,error:e.message}}
+    if(Z&&Z.ok&&Z.out)for(const it of doneItems){it.result.out=Z.out;const w=it.result.warnings||[];it.tip=()=>[...w.map(x=>"⚠ "+T(x)),T("in ZIP: {0}",Z.out)].join("\n")}
+    else for(const it of doneItems){it.state="err";const er=Z&&Z.error||"";it.msg=()=>T("ZIP error: {0}",T(er))}
+  }
   running=false;prog=null;renderPanel();renderRows();
   const R=report(todo,Date.now()-t0,stopFlag);
+  if(Z&&Z.ok&&Z.out){R.zip=Z;R.first=Z.out}else if(Z)R.zipErr=Z.error||"";
   setSum(()=>reportLine(R));showReport(R);
 }
 function report(todo,ms,cancelled){
@@ -578,7 +687,9 @@ function showReport(R){
   if(R.done){add(T("Size before"),fmtSize(R.src));add(T("Size after"),fmtSize(R.out));
     add(R.src>=R.out?T("Saved"):T("Bigger by"),fmtSize(Math.abs(R.src-R.out))+" ("+pct(R.src,R.out)+")")}
   add(T("Time"),dec((R.ms/1000).toFixed(1))+" s");
-  add(T("Saved to"),R.dir||T("next to the source files"));
+  add(T("Saved to"),R.zip?R.zip.out:R.dir||T("next to the source files"));
+  if(R.zip)add(T("ZIP file"),T("{0} files · {1}",R.zip.count,fmtSize(R.zip.size)));
+  if(R.zipErr!==undefined)add(T("ZIP file"),T("ZIP error: {0}",T(R.zipErr)),"bad");
   b.appendChild(g);
   if(R.errors.length){
     b.appendChild(mk("p","eh",T("Files with errors:")));

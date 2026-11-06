@@ -6,6 +6,7 @@ const fs = require("fs");
 const path = require("path");
 const P = require("./core/pipeline");
 const F = require("./core/formats");
+const MK = require("./core/mark");
 
 let sharp = null, sharpErr = "";
 try {
@@ -41,17 +42,19 @@ async function preview(a) {
   const sameGeo = b.plan.identity && !b.plan.trim;
   if (info.format === "heif") beforeMime = "image/avif";
   if (sameGeo && beforeMime && info.size <= 32 * 1048576) before = fs.readFileSync(file);
-  else { const bb = await P.build(s, file, info, a.settings, { lossless: true, maxEdge: edge }); before = await bb.img.toBuffer(); beforeMime = "image/png"; }
+  else { const bb = await P.build(s, file, info, a.settings, { lossless: true, maxEdge: edge, noMark: true }); before = await bb.img.toBuffer(); beforeMime = "image/png"; }
   // "po": formaty bezstratne wyglądają dokładnie jak "przed" - nie kodujemy (oszczędza sekundy przy AVIF/WebP bezstratnym)
   let after, afterMime = b.out.mime, w, h, pages = 1, same = false;
   if (P.isLossless(b.S) && !b.animated && !(b.out.alpha === false)) {
-    const bb = sameGeo ? await P.build(s, file, info, a.settings, { lossless: true, maxEdge: edge }) : null;
-    after = bb ? await bb.img.toBuffer() : before; afterMime = "image/png"; same = true;
+    const marked = MK.active(b.S.mark);   // ze znakiem wodnym "po" różni się od "przed" - budujemy osobno
+    const bb = sameGeo || marked ? await P.build(s, file, info, a.settings, { lossless: true, maxEdge: edge }) : null;
+    after = bb ? await bb.img.toBuffer() : before; afterMime = "image/png"; same = !marked;
     const m = await s(after).metadata(); w = m.width; h = m.height;
   } else {
     const r = await b.img.toBuffer({ resolveWithObject: true });
     after = r.data; w = r.info.width; h = r.info.pageHeight || r.info.height; pages = r.info.pages || 1;
-    if (!b.out.browser) { after = await s(r.data).png({ compressionLevel: 1 }).toBuffer(); afterMime = "image/png"; }
+    if (b.post === "bmp") { after = await s(r.data, { raw: { width: r.info.width, height: r.info.height, channels: r.info.channels } }).png({ compressionLevel: 1 }).toBuffer(); afterMime = "image/png"; }
+    else if (!b.out.browser) { after = await s(r.data).png({ compressionLevel: 1 }).toBuffer(); afterMime = "image/png"; }
   }
   const fullW = b.full.w || Math.round(w / b.k), fullH = b.full.h || Math.round(h / b.k);
   return {
@@ -66,7 +69,7 @@ async function preview(a) {
 const geoCache = new Map();   // klucz -> Promise<{data, info, b}>; najwyżej 2 obrazy (pamięć)
 function geoKey(file, S) {
   let mt = 0; try { mt = fs.statSync(file).mtimeMs; } catch {}
-  const g = { edit: Object.assign({}, S.edit, { dpi: 0 }), size: S.size };
+  const g = { edit: Object.assign({}, S.edit, { dpi: 0 }), size: S.size, mark: MK.active(S.mark) ? S.mark : null };
   return file + "|" + mt + "|" + JSON.stringify(g);
 }
 async function fullGeometry(s, file, info, S) {
@@ -75,7 +78,16 @@ async function fullGeometry(s, file, info, S) {
   const p = (async () => {
     const b = await P.build(s, file, info, S, { geometry: true });
     const r = await b.img.raw().toBuffer({ resolveWithObject: true });
-    return { data: r.data, info: r.info, b };
+    const g = { data: r.data, info: r.info, b, plain: r.data };
+    // znak wodny także w pełnej rozdzielczości (fragment 100% "po" i próbki do szacunku rozmiaru); "plain" = bez znaku ("przed")
+    if (MK.active(b.S.mark)) {
+      const L = await MK.layers(s, b.S.mark, r.info.width, r.info.height, 1, r.info.height);
+      if (L.layers.length) {
+        const m = await s(r.data, { raw: { width: r.info.width, height: r.info.height, channels: r.info.channels } }).composite(L.layers).raw().toBuffer({ resolveWithObject: true });
+        if (m.info.width === r.info.width && m.info.height === r.info.height) { g.data = m.data; g.info = m.info; }
+      }
+    }
+    return g;
   })();
   geoCache.set(key, p); p.catch(() => geoCache.delete(key));
   while (geoCache.size > 2) geoCache.delete(geoCache.keys().next().value);
@@ -113,11 +125,11 @@ async function estimate(a) {
   const mp = (g.outW || info.width) * (g.outH || info.height) * Math.max(1, info.pages || 1) / 1e6;
   const anim = info.pages > 1 && S.keepAnimation && F.OUT[S.format].anim;
   const huge = (g.outW || info.width) * (g.outH || info.height) > 50e6;   // > 50 MP: bez kopii surowych pikseli w pamięci
-  if (anim || huge || mp * costPerMP(S) / 2 <= EXACT_SECONDS) {
+  if (anim || huge || S.format === "bmp" || S.format === "ico" || mp * costPerMP(S) / 2 <= EXACT_SECONDS) {
     const b = await P.build(s, file, info, S);
     const r = await b.img.toBuffer({ resolveWithObject: true });
-    const w = r.info.width, h = r.info.pageHeight || r.info.height, fin = P.finish(b, r.data, w, h);
-    return { ok: true, exact: true, size: fin.data.length, width: w, height: h, warnings: fin.warnings, ms: Date.now() - t0 };
+    const fin = await P.post(s, b, r);
+    return { ok: true, exact: true, size: fin.data.length, width: fin.width, height: fin.height, warnings: fin.warnings, ms: Date.now() - t0 };
   }
   // wolne ustawienia: CAŁY obraz kodowany z najniższym wysiłkiem (szybko, uwzględnia całą treść - gładkie tło i szczegóły),
   // a przelicznik "wysiłek użytkownika / najniższy" z 9 próbek 192×192 rozłożonych siatką. Próbki z wysiłkiem najwyżej 6:
@@ -152,9 +164,13 @@ async function region(a) {
   const q = a.rect || {};
   const x = Math.max(0, Math.min(W - 1, Math.floor(+q.x || 0))), y = Math.max(0, Math.min(H - 1, Math.floor(+q.y || 0)));
   const rect = { left: x, top: y, width: Math.max(1, Math.min(W - x, Math.ceil(+q.w || 1), 2400)), height: Math.max(1, Math.min(H - y, Math.ceil(+q.h || 1), 1600)) };
-  const before = await s(G.data, { raw: { width: W, height: H, channels: G.info.channels } }).extract(rect).png({ compressionLevel: 1 }).toBuffer();
+  const before = await s(G.plain, { raw: { width: W, height: H, channels: G.plain.length / (W * H) } }).extract(rect).png({ compressionLevel: 1 }).toBuffer();
   let after, mime = F.OUT[S.format].mime;
-  if (P.isLossless(S) && F.OUT[S.format].alpha) { after = before; mime = "image/png"; }
+  if (P.isLossless(S) && F.OUT[S.format].alpha || S.format === "bmp") {   // bezstratnie: "po" = te same piksele (ze znakiem wodnym; BMP bez przezroczystości)
+    if (S.format !== "bmp" && G.data === G.plain) after = before;
+    else { let im = s(G.data, { raw: { width: W, height: H, channels: G.info.channels } }).extract(rect); if (S.format === "bmp") im = im.flatten({ background: S.background }); after = await im.png({ compressionLevel: 1 }).toBuffer(); }
+    mime = "image/png";
+  }
   else { after = await encodeRaw(s, G.data, G.info, S, rect, true); if (!F.OUT[S.format].browser) { after = await s(after).png({ compressionLevel: 1 }).toBuffer(); mime = "image/png"; } }
   return { ok: true, rect: { x: rect.left, y: rect.top, w: rect.width, h: rect.height }, full: { w: W, h: H }, before, after, mime, ms: Date.now() - t0 };
 }
@@ -169,7 +185,7 @@ async function convert(a) {
   try {
     const b = await P.build(s, file, info, a.settings);
     const r = await b.img.toBuffer({ resolveWithObject: true });
-    const h = r.info.pageHeight || r.info.height, fin = P.finish(b, r.data, r.info.width, h);
+    const fin = await P.post(s, b, r), h = fin.height;
     if (cancelled.has(id)) return { ok: false, cancelled: true };
     await fs.promises.writeFile(tmp, fin.data);
     if (cancelled.has(id)) { rm(tmp); return { ok: false, cancelled: true }; }
@@ -184,7 +200,9 @@ function rm(p) { try { fs.unlinkSync(p); } catch {} }
 // miniatura do kolejki (pierwsza klatka, obrócona wg EXIF, najwyżej 96 px)
 async function thumb(a) {
   const s = need(), file = String(a.path);
-  return s(file, { animated: false, limitInputPixels: P.LIMIT_PIXELS, failOn: "error" }).autoOrient()
+  const info = await P.probe(s, file);
+  if (!info.ok) throw new Error(info.error);
+  return P.openInput(s, file, info, { animated: false, limitInputPixels: P.LIMIT_PIXELS, failOn: "error" }).autoOrient()
     .resize(96, 96, { fit: "inside", withoutEnlargement: true }).webp({ quality: 70, effort: 1 }).toBuffer();
 }
 

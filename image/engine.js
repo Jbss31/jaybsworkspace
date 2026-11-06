@@ -7,9 +7,23 @@ const os = require("os");
 const path = require("path");
 const F = require("./core/formats");
 const { decide, safeRel } = require("./core/outname");
+const PT = require("./core/pattern");
+const { writeZip } = require("./core/zip");
 
 const MAX_FILES = 20000;
 const SKIP_DIRS = /^(\.|\$recycle\.bin$|system volume information$|node_modules$)/i;
+// ZIP: pliki partii najpierw trafiają do folderu tymczasowego, po partii są pakowane i folder jest usuwany
+const ZIP_ROOT = path.join(os.tmpdir(), "jaybs-image-zip");
+const BATCH_ID = /^[\w-]{1,40}$/;
+function cleanZipRoot() {   // pozostałości po przerwanych partiach (np. zamknięty program) starsze niż doba
+  try { for (const n of fs.readdirSync(ZIP_ROOT)) { const p = path.join(ZIP_ROOT, n); if (Date.now() - fs.statSync(p).mtimeMs > 864e5) fs.rmSync(p, { recursive: true, force: true }); } } catch {}
+}
+async function listFiles(root) {
+  const out = [];
+  const walk = async (d, rel) => { for (const e of await fs.promises.readdir(d, { withFileTypes: true })) { const p = path.join(d, e.name), r = rel ? rel + "/" + e.name : e.name; if (e.isDirectory()) await walk(p, r); else if (e.isFile() && !/\.part$/.test(e.name)) out.push({ file: p, name: r }); } };
+  await walk(root, "");
+  return out.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
+}
 
 // fork(): utilityProcess z Electrona albo (w testach) child_process.fork - obie wersje mają postMessage/send, on("message"), on("exit")
 function createWorkerClient(fork) {
@@ -78,6 +92,8 @@ function createImageEngine({ fork, pickFiles, pickDir, pickFolder, reveal, emit 
   const taken = new Set();     // ścieżki zarezerwowane dla plików w trakcie zapisu
   const batches = new Map();   // partia -> Set zapisanych ścieżek (pliki z jednej partii nie nadpisują się nawzajem)
   const jobs = new Map();
+  cleanZipRoot();
+  const zipDir = b => path.join(ZIP_ROOT, String(b) + "-" + process.pid);
   const batchSet = b => {
     b = String(b || "single");
     if (!batches.has(b)) { batches.set(b, new Set()); if (batches.size > 20) batches.delete(batches.keys().next().value); }
@@ -98,14 +114,21 @@ function createImageEngine({ fork, pickFiles, pickDir, pickFolder, reveal, emit 
       const S = F.sanitize(job.settings);
       const outDir = job.outDir ? String(job.outDir) : null;
       if (outDir && !fs.existsSync(outDir)) return { ok: false, error: "The output folder does not exist: " + outDir };
-      const mode = ["number", "skip", "overwrite"].includes(job.exists) ? job.exists : "number";
-      const dir = outDir ? path.join(outDir, job.keepTree ? safeRel(job.rel) : "") : path.dirname(input);
+      const zip = !!job.zip && BATCH_ID.test(String(job.batch || ""));
+      const mode = zip ? "number" : ["number", "skip", "overwrite"].includes(job.exists) ? job.exists : "number";
+      const sub = job.keepTree && (outDir || zip) ? safeRel(job.rel) : "";
+      const dir = zip ? path.join(zipDir(job.batch), sub) : outDir ? path.join(outDir, sub) : path.dirname(input);
       const B = batchSet(job.batch);
+      // nazwa wg wzorca ({w}, {h}, {n}, data... podaje interfejs - zna plan wymiarów i numer w partii)
+      const v = job.vars && typeof job.vars === "object" ? job.vars : {};
+      const pi = path.parse(input);
+      const base = PT.expand(PT.sanitizePattern(job.pattern, PT.DEFAULT), { name: pi.name, ext: pi.ext.slice(1).toLowerCase(), format: F.OUT[S.format].ext, folder: path.basename(pi.dir),
+        w: Math.round(+v.w) || 0, h: Math.round(+v.h) || 0, n: Math.max(1, Math.round(+v.n) || 1), date: String(v.date || "").slice(0, 20), time: String(v.time || "").slice(0, 20) });
       let d;
       try {
-        if (outDir) await fs.promises.mkdir(dir, { recursive: true });
+        if (outDir || zip) await fs.promises.mkdir(dir, { recursive: true });
         // lista zajętych nazw liczona DOPIERO teraz (po await) - inaczej dwa równoległe zadania mogłyby wybrać tę samą nazwę
-        d = decide(input, F.OUT[S.format].ext, dir, mode, fs.existsSync, new Set([...taken, ...B]));
+        d = decide(input, F.OUT[S.format].ext, dir, mode, fs.existsSync, new Set([...taken, ...B]), base);
       } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
       if (d.action === "skip") { return { ok: true, skipped: true, out: d.out }; }
       taken.add(d.out); B.add(d.out); jobs.set(id, d.out);
@@ -116,6 +139,27 @@ function createImageEngine({ fork, pickFiles, pickDir, pickFolder, reveal, emit 
         return r;
       } catch (e) { B.delete(d.out); return { ok: false, error: String(e && e.message || e) }; }
       finally { taken.delete(d.out); jobs.delete(id); }
+    },
+    // spakowanie gotowych plików partii do ZIP. o: {batch, outDir, name (wzorzec bez .zip), exists, near (plik źródłowy - folder, gdy brak outDir), date, time}
+    async zip(o) {
+      o = o || {};
+      const b = String(o.batch || "");
+      if (!BATCH_ID.test(b)) return { ok: false, error: "Invalid batch." };
+      const tmp = zipDir(b);
+      try {
+        const files = fs.existsSync(tmp) ? await listFiles(tmp) : [];
+        if (!files.length) return { ok: true, count: 0 };
+        const dir = o.outDir ? String(o.outDir) : o.near ? path.dirname(String(o.near)) : null;
+        if (!dir || !fs.existsSync(dir)) return { ok: false, error: "The output folder does not exist: " + (dir || "") };
+        const name = PT.expand(PT.sanitizePattern(o.name, PT.DEFAULT_ZIP), { name: "images", date: String(o.date || "").slice(0, 20), time: String(o.time || "").slice(0, 20), n: files.length });
+        let out = path.join(dir, name + ".zip");
+        const overwrite = o.exists === "overwrite";
+        if (!overwrite) for (let n = 2; fs.existsSync(out); n++) out = path.join(dir, name + " (" + n + ").zip");
+        const r = await writeZip(out, files, { overwrite });
+        made.add(out);
+        return { ok: true, out, size: r.size, count: r.count, names: files.map(f => f.name) };
+      } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
+      finally { await fs.promises.rm(tmp, { recursive: true, force: true }).catch(() => {}); batches.delete(b); }
     },
     cancel: id => { if (!jobs.has(String(id))) return false; w.call("cancel", { id: String(id) }).catch(() => {}); return true; },
     pickFiles, pickDir, pickFolder,
@@ -144,7 +188,7 @@ function register({ ipcMain, dialog, shell, utilityProcess, getWin }) {
     reveal: p => shell.showItemInFolder(p),
     emit: ev => { try { getWin().webContents.send("img-event", ev); } catch {} }
   });
-  const ALLOWED = new Set(["caps", "scan", "probe", "thumb", "preview", "estimate", "region", "start", "cancel", "pickFiles", "pickFolder", "pickDir", "reveal"]);
+  const ALLOWED = new Set(["caps", "scan", "probe", "thumb", "preview", "estimate", "region", "start", "zip", "cancel", "pickFiles", "pickFolder", "pickDir", "reveal"]);
   ipcMain.handle("img", async (e, name, args) => {
     const win = getWin();
     if (!win || e.senderFrame !== win.webContents.mainFrame) return { ok: false, err: "Odrzucono" };

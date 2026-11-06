@@ -4,6 +4,7 @@ const path = require("path"), fs = require("fs"), os = require("os");
 const sharp = require("sharp");
 const { launch } = require("./harness");
 const { makeSamples } = require("./samples");
+const ROOT = process.env.JROOT || path.resolve(__dirname, "../..");
 
 let ok = 0, bad = 0;
 const check = (name, cond, extra) => { if (cond) ok++; else { bad++; console.log("  ✗ " + name + (extra !== undefined ? " → " + JSON.stringify(extra).slice(0, 300) : "")); } };
@@ -26,7 +27,7 @@ const check = (name, cond, extra) => { if (cond) ok++; else { bad++; console.log
   check("lista: info PNG 320×200", /PNG · 320×200/.test(rows[0].i), rows[0].i);
   check("lista: GIF 6 klatek", /6 frames/.test(rows[1].i), rows[1].i);
   check("lista: uszkodzony plik oznaczony błędem", rows[4].err && /Not a supported image/.test(rows[4].m), rows[4]);
-  check("lista: BMP -> etap e", rows[5].err && /stage e/.test(rows[5].m), rows[5]);
+  check("lista: uszkodzony BMP oznaczony błędem", rows[5].err && /Not a supported image/.test(rows[5].m), rows[5]);
   check("komunikat o pominiętym pliku", /Skipped 1 file/.test(await fr.textContent("#sum")), await fr.textContent("#sum"));
 
   // podgląd pierwszego pliku (domyślnie WebP)
@@ -134,12 +135,16 @@ const check = (name, cond, extra) => { if (cond) ok++; else { bad++; console.log
   check("PL: szacunek po polsku", /Rozmiar po konwersji/.test(pl.est), pl.est);
   check("PL: błąd pliku po polsku", /To nie jest obsługiwany obraz/.test(pl.row), pl.row);
   check("PL: wiersz gotowy po polsku", /gotowe/.test(await fr.textContent("#qlist .row.done .m")));
-  for (const t of ["out", "size", "meta", "format"]) await fr.click(`[data-tab=${t}]`);
+  for (const t of ["out", "size", "mark", "meta", "format"]) await fr.click(`[data-tab=${t}]`);
   await fr.selectOption("#panel select", "png"); await page.waitForTimeout(200);
-  for (const f of ["jpg", "gif", "tiff", "avif", "webp"]) { await fr.selectOption("#panel select", f); await page.waitForTimeout(150); }
+  for (const f of ["jpg", "gif", "tiff", "avif", "bmp", "ico", "webp"]) { await fr.selectOption("#panel select", f); await page.waitForTimeout(150); }
   const miss = await fr.evaluate(() => [...JI18N.missing]);
-  const allowed = /^(Image Converter|IMAGE CONVERTER.*|Preset|FORMAT|WebP|PNG|JPG|AVIF|GIF|TIFF|BMP|ICO|Effort|Chroma|Progressive|4:2:0.*|4:4:4.*|LZW.*|Deflate.*|JPEG.*|Slider|Fit|Smaller file \(mozjpeg\)|Format|Folder|Dithering|(BMP|ICO) \(stage e\))$/;
-  const left = miss.filter(s => !allowed.test(s) && !/[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]|\(etap e\)/.test(s) && !/^(\/|[A-Za-z]:\\)/.test(s)); // ścieżki plików to dane, nie teksty if (process.env.SHOWMISS) console.log(left.join("\n")); check("PL: brak nieprzetłumaczonych tekstów", left.length === 0, left);
+  const allowed = /^(Image Converter|IMAGE CONVERTER.*|Preset|FORMAT|WebP|PNG|JPG|AVIF|GIF|TIFF|BMP|ICO|Effort|Chroma|Progressive|4:2:0.*|4:4:4.*|LZW.*|Deflate.*|JPEG.*|Slider|Fit|Smaller file \(mozjpeg\)|Format|Folder|Dithering|Sizes|\d+)$/;
+  // teksty już przetłumaczone (wartości ze słownika PL, także wzorce z {0}) nie są brakami
+  const plVals = [...fs.readFileSync(path.join(ROOT, "shared/lang/pl.image.js"), "utf8").matchAll(/^\s*"(?:[^"\\]|\\.)*"\s*:\s*"((?:[^"\\]|\\.)*)"/gm)].map(m => new RegExp("^" + JSON.parse('"' + m[1] + '"').replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{\d+\}/g, ".*") + "$"));
+  const left = miss.filter(s => !allowed.test(s) && !plVals.some(r => r.test(s.replace(/^⚠\s*/, ""))) && !/^[\d\s.,]+\s*(kB|MB|B)\b/.test(s) && !/^(\/|[A-Za-z]:\\)/.test(s)); // ścieżki plików to dane, nie teksty
+  if (process.env.SHOWMISS) console.log(left.join("\n"));
+  check("PL: brak nieprzetłumaczonych tekstów", left.length === 0, left);
   await page.screenshot({ path: path.join(process.env.SHOTS || dir, "ui_pl.png") });
   await page.evaluate(() => JI18N.setLang("en", { broadcast: true })); await page.waitForTimeout(200);
   check("EN po powrocie: wiersz 'done'", /done/.test(await fr.textContent("#qlist .row.done .m")));

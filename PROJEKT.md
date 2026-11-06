@@ -322,7 +322,7 @@ Gałąź utworzona 2026-11-05 z `main` = `ca3443a` (Merge PR #27, MIDI Extractor
 ### Etapy
 a) zakładka, kafelek, pusty ekran — **zrobione i sprawdzone przez użytkownika (2026-11-05, commit `7cc26a5`)** · b) silnik, pojedynczy plik, ustawienia formatów, podgląd przed/po — **zrobione i sprawdzone przez użytkownika (2026-11-05, build .exe zielony)** ·
 c) kolejka, foldery, wielowątkowość, anulowanie/ponawianie, nadpisywanie, raport — **zrobione i sprawdzone przez użytkownika (2026-11-05)** · d) rozmiar, presety rozmiarów, kadrowanie, obrót, odbicie, EXIF, DPI — **kod gotowy (2026-11-06), czeka na test użytkownika** ·
-e) metadane/GPS, ICC/sRGB, znak wodny, ZIP, wzorce nazw, BMP/ICO/PSD · f) presety ustawień, pamięć ustawień, dopracowanie.
+e) metadane/GPS, ICC/sRGB, znak wodny, ZIP, wzorce nazw, BMP/ICO/PSD — **kod gotowy (2026-11-06), czeka na test użytkownika** · f) presety ustawień, pamięć ustawień, dopracowanie.
 
 ### Zmiany we WSPÓLNYCH plikach (do łączenia gałęzi)
 `hub/index.html` (etap a), dokładnie:
@@ -348,6 +348,9 @@ e) metadane/GPS, ICC/sRGB, znak wodny, ZIP, wzorce nazw, BMP/ICO/PSD · f) prese
 `hub/index.html` (etap c):
 10. w bloku `jaybs-img` (punkt 8) lista dozwolonych funkcji rozszerzona o `scan`, `thumb`, `pickFolder` (etap c) oraz `estimate`,
     `region` (poprawka szybkości podglądu po etapie d).
+
+`hub/index.html` (etap e):
+11. w tej samej liście (punkt 8/10) dopisane `"zip"` (po `"start"`) — spakowanie gotowych plików partii do ZIP. Nic więcej w hubie.
 
 `main.js` (etap b): po bloku MIDI Extractora jedna instrukcja (w `try/catch`):
 `require("./image/engine").register({ ipcMain, dialog, shell, utilityProcess: require("electron").utilityProcess, getWin: () => win })`.
@@ -499,3 +502,47 @@ Rozwiązanie (bez zmian w konwersji - plik końcowy nadal z ustawieniami użytko
 - Interfejs: podpowiedź przy AVIF wysiłek ≥ 7 z liczbami; przy AVIF bezstratnym - podpowiedź + przycisk „Użyj bezstratnego WebP”;
   nowy opis suwaka wysiłku AVIF (4 wątki na obraz). Testy: `t_geom` +2 (szacunek przy gładkim tle < 12%), `t_speed` +3.
 - `bash tests/image/run.sh`: 261 OK, 0 błędów.
+
+### Etap e — BMP/ICO/PSD, metadane i kolory, wzorce nazw, ZIP, znak wodny (2026-11-06)
+Wspólne pliki: tylko `hub/index.html` punkt 11 (`"zip"` na liście). `main.js`, `preload.js`, `package.json` bez zmian (nowe pliki
+leżą w `image/**`, które już jest w `build.files`). Brak nowych bibliotek npm.
+- **BMP, ICO, PSD** (sharp/libvips ich nie czyta ani nie zapisuje) — własne kodeki w czystym JS: `image/core/codecs/bmp.js`
+  (odczyt 1/4/8/16/24/32 bit, RLE8/RLE4, BITFIELDS, od góry/od dołu; zapis 24 bit), `ico.js` (odczyt największego obrazka PNG albo
+  DIB z maską; zapis wielu rozmiarów w jednym pliku - każdy jako PNG, zaznaczane w FORMAT: 16–256), `psd.js` (PSD/PSB: spłaszczony
+  obraz z pliku - „Maksymalizuj zgodność”; RGB/szarość/CMYK/paleta, 8/16 bit, bez kompresji/RLE; CMYK przeliczany w przybliżeniu -
+  ostrzeżenie). Rozpoznanie po ZAWARTOŚCI pliku (`sniff`), nie po rozszerzeniu. Sprawdzone z ImageMagick (piksele różnica ≤ 1).
+- **Metadane** (zakładka METADANE, `S.meta`): domyślnie wszystko usuwane (jak dotąd). „Zachowaj metadane (EXIF)” → EXIF zostaje
+  (JPG/PNG/WebP/AVIF); „Usuń lokalizację GPS” (domyślnie włączone) → katalog GPS wyzerowany w gotowym pliku, XMP usuwany (może mieć
+  lokalizację); bez usuwania GPS zostaje też XMP. IPTC nie jest przenoszony. Profil kolorów: sRGB bez profilu (domyślnie) / sRGB
+  z dołączonym profilem / zostaw oryginalny (np. Adobe RGB, P3; CMYK → sRGB z ostrzeżeniem). GIF/BMP/ICO: ostrzeżenie, że nie zapisują.
+  Panel pokazuje, co ma wybrany plik (EXIF, GPS, nazwa profilu ICC). Kod: `image/core/exif.js` (poprawki bajtów bez zmiany długości:
+  Orientation = 1, wyczyszczony GPS, rozdzielczość EXIF = DPI, poprawiona suma CRC w PNG; `hasGps`, `iccName`).
+- **Naprawiony błąd z etapu d** (znaleziony przy testach metadanych): po obrocie zdjęcia z EXIF (np. orientacja 6) **AVIF i TIFF
+  zapisywały dalej znacznik obrotu** - przeglądarki obracały obraz drugi raz. Teraz przy orientacji > 1 sharp `autoOrient()` (zeruje
+  znacznik) + „reszta” przekształcenia (`plan().after` w `geometry.js`). Test: 5 orientacji × 4 ustawienia × 5 formatów × EXIF tak/nie.
+- **Wzorce nazw** (ZAPIS → „Nazwa pliku”): `{name} {n} {n:3} {w} {h} {format} {date} {time} {folder} {ext}`, przyciski wstawiające
+  znaczniki, przykład na żywo. Nazwy oczyszczane (znaki niedozwolone w Windows → `_`, nazwy CON/NUL…, kropki na końcu, max 180 znaków),
+  kolizje dalej dostają „ (2)”. Kod: `image/core/pattern.js` (wczytywany też w module), `decide(..., base)` w `outname.js`.
+- **ZIP** (ZAPIS → „Spakuj do pliku ZIP” + nazwa ZIP z `{date} {time} {n}`): pliki partii zapisywane do folderu tymczasowego
+  (`%TEMP%\jaybs-image-zip\<partia>`), po partii (także po anulowaniu - to, co gotowe) pakowane bez kompresji (obrazy i tak są
+  skompresowane) do wybranego folderu albo obok pierwszego pliku; podfoldery zachowane; nazwy UTF-8; limit 4 GB / 65 535 plików
+  z czytelnym błędem; folder tymczasowy usuwany (pozostałości starsze niż doba - przy starcie). „Gdy plik istnieje” dotyczy pliku ZIP.
+  Raport pokazuje ZIP, „Pokaż w folderze” wskazuje ZIP. Kod: `image/core/zip.js`, `engine.zip()`.
+- **Znak wodny** (zakładka ZNAK WODNY, `S.mark`): tekst (czcionka bezszeryfowa/szeryfowa/stała, kolor, pogrubienie, cień) albo obraz
+  (np. logo PNG); położenie 3×3 albo kafelki na całym obrazie; wielkość (tekst: % krótszego boku, logo: % szerokości), krycie, margines.
+  Nakładany po zmianie rozmiaru (w podglądzie i fragmencie 100% widoczny tylko „PO”); animacje - na każdej klatce. Brak pliku logo →
+  ostrzeżenie i zapis bez znaku. Kod: `image/core/mark.js` (tekst jako SVG przez librsvg w sharp).
+- **Naprawiony błąd w interfejsie** (od etapu d): po przesunięciu suwaka/wpisaniu tekstu kolejna zmiana w tym samym panelu (np. drugi
+  suwak w EDYCJI) mogła się nie zapisać - ustawienia były podmieniane na nowy obiekt. Teraz poprawiane w miejscu (`syncInto` w `app.js`).
+- Usunięte napisy „(etap e)” i nieużywane tłumaczenia „Arrives in stage…”.
+- Do sprawdzenia przez użytkownika w prawdziwym programie (nie da się w tej sesji): **czcionki znaku wodnego w Windows** (librsvg w sharp
+  dla Windows korzysta z czcionek systemowych - w Linuksie działa), ICO otwierane w Eksploratorze, ZIP otwierany w Windows.
+
+### Sprawdzenia etapu e (2026-11-06, sesja Claude: Node + Chromium/Playwright + sharp 0.35.4, bez Electrona)
+- Nowe testy: `t_codecs.js` (38: BMP/ICO/PSD własne i z ImageMagick, przez silnik), `t_meta.js` (24: orientacja, EXIF, GPS, XMP, ICC,
+  DPI+EXIF, poprawność PNG wg ImageMagick), `t_names.js` (36: wzorce, nazwy niedozwolone, ZIP z podfolderami i polskimi znakami,
+  sprawdzony przez Python `zipfile`, cały przebieg w interfejsie), `t_mark.js` (23: 9 położeń, kafelki, proporcje, krycie, JPG po
+  zmniejszeniu, animacja, podgląd przed/po, fragment 100%, szacunek rozmiaru, interfejs, PL). `t_ui.js`: sprawdzenie brakujących
+  tłumaczeń znów działa (komentarz w kodzie wyłączał je od etapu b) i obejmuje nowe zakładki.
+- `bash tests/image/run.sh`: wszystkie testy OK (liczby w opisie commita). Video Editor `tests/ve`: OK. Wszystkie moduły huba otwierają się bez błędów.
+- Zrzuty: METADANE, ZNAK WODNY, ZAPIS (wzorzec + ZIP), FORMAT → ICO — 21 motywów × EN/PL.

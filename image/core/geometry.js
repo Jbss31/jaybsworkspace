@@ -100,8 +100,11 @@ function plan(info, S, opts) {
   }
   // animacje: sharp nie obraca wielostronicowych obrazów o 90°/270° (180° = dwa odbicia)
   const animRotate90 = t.rotate === 90 || t.rotate === 270;
+  // "reszta" po automatycznym obrocie wg EXIF (sharp autoOrient): to samo przekształcenie, ale liczone od obrazu już obróconego.
+  // Dzięki autoOrient sharp zeruje znacznik orientacji - inaczej AVIF/HEIF i TIFF zapisują go dalej i przeglądarki obracają drugi raz.
+  const o = info.orientation || 1, Ex = ofExif(o), after = o > 1 ? decompose(mul(M, [Ex[0], Ex[2], Ex[1], Ex[3]])) : null;   // M · Ex⁻¹ (Ex⁻¹ = transpozycja)
   return {
-    flop: t.flop, rotate: t.rotate, crop, trim, resize, outW, outH, target, warnings, animRotate90,
+    flop: t.flop, rotate: t.rotate, after, crop, trim, resize, outW, outH, target, warnings, animRotate90,
     identity: !t.flop && !t.rotate && !crop && !trim && !resize
   };
 }

@@ -17,8 +17,8 @@ const check = (name, cond, extra) => { if (cond) ok++; else { bad++; console.log
   const S = await makeSamples(sharp, dir);
 
   // --- formats.sanitize ---
-  const s0 = F.sanitize({ format: "bmp", jpg: { quality: 500 }, background: "red", webp: { effort: -3 } });
-  check("sanitize: format 'później' -> domyślny", s0.format === F.DEFAULTS.format, s0.format);
+  const s0 = F.sanitize({ format: "heic", jpg: { quality: 500 }, background: "red", webp: { effort: -3 } });
+  check("sanitize: nieznany format -> domyślny", s0.format === F.DEFAULTS.format, s0.format);
   check("sanitize: jakość przycięta do 100", s0.jpg.quality === 100);
   check("sanitize: zły kolor tła -> domyślny", s0.background === "#ffffff");
   check("sanitize: effort przycięty do 0", s0.webp.effort === 0);
@@ -49,7 +49,7 @@ const check = (name, cond, extra) => { if (cond) ok++; else { bad++; console.log
   check("probe SVG", by["logo.svg"].ok && by["logo.svg"].label === "SVG");
   check("probe EXIF obrót 6 -> wymiary zamienione", by["exif6.jpg"].width === 100 && by["exif6.jpg"].height === 200, by["exif6.jpg"]);
   check("probe uszkodzony -> czytelny błąd", !by["broken.png"].ok && /Not a supported image/.test(by["broken.png"].error), by["broken.png"]);
-  check("probe BMP -> etap e", !by["old.bmp"].ok && /stage e/.test(by["old.bmp"].error));
+  check("probe uszkodzony BMP -> czytelny błąd", !by["old.bmp"].ok && /Not a supported image/.test(by["old.bmp"].error), by["old.bmp"]);
 
   // podgląd
   const pv = await eng.preview(S.png, { format: "jpg", background: "#ff0000" });

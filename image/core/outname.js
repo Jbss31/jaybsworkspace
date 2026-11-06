@@ -17,10 +17,10 @@ function safeRel(rel) {
   return parts.join(path.sep);
 }
 
-// exists(p) -> bool; taken = Set ścieżek zarezerwowanych/zapisanych w tej partii
-function outputPath(input, ext, dir, exists, taken) {
+// exists(p) -> bool; taken = Set ścieżek zarezerwowanych/zapisanych w tej partii; base - nazwa bez rozszerzenia (wzorzec nazw), domyślnie nazwa źródła
+function outputPath(input, ext, dir, exists, taken, base) {
   dir = dir || path.dirname(input);
-  const base = path.parse(input).name;
+  base = base || path.parse(input).name;
   const busy = p => same(p, input) || exists(p) || inSet(taken, p);
   let p = path.join(dir, base + "." + ext);
   for (let n = 2; busy(p); n++) {
@@ -31,12 +31,13 @@ function outputPath(input, ext, dir, exists, taken) {
 }
 
 // pełna decyzja: {out, action:"write"|"replace"|"skip"}
-function decide(input, ext, dir, mode, exists, taken) {
+function decide(input, ext, dir, mode, exists, taken, base) {
   dir = dir || path.dirname(input);
-  const plain = path.join(dir, path.parse(input).name + "." + ext);
+  base = base || path.parse(input).name;
+  const plain = path.join(dir, base + "." + ext);
   if ((mode === "skip" || mode === "overwrite") && !same(plain, input) && !inSet(taken, plain) && exists(plain))
     return { out: plain, action: mode === "skip" ? "skip" : "replace" };
-  return { out: outputPath(input, ext, dir, exists, taken), action: "write" };
+  return { out: outputPath(input, ext, dir, exists, taken, base), action: "write" };
 }
 
 module.exports = { outputPath, decide, safeRel, same };

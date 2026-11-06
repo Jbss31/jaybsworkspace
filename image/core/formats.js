@@ -3,7 +3,7 @@
 "use strict";
 
 // rozszerzenia przyjmowane przy dodawaniu plików (także te, których jeszcze nie obsługujemy - dostaną czytelny komunikat)
-const IMAGE_EXT = /\.(png|jpe?g|jpe|jfif|webp|avif|gif|bmp|dib|tiff?|ico|cur|svg|psd|heic|heif|hif)$/i;
+const IMAGE_EXT = /\.(png|jpe?g|jpe|jfif|webp|avif|gif|bmp|dib|tiff?|ico|cur|svg|psd|psb|heic|heif|hif)$/i;
 
 // formaty wyjściowe; browser = Chromium umie go wyświetlić w podglądzie bez przeliczania
 const OUT = {
@@ -13,14 +13,18 @@ const OUT = {
   avif: { label: "AVIF", ext: "avif", mime: "image/avif", alpha: true,  anim: false, browser: true },
   gif:  { label: "GIF",  ext: "gif",  mime: "image/gif",  alpha: true,  anim: true,  browser: true },
   tiff: { label: "TIFF", ext: "tif",  mime: "image/tiff", alpha: true,  anim: false, browser: false },
-  bmp:  { label: "BMP",  ext: "bmp",  mime: "image/bmp",  alpha: false, anim: false, browser: true, later: "e" },
-  ico:  { label: "ICO",  ext: "ico",  mime: "image/x-icon", alpha: true, anim: false, browser: true, later: "e" }
+  bmp:  { label: "BMP",  ext: "bmp",  mime: "image/bmp",  alpha: false, anim: false, browser: true },
+  ico:  { label: "ICO",  ext: "ico",  mime: "image/x-icon", alpha: true, anim: false, browser: false }
 };
+// formaty wyjściowe, które zapisują EXIF / profil kolorów ICC
+const EXIF_FORMATS = ["jpg", "png", "webp", "avif"];
+const ICC_FORMATS = ["jpg", "png", "webp", "avif", "tiff"];
 const OUT_ORDER = ["png", "jpg", "webp", "avif", "gif", "tiff", "bmp", "ico"];
 
 // formaty wejściowe rozpoznane przez sharp (metadata().format) -> typ MIME do podglądu "przed" bez przeliczania
-const IN_BROWSER = { jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", svg: "image/svg+xml", heif: "image/avif" };
-const IN_LABEL = { jpeg: "JPG", png: "PNG", webp: "WebP", gif: "GIF", svg: "SVG", tiff: "TIFF", heif: "AVIF", avif: "AVIF" };
+const IN_BROWSER = { jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", svg: "image/svg+xml", heif: "image/avif", bmp: "image/bmp" };
+const IN_LABEL = { jpeg: "JPG", png: "PNG", webp: "WebP", gif: "GIF", svg: "SVG", tiff: "TIFF", heif: "AVIF", avif: "AVIF", bmp: "BMP", ico: "ICO", psd: "PSD" };
+const ICO_SIZES = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256];
 
 const DEFAULTS = {
   format: "webp",
@@ -32,11 +36,18 @@ const DEFAULTS = {
   avif: { quality: 55, lossless: false, effort: 4 },
   gif:  { colours: 256, dither: 1 },
   tiff: { compression: "lzw", quality: 90 },
+  ico: { sizes: [16, 24, 32, 48, 64, 128, 256] },   // rozmiary zapisane w jednym pliku ICO (każdy jako PNG)
   // ROZMIAR: mode none | px | percent | long; fit (przy zachowanych proporcjach): fit (zmieść) | fill (wypełnij i przytnij) | pad (dopełnij tłem)
   size: { mode: "none", width: 1920, height: 1080, percent: 50, long: 1920, lock: true, fit: "fit", anchor: "centre", noEnlarge: true, preset: "" },
   // EDYCJA: obrót wg EXIF, obrót 0/90/180/270, odbicia, kadr none | ratio | margins | trim, DPI (0 = bez zmiany)
-  edit: { autoRotate: true, rotate: 0, flipH: false, flipV: false, crop: "none", ratioW: 1, ratioH: 1, cropAnchor: "centre", mt: 0, mr: 0, mb: 0, ml: 0, trim: 10, dpi: 0 }
+  edit: { autoRotate: true, rotate: 0, flipH: false, flipV: false, crop: "none", ratioW: 1, ratioH: 1, cropAnchor: "centre", mt: 0, mr: 0, mb: 0, ml: 0, trim: 10, dpi: 0 },
+  // METADANE: keep - zachowaj EXIF (aparat, data, autor…); removeGps - przy zachowaniu usuń lokalizację; icc: srgb (przelicz, bez profilu) | srgb-embed (przelicz i dołącz profil sRGB) | keep (zostaw oryginalny profil)
+  meta: { keep: false, removeGps: true, icc: "srgb" },
+  // ZNAK WODNY: type none | text | image; size - wysokość tekstu w % krótszego boku; imageSize - szerokość logo w % szerokości obrazu;
+  // margin - % krótszego boku; position - kotwica albo "tile" (powtarzany na całym obrazie); opacity 0..1
+  mark: { type: "none", text: "© ", font: "sans", bold: true, colour: "#ffffff", opacity: 0.5, size: 4, imageSize: 20, position: "bottom-right", margin: 3, shadow: true, image: "" }
 };
+const MARK_POS = ["top-left", "top", "top-right", "left", "centre", "right", "bottom-left", "bottom", "bottom-right", "tile"];
 
 // położenie kadru / przycięcia: środek, krawędzie, rogi; "attention" = inteligentnie (najciekawszy fragment, tylko przy "wypełnij")
 const ANCHORS = ["centre", "top", "bottom", "left", "right", "top-left", "top-right", "bottom-left", "bottom-right", "attention"];
@@ -70,7 +81,7 @@ const HEX = /^#[0-9a-f]{6}$/i;
 function sanitize(s) {
   s = s && typeof s === "object" ? s : {};
   const D = DEFAULTS, j = s.jpg || {}, p = s.png || {}, w = s.webp || {}, a = s.avif || {}, g = s.gif || {}, t = s.tiff || {};
-  const fmt = OUT[s.format] && !OUT[s.format].later ? s.format : D.format;
+  const fmt = OUT[s.format] ? s.format : D.format;
   return {
     format: fmt,
     background: typeof s.background === "string" && HEX.test(s.background) ? s.background.toLowerCase() : D.background,
@@ -81,9 +92,27 @@ function sanitize(s) {
     avif: { quality: intN(a.quality, 1, 100, D.avif.quality), lossless: bool(a.lossless, D.avif.lossless), effort: intN(a.effort, 0, 9, D.avif.effort) },
     gif: { colours: intN(g.colours, 2, 256, D.gif.colours), dither: clampN(g.dither, 0, 1, D.gif.dither) },
     tiff: { compression: pick(t.compression, ["lzw", "deflate", "jpeg", "none"], D.tiff.compression), quality: intN(t.quality, 1, 100, D.tiff.quality) },
+    ico: { sizes: (() => { const z = s.ico && Array.isArray(s.ico.sizes) ? ICO_SIZES.filter(n => s.ico.sizes.map(Number).includes(n)) : []; return z.length ? z : D.ico.sizes.slice(); })() },
     size: sanitizeSize(s.size),
-    edit: sanitizeEdit(s.edit)
+    edit: sanitizeEdit(s.edit),
+    meta: sanitizeMeta(s.meta),
+    mark: sanitizeMark(s.mark)
   };
+}
+function sanitizeMark(m) {
+  m = m && typeof m === "object" ? m : {}; const D = DEFAULTS.mark;
+  return {
+    type: pick(m.type, ["none", "text", "image"], D.type), text: typeof m.text === "string" ? m.text.replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, 200) : D.text,
+    font: pick(m.font, ["sans", "serif", "mono"], D.font), bold: bool(m.bold, D.bold),
+    colour: typeof m.colour === "string" && HEX.test(m.colour) ? m.colour.toLowerCase() : D.colour,
+    opacity: clampN(m.opacity, 0.05, 1, D.opacity), size: clampN(m.size, 1, 40, D.size), imageSize: clampN(m.imageSize, 2, 100, D.imageSize),
+    position: pick(m.position, MARK_POS, D.position), margin: clampN(m.margin, 0, 30, D.margin), shadow: bool(m.shadow, D.shadow),
+    image: typeof m.image === "string" && m.image.length < 1024 && IMAGE_EXT.test(m.image) ? m.image : ""
+  };
+}
+function sanitizeMeta(m) {
+  m = m && typeof m === "object" ? m : {}; const D = DEFAULTS.meta;
+  return { keep: bool(m.keep, D.keep), removeGps: bool(m.removeGps, D.removeGps), icc: pick(m.icc, ["srgb", "srgb-embed", "keep"], D.icc) };
 }
 function sanitizeSize(z) {
   z = z && typeof z === "object" ? z : {}; const D = DEFAULTS.size;
@@ -121,19 +150,14 @@ function sharpOutput(S) {
       if (S.edit && S.edit.dpi) { o.xres = S.edit.dpi / 25.4; o.yres = S.edit.dpi / 25.4; o.resolutionUnit = "inch"; }   // sharp: piksele na mm
       return ["tiff", o];
     }
+    case "bmp": return ["raw", {}];                                   // BMP zapisuje core/codecs/bmp.js
+    case "ico": return ["png", { compressionLevel: 6 }];            // obraz wzorcowy; rozmiary i plik ICO - core/codecs/ico.js
     default: throw new Error("Unknown output format: " + S.format);
   }
 }
 
-// komunikat dla plików, których (jeszcze) nie obsługujemy; null = próbujemy normalnie
-function unsupportedByExt(p) {
-  const e = String(p).toLowerCase().split(".").pop();
-  if (e === "heic" || e === "heif" || e === "hif") return null; // AVIF bywa zapisany jako .heif - decyduje zawartość pliku
-  if (e === "bmp" || e === "dib") return "BMP files arrive in stage e.";
-  if (e === "ico" || e === "cur") return "ICO files arrive in stage e.";
-  if (e === "psd") return "PSD files arrive in stage e.";
-  return null;
-}
+// komunikat dla plików, których nie obsługujemy z samego rozszerzenia; null = próbujemy normalnie (decyduje zawartość pliku)
+function unsupportedByExt(p) { return null; }
 const HEIC_MSG = "HEIC photos (iPhone) are not supported. On the iPhone: Settings → Camera → Formats → Most Compatible saves JPG instead.";
 
-module.exports = { IMAGE_EXT, OUT, OUT_ORDER, IN_BROWSER, IN_LABEL, DEFAULTS, ANCHORS, SIZE_PRESETS, sanitize, sanitizeSize, sanitizeEdit, sharpOutput, unsupportedByExt, HEIC_MSG };
+module.exports = { IMAGE_EXT, OUT, OUT_ORDER, EXIF_FORMATS, ICC_FORMATS, IN_BROWSER, IN_LABEL, ICO_SIZES, DEFAULTS, ANCHORS, SIZE_PRESETS, sanitize, sanitizeSize, sanitizeEdit, sanitizeMeta, sanitizeMark, MARK_POS, sharpOutput, unsupportedByExt, HEIC_MSG };

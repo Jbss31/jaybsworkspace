@@ -132,6 +132,14 @@ label.chk{display:flex;gap:6px;align-items:center;cursor:pointer}
 .nw input[type=number]{width:90px}
 .nw input[type=text]{flex:1 1 120px;min-width:0}
 .nw .u{opacity:.85}
+.pgrid{display:grid;grid-template-columns:repeat(3,30px);gap:2px}
+.pgrid button{padding:2px 0;width:30px}
+.pgrid button.on,.mpos .tile.on{color:var(--pacc);border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.mpos{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+#mimg{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toks{display:flex;flex-wrap:wrap;gap:4px;margin-left:102px}
+.toks button{padding:0 6px;font-size:.92em}
+#pex,#zex{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-left:102px}
 .nw button{padding:2px 8px}
 #panel input[type=text],#panel input[type=number]{color:var(--lcd);background:var(--lcdbg);border-color:var(--lo) var(--hi) var(--hi) var(--lo);padding:2px 6px}
 .marg{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}
@@ -211,6 +219,7 @@ label.chk{display:flex;gap:6px;align-items:center;cursor:pointer}
 </main>
 <script src="../../shared/themes.js"></script><script src="../../shared/scrub.js"></script>
 <script>var module={exports:{}};</script><script src="../../image/core/formats.js"></script><script>window.JIMGF=module.exports;module={exports:{}};</script>
-<script src="../../image/core/geometry.js"></script><script>window.JIMGG=module.exports;</script>
+<script src="../../image/core/geometry.js"></script><script>window.JIMGG=module.exports;module={exports:{}};</script>
+<script src="../../image/core/pattern.js"></script><script>window.JIMGP=module.exports;</script>
 <script src="compare.js"></script>
 <script src="app.js"></script></body></html>
