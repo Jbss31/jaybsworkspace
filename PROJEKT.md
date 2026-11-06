@@ -2,13 +2,21 @@
 
 > Plik roboczy dla kolejnych sesji z Claude. **Na początku każdej sesji przeczytaj go najpierw.**
 > Źródłem prawdy jest KOD w tym folderze, nie opisy z rozmów.
-> Ostatnia aktualizacja: 2026-11-06 — etap 28 + plan systemu testów (przekazanie do nowego czatu: tests\dane-lokalne\PRZEKAZANIE_CZATU_VE.txt); gałąź `video-editor` w `F:\JAYBS-WORKSPACE\jaybsworkspace-video`.
+> Ostatnia aktualizacja: 2026-11-06 (wieczór) — etap 29: system samodzielnego testowania + tryb diagnostyczny (Ctrl+Shift+D); gałąź `video-editor` w `F:\JAYBS-WORKSPACE\jaybsworkspace-video`.
 > Praca nad Video Editorem wznowiona 2026-11-06 (etap 27: eksport GIF). Zacznij od sekcji 0 i sekcji 7 („Foldery i gałęzie”).
 > Sekcje 0–10: Video Editor (gałąź `video-editor`); sekcja 11: MIDI Extractor; sekcja 12: Image Converter (obie z `main`).
 
 ## 0. Stan bieżący (2026-11-06)
 
-**Gdzie skończyłem:** etap 28 — **kilka klipów Visualizer+ naraz** (błędy A i B zgłoszone 2026-11-06) — zapisany w folderze
+**Gdzie skończyłem (wieczór, nowy czat):** etap 29 — **system samodzielnego testowania + tryb diagnostyczny** (zadanie A z przekazania).
+Etapy 27 i 28 są już na GitHubie (`video-editor`, commity `0e2ef0a`, `8488bda`, `44c15ad`); dysk = GitHub sprawdzone przed startem.
+Etap 29 zapisany w folderze, testy w środowisku Claude (szczegóły: sekcja 4 „Etap 29”, sekcja 7 „System testów — stan wdrożenia”).
+**Czeka na commit użytkownika** (blok komend w rozmowie) i na krótkie sprawdzenie Ctrl+Shift+D w prawdziwym programie.
+**Znalezione przez nowe testy (do decyzji użytkownika, nic nie zmienione):** analiza tempa w VE myli się dla 4 z 13 bitów użytkownika
+(np. 81,5 zamiast 123 BPM) — Beat Renamer 13/13 dobrze (sekcja 5, pytanie 5 w sekcji 6); SVG nie jest obsługiwany przez VE (pytanie 6).
+**Następne:** seria B — przejścia między ścieżkami + „Dodaj przejście” (pierwsza seria w nowym trybie pracy).
+
+**Wcześniej:** etap 28 — **kilka klipów Visualizer+ naraz** (błędy A i B zgłoszone 2026-11-06) — zapisany w folderze
 `F:\JAYBS-WORKSPACE\jaybsworkspace-video` (gałąź `video-editor`), przetestowany automatycznie (cały zestaw `tests/ve`: 153 kontrole, 0 błędów).
 **Czeka na commit użytkownika.** Etap 27 (GIF) — blok komend przekazany użytkownikowi 2026-11-06 (commit + push na `video-editor`).
 Etapy 23–28 NIE są jeszcze w `main` (do `main` tylko przez PR po testach).
@@ -186,11 +194,26 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
   ścieżki tuż przed odczytem dawało przez chwilę stary miks) — teraz liczony od nowa po każdej zmianie.
   Przejść między RÓŻNYMI ścieżkami jeszcze nie ma — propozycja czeka na decyzję (sekcja 6).
 
+- Etap 29 (2026-11-06, wieczór): **system samodzielnego testowania + tryb diagnostyczny** (plan z sekcji 7).
+  - **Tryb diagnostyczny** — nowy plik `modules/videoeditor/ve-diag.js`; skrót **Ctrl+Shift+D** (obsługa w `ve-app.js`, stały — dopisany na końcu
+    listy skrótów w grupie „Systemowe (stałe)”; `shared/keys.js` bez zmian). Panel w lewym górnym rogu podglądu: kl./s, odstępy między klatkami
+    (średnio / 95% / najdłuższy, liczba > 50 ms), czas rysowania klatki i każdej warstwy, silniki Visualizer+ (stan, kl./s, opóźnienie obrazu,
+    restarty, błędy, „zakryty”), elementy dźwięku (rozjazd względem osi), dźwięk w pamięci (PCM), okna miksu, pamięć JS. Przyciski: „Zapisz log”
+    (plik `jaybs-ve-diag-RRRRMMDD-GGMMSS.json`: dane, zdarzenia play/pauza/przewinięcie/start silnika/błąd, ostatnie ~15 s klatek, projekt),
+    „Wyzeruj”, „✕”. Dane zbierane zawsze (2 odczyty zegara na klatkę), panel tylko je pokazuje. Kolory z wyświetlacza LCD motywu
+    (czytelne w 18 motywach — sprawdzone kontrolą kontrastu). Testy czytają te same dane (`VE.diag.data()`).
+    Zaczepy: `ve-render.js` (`R.dgL` — czas warstwy), `ve-vz.js` (`VZ.onRun`, `VZ.onErr`, licznik klatek `r.got`, `VZ.pcmInfo`, `VZ.mixKeys`).
+    Działanie programu bez zmian (tylko pomiar). Tłumaczenia EN na końcu `shared/lang/en.videoeditor.js`.
+  - **Testy** (`tests/ve`, szczegóły w sekcji 7): `narzedzia.js` (pliki użytkownika, seed, raporty, wzorce zrzutów, tempo silnikiem Beat Renamera,
+    Electron), `t_app.js` (prawdziwa aplikacja Electron 33), `t_scen.js` (scenariusze na plikach użytkownika), `t_losowe.js` (losowe Visualizer+
+    z seedem), `t_bpm.js` (tempo bitów), `t_motywy.js` (18 motywów × PL/EN), nowy `run.sh` (tryby: szybki / pełny / losowe / wybrane).
+
 ### Czeka na test użytkownika (w prawdziwym programie)
 - Etapy 16–18: użytkownik sprawdził 2026-11-05 — działają. Visualizer+ „działa średnio” (dwa błędy poniżej).
 - Etapy 22, 23 i 24 — użytkownik potwierdził 2026-11-06, że działają.
 - Etap 27 (eksport GIF) — czeka na test użytkownika.
 - Etap 28 (kilka klipów Visualizer+: przejście na tej samej ścieżce, nakładanie na osobnych ścieżkach) — czeka na test użytkownika.
+- Etap 29 — tryb diagnostyczny: Ctrl+Shift+D w VE, odtworzyć projekt, „Zapisz log” (czy plik się zapisuje i ma rozsądne liczby na Windows).
 
 ### W trakcie (plan zatwierdzony 2026-11-05)
 - **[ZROBIONE w etapie 23 — opis zostaje dla historii] Zacinanie Visualizer+ przy przechodzeniu między klipami** (zgłoszenie użytkownika). Odtworzone: na granicy klipu nowy silnik
@@ -210,6 +233,17 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
 - Tłumaczenie natywnych tytułów okien dialogowych (proces główny).
 
 ## 5. Znane błędy i ryzyka
+
+- **(znalezione 2026-11-06 przez `t_bpm`) Analiza tempa w VE** (`ve-media.js`, `analyzeBuf`: siatka beatów na osi, przyciąganie do beatów)
+  daje złe tempo dla 4 z 13 bitów użytkownika: trap2 81,5 (powinno 123), trap3 84,9 (127), boombap1 70,6 (88), boombap2 65,5 (97) — proporcje
+  2:3 / 4:5, więc beaty na osi rozjeżdżają się z muzyką. Kolejne 4 bity: pół tempa (np. 60,1 zamiast 120 — beaty co drugi, mniejszy problem).
+  Silnik Beat Renamera (`analyzeBPM`) na tych samych plikach: 13/13 zgodnie z nazwą (±1 BPM). Nic nie zmienione — pytanie 5 w sekcji 6.
+- **SVG** nie jest obsługiwany przez VE (import kończy się komunikatem „Nieobsługiwany plik”). Pytanie 6 w sekcji 6.
+- Narzędzie testowe (nie program): Playwright nie przekazuje plików, których ścieżka ma znaki spoza ASCII (cudzysłowy „ ” w nazwach bitów) —
+  testy podają je jako dane z tą samą nazwą. Dlatego nazw bitów z „ ” nie da się sprawdzić w teście aplikacji Electron ze ścieżką (kopiowane pod
+  prostą nazwą); na Windows ścieżki z takimi znakami trzeba sprawdzić ręcznie (import bitu „@jaybs … “trap…”” + eksport MP4 z dźwiękiem).
+- Raz (na ok. 15 przebiegów `t_app`) w konsoli pojawił się błąd „Cannot read properties of null (reading 'clips')” — nie udało się go powtórzyć;
+  testy zapisują teraz przy błędzie konsoli miejsce w kodzie (plik i linia), następne wystąpienie wskaże źródło.
 
 - Visualizer+: ukryty silnik działa w TYM SAMYM wątku co Video Editor (ramki z tego samego źródła `file://`). W środowisku testowym
   (2 rdzenie, bez GPU) przy odtwarzaniu wideo 1280×720 silnik liczy ok. 15 kl./s zamiast 20 → obraz spóźnia się o ~0,1–1,8 s
@@ -232,6 +266,9 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
    rogach klipu na osi, jak w DaVinci Resolve; suwaki w Inspektorze), a przycisk „Dodaj przejście” na zachodzących na siebie klipach z dwóch
    ścieżek ustawia narastanie górnego na długość zakładki (efekt przenikania, jak „Cross Dissolve” w Premiere). Czeka na akceptację.
 2. Pełne treści pierwotnych instrukcji (prompt główny, poprawki) znane tylko ze streszczenia w `ZAPIS_ROZMOWY` — jeśli coś będzie niejasne, pytać.
+5. (2026-11-06) Analiza tempa w VE myli się dla części bitów (sekcja 5). Propozycja: VE liczy tempo tym samym algorytmem co Beat Renamer
+   (zmiana tylko w `ve-media.js`, Beat Renamer bez zmian), a fazę siatki (gdzie pada „raz”) jak dotąd. Czeka na zgodę.
+6. (2026-11-06) Czy VE ma przyjmować pliki SVG (jako obraz, przeliczony na bitmapę przy imporcie)?
 
 Rozwiązane (2026-11-04): etapy 16–18 były na GitHubie (wystarczył Pull); zapis poprzedniej rozmowy dostarczony;
 A2 odłożone — szybszy eksport nie jest teraz priorytetem.
@@ -317,6 +354,18 @@ Cel: Claude testuje sam, użytkownik sprawdza tylko na końcu serii zmian.
 - **Czas:** szybki zestaw po każdej zmianie ~10–15 min, pełny na koniec serii ~60–90 min (z 5 losowymi przebiegami) — szacunek.
 - **Czego testy nie sprawdzą:** dźwięk na ucho, płynność na komputerze użytkownika, GPU, Windows / okna zapisu / ffmpeg z `.exe`
   (to: „oczami użytkownika” przez podgląd ekranu, za zgodą, na koniec serii).
+- **Stan wdrożenia (etap 29, 2026-11-06):** zrobione wszystko z planu powyżej. Pliki `tests/ve`:
+  `narzedzia.js` (wspólne), `t_app.js`, `t_scen.js`, `t_losowe.js`, `t_bpm.js`, `t_motywy.js`, `run.sh`; wcześniejsze testy bez zmian
+  (`harness.js`: import plików użytkownika, dłuższy limit importu, ślad błędu konsoli). Uruchamianie (w środowisku Claude):
+  `bash tests/ve/run.sh` = szybki (t_boot, t_app, t_scen, 1 losowy; zmierzone ok. 5 min), `bash tests/ve/run.sh pelny` = wszystko
+  + 5 losowych, `SEED=… bash tests/ve/run.sh losowe`, `bash tests/ve/run.sh t_scen t_app` = wybrane.
+  Electron 33 instalowany TYLKO w środowisku Claude (`npm install electron@33` w osobnym katalogu, ścieżka w `JELECTRON`, domyślnie
+  `/home/claude/el/...`); `package.json` bez zmian. Wzorce zrzutów: `tests\dane-lokalne\wzorce\scen_*_<zestaw>.png` (nazwa zależy od
+  wybranych plików — po dorzuceniu nowych plików powstają nowe wzorce, stare można usunąć); `NOWE_WZORCE=1` = zapisz wzorce od nowa.
+  Raporty: `tests\dane-lokalne\raporty\<data>-<test>\` (arkusze zrzutów, `seedy.json`, przy błędzie losowego: OPIS.txt, projekt.jaybsv,
+  diagnostyka.json, zrzuty). Tempo z nazwy bitu: „@jaybs 120 Bmin - …”, „trap_145bpm”, „… 140 BPM …”.
+  Uwagi techniczne: w środowisku Claude trzeba `LANG=C.UTF-8` (run.sh ustawia), inaczej Electron zapisuje pobierane pliki z polskimi literami
+  jako „download” (tylko Linux bez UTF-8, na Windows tego nie ma).
 - **Sposób pracy po wdrożeniu:** 2–3 powiązane zmiany w serii, każda w osobnym commicie; testy po każdej zmianie (z losowymi przebiegami);
   przegląd zrzutów we wszystkich motywach; raport na koniec serii (co zrobione, wyniki z seedami, zrzuty, czego testy nie sprawdzą,
   co sprawdzić ręcznie) + blok komend Gita; PROJEKT.md po każdej serii.
@@ -403,6 +452,7 @@ Cel: Claude testuje sam, użytkownik sprawdza tylko na końcu serii zmian.
 | 2026-11-06 | 26 | `PROJEKT.md` (łączenie) | Połączenie `main` → `video-editor`: rozwiązanie konfliktu w PROJEKT.md (sekcje 11–12 i zasady Gita z `main`). |
 | 2026-11-06 | 27 | `modules/videoeditor/ve-export.js`, `modules/videoeditor/index.html`, `modules/videoeditor/ve-vz.js`, `converter/video.js`, `main.js`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/*`, `PROJEKT.md` | Eksport GIF; poprawka cofania przeskoku w Visualizer+. |
 | 2026-11-06 | 28 | `modules/videoeditor/ve-vz.js`, `modules/videoeditor/ve-render.js`, `modules/visualizer/vzhost.js`, `tests/ve/t_vz_wiele.js` (nowy), `tests/ve/run.sh`, `PROJEKT.md` | Kilka klipów Visualizer+ naraz: zasięg silnika z przejściami, kolejka zleceń w silniku, zakryte warstwy nie są liczone. |
+| 2026-11-06 | 29 | `modules/videoeditor/ve-diag.js` (nowy), `ve-app.js`, `ve-render.js`, `ve-vz.js`, `index.html`, `shared/lang/en.videoeditor.js`, `tests/ve/*` (`narzedzia.js`, `t_app.js`, `t_scen.js`, `t_losowe.js`, `t_bpm.js`, `t_motywy.js` nowe; `harness.js`, `run.sh`), `PROJEKT.md` | System samodzielnego testowania (Electron, pliki użytkownika, losowe Visualizer+ z seedem, motywy × języki, tempo) + tryb diagnostyczny Ctrl+Shift+D. |
 
 ## 10. Zmiany we wspólnych plikach
 
@@ -421,6 +471,7 @@ konfiguracja repozytorium) — plik, co zmieniono i po co. Ułatwia łączenie z
 | 2026-11-06 | `shared/lang/en.videoeditor.js` | Etap 27: 8 nowych tłumaczeń okna eksportu GIF dopisanych na końcu (poprzedni ostatni wpis dostał przecinek). | Okno GIF po angielsku. |
 | 2026-11-06 | `README.txt` | Etap 27: akapit „Eksport GIF” na końcu + dopisek w linii o eksporcie MP4. | Instrukcja dla użytkownika. |
 | 2026-11-06 | `.gitignore` | Dopisane na końcu: `tests/dane-lokalne/`. | Pliki testowe użytkownika (wideo, obrazy, bity) i wyniki testów (wzorce, raporty) zostają tylko na komputerze. |
+| 2026-11-06 | `shared/lang/en.videoeditor.js` | Etap 29: tłumaczenia trybu diagnostycznego (ok. 40 krótkich tekstów) dopisane na końcu słownika z komentarzem; poprzedni ostatni wpis dostał przecinek. | Panel diagnostyki i opis skrótu po angielsku. |
 
 Pliki wspólne programu (hub, `shared/*`, `main.js`, `preload.js`, `host.js`, `package.json`, `.github/`) — od przejęcia zmieniony
 `shared/lang/en.videoeditor.js` (etapy 23, 24, 27), `main.js` (etap 27, `pickSave` z opcją GIF), `README.txt` (etap 27) — wpisy w tabeli wyżej;
