@@ -14,4 +14,9 @@ const H=require("./harness");
  const ed=await (await ve.$("#vzedit")).contentFrame();
  const vt=await ed.evaluate(()=>document.body.innerText.slice(0,400));c.ok(!/Wizualizacja|Presety|Kolory/.test(vt),"Visualizer w oknie wyglądu po angielsku",vt.slice(0,120));
  if((process.env.L||"en")==="en"){const tr=await ve.evaluate(()=>JI18N.t("Nie udało się odczytać dźwięku z pliku „x.mp4”."));c.ok(tr==="Could not read the audio from the file “x.mp4”.","komunikat błędu dźwięku Visualizer+ po angielsku",tr);const m=await ve.evaluate(()=>{const s=[...document.querySelectorAll("#insp select")].find(x=>[...x.options].some(o=>o.value==="__mix"));return s?s.options[0].textContent:null});c.ok(m==="Whole timeline (mix)","opcja źródła „miks” po angielsku",m)}
+ // okno eksportu w trybie GIF (etap 27)
+ await ve.evaluate(()=>{const d=document.getElementById("vzdlg");if(d){const b=document.getElementById("vzno");b&&b.click()}});await P.waitForTimeout(300);
+ await ve.click("#bexp");await ve.waitForSelector("#xfm");await ve.selectOption("#xfm","gif");await P.waitForTimeout(100);
+ await scan("okno eksportu GIF");
+ const gi=await ve.evaluate(()=>document.querySelector(".ovl .xinfo").textContent);c.ok(/^Result: GIF \d+×\d+ · 15 fps/.test(gi)&&/looping\nNo sound\./.test(gi),"opis wyniku GIF po angielsku",gi);
  await P.screenshot({path:H.OUT + "/i18n_en.png"});c.done(s.errors);await s.close()})().catch(e=>{console.error(e);process.exit(2)});

@@ -11,6 +11,10 @@ const QUALITY = { std: { crf: 20, preset: "medium", bpp: 0.07 }, high: { crf: 17
 const ABR_OK = [128, 192, 256, 320];
 const MAX_PIXELS = 3840 * 2160;
 const MAX_AUDIO_BYTES = 2 * 1024 * 1024 * 1024;
+// GIF (Video Editor): klatki zapisywane bezstratnie (FFV1) do pliku tymczasowego, potem paleta 256 kolorow z calego fragmentu
+// (palettegen) i zapis GIF z ditheringiem (paletteuse) - bez trzymania wszystkich klatek w pamieci.
+const GIF_FPS_OK = [10, 12, 15, 20, 25];
+const GIF_MAX_W = 1920;
 
 function run(cmd, args, timeoutMs) {
   return new Promise(resolve => {
@@ -49,6 +53,19 @@ function createVideoExporter({ ffmpegPath, isMedia }) {
     caps = c; return c;
   }
 
+  function validateGif(o) {
+    const int = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi;
+    if (!int(o.w, 32, GIF_MAX_W) || !int(o.h, 32, GIF_MAX_W)) throw new Error("Rozmiar GIF musi mieć od 32 do 1920 px.");
+    if (!GIF_FPS_OK.includes(o.fps)) throw new Error("Niedozwolona liczba klatek na sekundę dla GIF.");
+    if (!int(o.frames, 1, 25 * 60 * 10)) throw new Error("Niepoprawna liczba klatek.");
+    if (o.mix != null) throw new Error("GIF nie ma dźwięku.");
+    if (typeof o.out !== "string" || !path.isAbsolute(o.out) || !/\.gif$/i.test(o.out)) throw new Error("Niepoprawna ścieżka pliku wyjściowego.");
+    const dir = path.dirname(o.out);
+    let st; try { st = fs.statSync(dir); } catch { throw new Error("Folder docelowy nie istnieje."); }
+    if (!st.isDirectory()) throw new Error("Folder docelowy nie jest folderem.");
+    try { fs.accessSync(dir, fs.constants.W_OK); } catch { throw new Error("Brak uprawnień do zapisu w folderze docelowym."); }
+  }
+
   function validate(o) {
     const int = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi;
     if (!o || typeof o !== "object") throw new Error("Niepoprawne parametry eksportu.");
@@ -81,6 +98,7 @@ function createVideoExporter({ ffmpegPath, isMedia }) {
   }
 
   async function begin(o) {
+    if (o && o.fmt === "gif") return beginGif(o);
     const c = await capabilities();
     if (!c.ok) throw new Error(c.error || "Eksport wideo jest niedostępny.");
     validate(o);
@@ -93,6 +111,32 @@ function createVideoExporter({ ffmpegPath, isMedia }) {
     else fs.writeFileSync(s.audio, Buffer.alloc(0));
     sessions.set(id, s);
     return { id };
+  }
+
+  async function beginGif(o) {
+    const v = await run(ffmpegPath, ["-hide_banner", "-version"], 15000);
+    if (v.spawnError || v.code !== 0) throw new Error("Nie udało się uruchomić ffmpeg.");
+    validateGif(o);
+    const id = "g" + (++seq);
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jaybs-gif-"));
+    const s = { id, gif: true, o: { w: o.w, h: o.h, fps: o.fps, frames: o.frames, out: o.out },
+      dir, mid: path.join(dir, "frames.mkv"), pal: path.join(dir, "palette.png"), child: null,
+      tmp: path.join(path.dirname(o.out), "." + path.basename(o.out) + ".jaybs-" + id + ".part"),
+      written: 0, err: "", fail: null, closed: false, closeCode: null, cancelled: false, frameBytes: o.w * o.h * 4, waiters: [] };
+    sessions.set(id, s);
+    return { id };
+  }
+  // etap 1 (w trakcie wysylania klatek): RGBA -> bezstratny plik tymczasowy
+  function gifArgs1(s) {
+    const o = s.o;
+    return ["-hide_banner", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", `${o.w}x${o.h}`, "-framerate", String(o.fps), "-i", "pipe:0",
+      "-c:v", "ffv1", "-pix_fmt", "bgr0", "-frames:v", String(o.frames), "-f", "matroska", s.mid];
+  }
+  // etap 2: paleta z calego fragmentu; etap 3: GIF z ta paleta (dithering sierra2_4a), zapetlony w nieskonczonosc
+  function gifArgs2(s) { return ["-hide_banner", "-y", "-loglevel", "error", "-i", s.mid, "-vf", "palettegen=max_colors=256:stats_mode=full:reserve_transparent=0", "-frames:v", "1", s.pal]; }
+  function gifArgs3(s) {
+    return ["-hide_banner", "-y", "-loglevel", "error", "-i", s.mid, "-i", s.pal, "-lavfi", "[0:v][1:v]paletteuse=dither=sierra2_4a:diff_mode=rectangle",
+      "-loop", "0", "-f", "gif", s.tmp];
   }
 
   function get(id) { const s = sessions.get(String(id)); if (!s) throw new Error("Nie ma takiej sesji eksportu."); return s; }
@@ -163,9 +207,9 @@ function createVideoExporter({ ffmpegPath, isMedia }) {
   async function start(id) {
     const s = get(id);
     if (s.child) throw new Error("Eksport już wystartował.");
-    if (!s.mix && s.audioBytes < 16) throw new Error("Brak danych audio.");
-    const c = await capabilities();
-    const child = spawn(ffmpegPath, buildArgs(s, c.encoder), { windowsHide: true, stdio: ["pipe", "ignore", "pipe"] });
+    if (!s.gif && !s.mix && s.audioBytes < 16) throw new Error("Brak danych audio.");
+    const args = s.gif ? gifArgs1(s) : buildArgs(s, (await capabilities()).encoder);
+    const child = spawn(ffmpegPath, args, { windowsHide: true, stdio: ["pipe", "ignore", "pipe"] });
     s.child = child;
     child.stderr.on("data", d => { s.err = (s.err + d).slice(-4000); });
     child.stdin.on("error", e => { if (!s.fail) s.fail = "ffmpeg przerwał odbiór klatek (" + e.code + ")."; });
@@ -215,8 +259,18 @@ function createVideoExporter({ ffmpegPath, isMedia }) {
       if (!s.closed) await new Promise(res => { s.waiters.push(res); });
       if (s.cancelled) return { ok: false, cancelled: true };
       if (s.closeCode !== 0) throw new Error("ffmpeg zgłosił błąd: " + (lastErr(s) || ("kod " + s.closeCode)));
+      if (s.gif) {
+        // dlugosc pracy zalezy od liczby klatek: limit czasu z zapasem (min. 2 min)
+        const lim = Math.max(120000, s.o.frames * s.o.w * s.o.h / 2000);
+        const r2 = await run(ffmpegPath, gifArgs2(s), lim);
+        if (s.cancelled) return { ok: false, cancelled: true };
+        if (r2.code !== 0) throw new Error("ffmpeg (paleta GIF) zgłosił błąd: " + String(r2.err).trim().split("\n").slice(-2).join(" ").slice(0, 300));
+        const r3 = await run(ffmpegPath, gifArgs3(s), lim);
+        if (s.cancelled) return { ok: false, cancelled: true };
+        if (r3.code !== 0) throw new Error("ffmpeg (zapis GIF) zgłosił błąd: " + String(r3.err).trim().split("\n").slice(-2).join(" ").slice(0, 300));
+      }
       let st; try { st = fs.statSync(s.tmp); } catch { throw new Error("Nie powstał plik wyjściowy."); }
-      if (st.size < 1000) throw new Error("Plik wyjściowy jest pusty.");
+      if (st.size < (s.gif ? 100 : 1000)) throw new Error("Plik wyjściowy jest pusty.");
       fs.renameSync(s.tmp, s.o.out);
       return { ok: true, out: s.o.out, size: st.size };
     } finally { await cleanup(s); }
@@ -230,7 +284,7 @@ function createVideoExporter({ ffmpegPath, isMedia }) {
     return true;
   }
 
-  return { capabilities, begin, audio, start, frame, finish, cancel, QUALITY, FPS_OK, ABR_OK, _args: buildArgs, _mixGraph: mixGraph };
+  return { capabilities, begin, audio, start, frame, finish, cancel, QUALITY, FPS_OK, ABR_OK, GIF_FPS_OK, _args: buildArgs, _mixGraph: mixGraph, _gifArgs: [gifArgs1, gifArgs2, gifArgs3] };
 }
 
-module.exports = { createVideoExporter, QUALITY };
+module.exports = { createVideoExporter, QUALITY, GIF_FPS_OK };

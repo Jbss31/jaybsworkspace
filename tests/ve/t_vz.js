@@ -78,7 +78,7 @@ const H = require("./harness"), fs = require("fs"), cp = require("child_process"
   // 8. eksport MP4 przez okno eksportu (zakres I-O 1..3 s, 480p)
   await ve.evaluate(async () => { const a = [...VE.assets.values()][0]; await (a.ready || 0); VE.proj.ioIn = 1; VE.proj.ioOut = 3; VE.redraw(); });
   await ve.click("#bexp"); await ve.waitForSelector(".ovl .mbox select");
-  const sels = await ve.$$(".ovl .mbox select"); await sels[0].selectOption("io"); await sels[1].selectOption("480");
+  const sels = await ve.$$(".ovl .mbox select"); await sels[1].selectOption("io"); await sels[2].selectOption("480"); // [0] = Format (MP4 domyślnie)
   await P.waitForTimeout(100); await ve.locator(".ovl .mbox button", { hasText: /Eksportuj/ }).click();
   const t0 = Date.now();
   await ve.waitForFunction(() => !VE.exporting && document.querySelector(".ovl .mbox") && /zakończony|Gotowe|anulowany|Błąd|błąd|nie powiódł/i.test(document.querySelector(".ovl .mbox").textContent), null, { timeout: 240000 }).catch(() => {});

@@ -231,6 +231,10 @@ JI18N.add("en",{
 "Przyciąganie: włączone":"Snap: on","Przyciąganie: wyłączone":"Snap: off",
 "Brak pliku":"File missing","Wczytywanie pliku…":"Loading the file…",
 "Nie udało się odczytać dźwięku z pliku „{0}”.":"Could not read the audio from the file “{0}”.",
-"Cała oś czasu (miks)":"Whole timeline (mix)"
+"Cała oś czasu (miks)":"Whole timeline (mix)",
+"MP4 (wideo z dźwiękiem)":"MP4 (video with sound)","GIF (animacja, bez dźwięku)":"GIF (animation, no sound)","Szerokość":"Width",
+"Eksport wideo (MP4 / GIF)":"Export (MP4 / GIF)","Eksport MP4 / GIF (Ctrl+E)":"Export MP4 / GIF (Ctrl+E)","Tworzenie palety kolorów i zapis GIF…":"Building the colour palette and writing the GIF…",
+"Wynik: GIF {0}×{1} · {2} kl./s · {3} · {4} klatek · zapętlony\nBez dźwięku.":"Result: GIF {0}×{1} · {2} fps · {3} · {4} frames · looping\nNo sound.",
+"Wynik: GIF {0}×{1} · {2} kl./s · {3} · {4} klatek · zapętlony\nBez dźwięku.\n⚠ Długi GIF: plik może mieć nawet ok. {5} MB (zależy od treści). Rozważ krótszy zakres (od I do O) albo mniejszą szerokość.":"Result: GIF {0}×{1} · {2} fps · {3} · {4} frames · looping\nNo sound.\n⚠ Long GIF: the file may be up to about {5} MB (depends on the content). Consider a shorter range (I to O) or a smaller width."
 
 },"pl");
