@@ -193,6 +193,14 @@ Powód: 2026-11-04 do commita na `main` przypadkiem trafił `node_modules` (m.in
   Folder `midi/models/` ma własny `.gitignore` (`*.onnx` itd.), `test-samples/` też.
 - **Claude nie robi `git push`** (ani commitów). Commit i wysyłkę na GitHuba robi użytkownik.
 
+### Foldery i gałęzie (od 2026-11-06)
+Każda gałąź ma własny folder (git worktree). Każdy czat pracuje WYŁĄCZNIE w swoim folderze, na swojej gałęzi, i niczego nie zmienia w pozostałych.
+- `main` → `F:\JAYBS-WORKSPACE\jaybsworkspace` - tylko do testowania całości i łączenia gałęzi; nikt w nim nie pracuje.
+- `video-editor` → `F:\JAYBS-WORKSPACE\jaybsworkspace-video` (wcześniej ta gałąź była w folderze `jaybsworkspace`).
+- `midi-extractor` → `F:\JAYBS-WORKSPACE\jaybsworkspace-midi`.
+- `image-converter` → `F:\JAYBS-WORKSPACE\jaybsworkspace-image`.
+Gałęzie trafiają do `main` przez Pull Request na GitHubie; aktualizacja gałęzi o nowy `main`: w jej folderze `git fetch` + `git merge origin/main`.
+
 ## 11. MIDI Extractor (gałąź `midi-extractor`, folder `F:\JAYBS-WORKSPACE\jaybsworkspace-midi`)
 
 Równolegle inny czat pracuje nad Video Editorem na `main`. Ten moduł: jak najwięcej w nowych plikach, Video Editora nie ruszamy.
@@ -674,7 +682,9 @@ Testy: `bash tests/image/run.sh` – 481 OK; Video Editor `tests/ve` – OK; wsz
 2. Poprawki zauważone przy codziennym używaniu modułu.
 
 ### Podsumowanie dla innych gałęzi (`video-editor`, `midi-extractor`) - stan 2026-11-06
-Wszystko w jednym miejscu; szczegóły w sekcjach wyżej.
+Wszystko w jednym miejscu; szczegóły w sekcjach wyżej. Foldery: `video-editor` → `F:\JAYBS-WORKSPACE\jaybsworkspace-video`,
+`midi-extractor` → `F:\JAYBS-WORKSPACE\jaybsworkspace-midi`, `image-converter` → `F:\JAYBS-WORKSPACE\jaybsworkspace-image`,
+`main` (tylko testy całości i łączenie) → `F:\JAYBS-WORKSPACE\jaybsworkspace` (sekcja 10). Image Converter jest już w `main` (Pull Request #28).
 **Pliki wspólne zmienione przez `image-converter`:**
 - `hub/index.html`: skrypt `../shared/lang/pl.image.js` w `<head>`; zakładka `#t-image` „IMAGE CONVERTER” (po MIDI); kafelek po MIDI;
   `MODS.image`, `NAMES.image`; `syncFs` obejmuje `image`; CSS dla wąskiego okna (`@media(max-width:1120px)` mniejsze odstępy zakładek,
