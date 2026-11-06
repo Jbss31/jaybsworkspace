@@ -59,7 +59,7 @@ async function launch(o = {}) {
   await ctx.addInitScript(INIT);
   await ctx.addInitScript(`try{localStorage.setItem("jaybs_ws_lang",${JSON.stringify(o.lang || "pl")})}catch{}`);
   const page = o.profile && ctx.pages().length ? ctx.pages()[0] : await ctx.newPage();
-  page.on("pageerror", e => errors.push("PAGEERR " + e.message));
+  page.on("pageerror", e => errors.push("PAGEERR " + e.message + " @ " + String(e.stack || "").split("\n").slice(1, 4).map(x => x.trim().replace(/^.*\/(modules|shared|hub)\//, "$1/")).join(" < ")));
   page.on("console", m => { if (m.type() === "error") errors.push("CONSOLE " + m.text().slice(0, 200)); });
   await page.goto("file://" + ROOT + "/hub/index.html");
   await page.waitForTimeout(500);
@@ -81,10 +81,21 @@ async function waitFrame(page, name) {
   }
   throw new Error("brak ramki " + name);
 }
+// Playwright nie przekazuje plików, których ścieżka ma znaki spoza ASCII (np. cudzysłowy „ ” w nazwach bitów) - takie pliki idą jako dane z tą samą nazwą
+const MIME = { mp3: "audio/mpeg", wav: "audio/wav", flac: "audio/flac", m4a: "audio/mp4", ogg: "audio/ogg", opus: "audio/ogg", mp4: "video/mp4", mov: "video/quicktime", webm: "video/webm", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp" };
+// (Playwright nie pozwala mieszać ścieżek i danych w jednym wywołaniu - wtedy wszystkie jako dane)
+function plikiDoPola(names) {
+  const ps = names.map(n => path.isAbsolute(n) ? n : path.join(MEDIA, n));
+  if (ps.every(p => /^[\x20-\x7e]*$/.test(p))) return ps;
+  return ps.map(p => ({ name: path.basename(p), mimeType: MIME[path.extname(p).slice(1).toLowerCase()] || "application/octet-stream", buffer: fs.readFileSync(p) }));
+}
 // import plików przez prawdziwe pole <input type=file>
 async function importMedia(ve, names) {
-  await ve.setInputFiles("#fin", names.map(n => path.join(MEDIA, n)));
-  await ve.waitForFunction(n => { const a = [...VE.assets.values()]; return a.length >= n && a.every(x => x.state === "ready" || x.state === "err"); }, names.length, { timeout: 30000 });
+  // nazwa = media sztuczne, pełna ścieżka = plik użytkownika; dane (plikiDoPola) w porcjach < 45 MB (limit Playwrighta 50 MB)
+  const fl = plikiDoPola(names);
+  if (typeof fl[0] === "string") await ve.setInputFiles("#fin", fl);
+  else { let part = [], sz = 0; for (const f of fl) { if (part.length && sz + f.buffer.length > 45e6) { await ve.setInputFiles("#fin", part); part = []; sz = 0; } part.push(f); sz += f.buffer.length; } if (part.length) await ve.setInputFiles("#fin", part); }
+  await ve.waitForFunction(n => { const a = [...VE.assets.values()]; return a.length >= n && a.every(x => x.state === "ready" || x.state === "err"); }, names.length, { timeout: +process.env.JIMPORT_MS || 180000 }); // długie bity: analiza tempa trwa
   return ve.evaluate(() => [...VE.assets.values()].map(a => ({ id: a.id, name: a.name, state: a.state, msg: a.msg, kind: a.kind })));
 }
 // pozycja elementu ramki w układzie strony (do prawdziwej myszy)
@@ -102,4 +113,4 @@ function checker(name) {
   };
   return { ok, done };
 }
-module.exports = { launch, importMedia, box, checker, ROOT, OUT, MEDIA, FF };
+module.exports = { plikiDoPola, launch, importMedia, box, checker, ROOT, OUT, MEDIA, FF };
