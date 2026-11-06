@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Jaybs Workspace</title>
-<script src="../shared/i18n.js"></script><script src="../shared/tips.js"></script><script src="../shared/lang/pl.js"></script><script src="../shared/lang/pl.midi.js"></script>
+<script src="../shared/i18n.js"></script><script src="../shared/tips.js"></script><script src="../shared/lang/pl.js"></script><script src="../shared/lang/pl.midi.js"></script><script src="../shared/lang/pl.image.js"></script>
 <style>
 :root{--bg:#17181c;--pg:#26282f;--hi:#4a4e5a;--lo:#0c0d10;--lcd:#9dff5e;--lcdbg:#0a1608;--acc:#ff9d2e;--tx:#c9ccd6;--tbar:#444;--tbt:#fff;--r:0px;--pacc:#ff9d2e;--lacc:#ff9d2e;--font:"Lucida Console","Courier New",monospace}
 *{box-sizing:border-box}
@@ -17,6 +17,8 @@ button:focus-visible,select:focus-visible{outline:1px dashed var(--acc)}
 #tabs .sp{flex:1}
 #tabs{min-width:0}#tabs select{flex:0 1 auto;min-width:64px;text-overflow:ellipsis}
 #tabs button,#tabs select{height:30px;padding-top:0;padding-bottom:0;line-height:1}
+@media(max-width:1120px){#tabs button{padding-left:6px;padding-right:6px}}
+@media(max-width:1000px){#tabs label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
 .open{height:42px;padding-top:0;padding-bottom:0}
 #mini button{height:34px}
 #mlcd{height:38px}
@@ -56,6 +58,7 @@ body[data-theme="10"]{text-shadow:0 0 5px #ff9a0055}
  <button id="t-loudness" role="tab" data-v="loudness">LUFS METER</button>
  <button id="t-converter" role="tab" data-v="converter">AUDIO CONVERTER</button>
  <button id="t-midi" role="tab" data-v="midi">MIDI EXTRACTOR</button>
+ <button id="t-image" role="tab" data-v="image">IMAGE CONVERTER</button>
  <span class="sp"></span>
  <label for="tipsel" title="How hints are shown when you hover over a control">Hints&nbsp;</label><select id="tipsel" title="How hints are shown when you hover over a control"><option value="bubble">Bubble</option><option value="panel">Bottom panel</option><option value="both">Bubble + panel</option><option value="off">Off</option></select>&nbsp;&nbsp;
  <label for="theme">Theme (F8)&nbsp;</label><select id="theme"></select>
@@ -79,6 +82,9 @@ body[data-theme="10"]{text-shadow:0 0 5px #ff9a0055}
  <section class="card bevel"><div class="lcd inset"><b>MIDI EXTRACTOR</b><p>Pull the notes out of any sample: every detected note is shown on a heat map and you choose which ones to keep. Built-in stem separation.</p>
    <ul><li>audio → MIDI: melodies, bass lines, chords</li><li>heat map, threshold slider, note editing</li><li>export .mid or drag straight into your DAW</li></ul></div>
   <button class="open" data-open="midi">OPEN ▶</button></section>
+ <section class="card bevel"><div class="lcd inset"><b>IMAGE CONVERTER</b><p>Convert, resize and compress images in bulk: PNG, JPG, WebP, AVIF, GIF, TIFF, BMP, ICO, with a before/after preview.</p>
+   <ul><li>size presets: 3000×3000 cover, YouTube, Instagram</li><li>quality per format, file size estimate</li><li>batch queue, folders, metadata and GPS removal</li></ul></div>
+  <button class="open" data-open="image">OPEN ▶</button></section>
 </div>
 <div id="views" class="hide"></div>
 <div id="foot" class="bevel">
@@ -93,8 +99,10 @@ body[data-theme="10"]{text-shadow:0 0 5px #ff9a0055}
 "use strict";
 const $=id=>document.getElementById(id);
 const I=window.JI18N;
-const T=window.JTHEMES, MODS={visualizer:"../modules/visualizer/index.html",videoeditor:"../modules/videoeditor/index.html",renamer:"../modules/renamer/index.html",loudness:"../modules/loudness/index.html",converter:"../modules/converter/index.html",midi:"../modules/midi/index.html"};
+const T=window.JTHEMES, MODS={visualizer:"../modules/visualizer/index.html",videoeditor:"../modules/videoeditor/index.html",renamer:"../modules/renamer/index.html",loudness:"../modules/loudness/index.html",converter:"../modules/converter/index.html",midi:"../modules/midi/index.html",image:"../modules/image/index.html"};
 const frames={}; let cur="hub", last="visualizer", theme=0;
+// „Wyślij do…”: pliki z jednego modułu do drugiego (kto może wysłać -> dokąd); ready = moduł wysłał jaybs-ready, pend = czeka na gotowość
+const SEND={image:["visualizer","converter","renamer"],renamer:["converter"]}, ready={}, pend={};
 const RPC=new Set(["chooseFolder","fileStart","fileChunk","fileEnd","chooseZip","zipStart","zipAdd","zipChunk","zipFinish"]);
 T.names.forEach((n,i)=>{const o=document.createElement("option");o.value=i;o.textContent=n;$("theme").appendChild(o)});
 function applyTheme(i,from){
@@ -135,7 +143,21 @@ addEventListener("message",async e=>{
   else if(d.type==="jaybs-back")show("hub");
   else if(d.type==="jaybs-key"){if(d.key==="F8")nextTheme();else if(d.key==="F2")show("hub");else if(d.key==="F3")I.openDialog()}
   else if(d.type==="jaybs-theme-set")applyTheme(d.i,e.source);
-  else if(d.type==="jaybs-ready"){e.source.postMessage({type:"jaybs-theme",i:theme},"*");e.source.postMessage({type:"jaybs-lang",lang:I.lang},"*");e.source.postMessage({type:"jaybs-tips",mode:JTIPS.mode},"*")}
+  else if(d.type==="jaybs-ready"){ready[src]=true;for(const m of pend[src]||[])e.source.postMessage(m,"*");delete pend[src];e.source.postMessage({type:"jaybs-theme",i:theme},"*");e.source.postMessage({type:"jaybs-lang",lang:I.lang},"*");e.source.postMessage({type:"jaybs-tips",mode:JTIPS.mode},"*")}
+  else if(d.type==="jaybs-send"){
+    const to=d.to;if(!(SEND[src]||[]).includes(to)||!MODS[to]||!Array.isArray(d.files))return;
+    // dwa rodzaje: bajty pliku (data, do 20 × 64 MB) albo plik z dysku (File - ścieżkę ustala hub, do 500), z nową nazwą outName
+    const files=d.files.slice(0,500).map(f=>{
+      if(f&&typeof File!=="undefined"&&f.file instanceof File){const p=window.jaybs&&window.jaybs.pathsFor?window.jaybs.pathsFor([f.file])[0]:"";
+        return p?{name:f.file.name.slice(0,200),mime:String(f.file.type||"").slice(0,40),path:p,data:null,outName:typeof f.outName==="string"?f.outName.slice(0,200):""}:null}
+      if(f&&typeof f.name==="string"&&ArrayBuffer.isView(f.data)&&f.data.byteLength<=64*1048576)return{name:f.name.slice(0,200),mime:String(f.mime||"").slice(0,40),path:typeof f.path==="string"?f.path.slice(0,1024):"",data:f.data};
+      return null}).filter(Boolean).filter((f,i,a)=>f.data===null||a.slice(0,i).filter(x=>x.data!==null).length<20);
+    if(!files.length)return;
+    const cv=d.cover&&typeof d.cover.path==="string"&&d.cover.path?{name:String(d.cover.name||"").slice(0,200),path:d.cover.path.slice(0,1024)}:null;
+    const m={type:"jaybs-receive",from:src,purpose:String(d.purpose||"").slice(0,20),files,cover:cv};
+    show(to);
+    if(ready[to]&&frames[to])frames[to].contentWindow.postMessage(m,"*");else(pend[to]=pend[to]||[]).push(m);
+  }
   else if(d.type==="jaybs-conv"){
     const reply=o=>e.source.postMessage(Object.assign({type:"jaybs-rpc-result",id:d.id},o),"*");
     const OK=["caps","probe","plan","start","cancel","pickFiles","pickDir","reveal","pathsFor"];
@@ -165,6 +187,15 @@ addEventListener("message",async e=>{
     try{const r=await window.jaybs.midi(d.name,d.args);r.ok?reply({ok:true,value:r.value}):reply({ok:false,err:r.err})}
     catch(err){reply({ok:false,err:String(err&&err.message||err)})}
   }
+  else if(d.type==="jaybs-img"){
+    const reply=o=>e.source.postMessage(Object.assign({type:"jaybs-img-result",id:d.id},o),"*");
+    if(src!=="image"||!["caps","scan","probe","thumb","preview","estimate","region","start","zip","readOut","exportPresets","importPresets","cancel","pickFiles","pickFolder","pickDir","reveal","pathsFor"].includes(d.name)||!Array.isArray(d.args))return reply({ok:false,err:"Rejected"});
+    if(!window.jaybs||!window.jaybs.img)return reply({ok:false,err:"The image converter only works inside the Jaybs Workspace app."});
+    try{
+      if(d.name==="pathsFor"){const fl=d.args[0];if(!Array.isArray(fl)||fl.length>5000||!fl.every(f=>f instanceof File))return reply({ok:false,err:"Rejected"});reply({ok:true,value:window.jaybs.pathsFor(fl)});return}
+      const r=await window.jaybs.img(d.name,d.args);r.ok?reply({ok:true,value:r.value}):reply({ok:false,err:r.err})}
+    catch(err){reply({ok:false,err:String(err&&err.message||err)})}
+  }
   else if(d.type==="jaybs-rpc"){
     const reply=(o)=>e.source.postMessage(Object.assign({type:"jaybs-rpc-result",id:d.id},o),"*");
     if(src!=="renamer"||!RPC.has(d.name)||!Array.isArray(d.args))return reply({ok:false,err:"Rejected"});
@@ -173,18 +204,19 @@ addEventListener("message",async e=>{
     catch(err){reply({ok:false,err:String(err&&err.message||err)})}
   }
 });
+if(window.jaybs&&window.jaybs.onImg)window.jaybs.onImg(ev=>{const f=frames.image;if(f&&f.contentWindow)f.contentWindow.postMessage({type:"jaybs-img-event",ev},"*")});
 if(window.jaybs&&window.jaybs.onConv)window.jaybs.onConv(ev=>{const f=frames.converter;if(f&&f.contentWindow)f.contentWindow.postMessage({type:"jaybs-conv-event",ev},"*")});
 // F11 toggles window fullscreen. "Stage fullscreen" applies only to the Audio Visualizer module when it is open.
 let isFs=false;
 function syncFs(){
-  const on=isFs&&(cur==="visualizer"||cur==="midi");
+  const on=isFs&&(cur==="visualizer"||cur==="midi"||cur==="image");
   document.body.classList.toggle("fs",on);
   if(frames.visualizer&&frames.visualizer.contentWindow)frames.visualizer.contentWindow.postMessage({type:"jaybs-fs",on},"*");
 }
 window.__syncFs=syncFs;
 if(window.jaybs&&window.jaybs.onFullscreen)window.jaybs.onFullscreen(on=>{isFs=!!on;syncFs()});
 // ---------- mini player and playback exclusivity ----------
-const NAMES={visualizer:"Audio Visualizer",videoeditor:"Video Editor",renamer:"Beat Renamer",loudness:"LUFS Meter",converter:"Audio Converter",midi:"MIDI Extractor"};
+const NAMES={visualizer:"Audio Visualizer",videoeditor:"Video Editor",renamer:"Beat Renamer",loudness:"LUFS Meter",converter:"Audio Converter",midi:"MIDI Extractor",image:"Image Converter"};
 const now={};let active=null;
 const mt=s=>{s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 function sendCmd(mod,cmd){const f=frames[mod];if(f&&f.contentWindow)f.contentWindow.postMessage({type:"jaybs-cmd",cmd},"*")}
