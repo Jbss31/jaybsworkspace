@@ -11,6 +11,8 @@
 **Etap 30 (2026-11-06, zgoda użytkownika na pytania 5 i 6):** (a) tempo w VE liczone algorytmem Beat Renamera + poprawka dokładności siatki
 (wcześniej wszystkie tempa o ~0,25% za wysokie — siatka rozjeżdżała się o ok. 0,4 s na 3 min), (b) import SVG. Szczegóły w sekcji 4.
 Uwaga: commit 29b (pliki testów) NIE dotarł na GitHuba 2026-11-06 — pliki są w folderze, ponowiony w bloku komend etapu 30.
+**Etap 30c (poprawka po teście użytkownika 2026-11-06 22:13: „nie widzę beatów, guzik jakby nie działał”; Ctrl+Shift+D i SVG działają):**
+siatka beatów widoczna przy każdym przybliżeniu (sekcja 4, „Etap 30c”); przy okazji naprawiony rzadki błąd konsoli przy starcie VE.
 
 **Gdzie skończyłem (wieczór, nowy czat):** etap 29 — **system samodzielnego testowania + tryb diagnostyczny** (zadanie A z przekazania).
 Etapy 27 i 28 są już na GitHubie (`video-editor`, commity `0e2ef0a`, `8488bda`, `44c15ad`); dysk = GitHub sprawdzone przed startem.
@@ -224,12 +226,26 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
   „To nie jest poprawny plik SVG.”; `.svgz` — „Nieobsługiwany plik”. README: akapit na końcu. Testy: `t_svg.js` (nowy), `t_bpm.js` (siatka do końca
   utworu, dźwięk 11 025 Hz jak w programie), `t_scen.js` (bez starego sprawdzenia „SVG nieobsługiwany”).
 
+- Etap 30c (2026-11-06, po teście użytkownika): **beaty na osi nie były widoczne** — rysowały się dopiero powyżej 25 px/s (bit 2–3 min w widoku
+  całości ma ok. 10 px/s), prawie przezroczyste (7%) i jako wykryte uderzenia zamiast siatki tempa; przycisk „Beaty” wyglądał na martwy.
+  Teraz (`ve-tl.js`, `ve-core.js`): `VE.rebuildBeats` liczy też `VE.grid` (siatka tempa z `VE.gridTimes` — funkcja istniała, ale nie była używana)
+  z klipów z dźwiękiem (bez wyciszonych); oś rysuje beaty (kolor tekstu, 20%) i takty (akcent, 35%) przy każdym przybliżeniu — gdy beaty
+  gęściej niż co 6 px, tylko takty; gdy takty gęściej niż co 8 px, co 2./4./… takt (`TL.gridEvery`); znaczniki na linijce dla tych samych linii;
+  przyciąganie także do widocznych linii siatki (`TL.gridShown`). Bez siatki (plik < ok. 7 s) — wykryte uderzenia jak dawniej (od 25 px/s).
+  Przycisk „Beaty” bez niczego do pokazania: komunikat. Koszt rysowania siatki: niemierzalny (< 1 ms na klatkę osi).
+  **Rzadki błąd konsoli „Cannot read properties of null (reading 'clips')”** (ok. 1 na 6 startów, także w wersji sprzed etapu 29):
+  `TL.endT` → `VE.projDur()` przy starcie, zanim powstanie projekt (ślad z nowego zapisu błędów w testach: `ve-tl.js:32` → `ve-core.js:40`) —
+  zabezpieczenie `VE.proj&&` w `TL.endT`. Test `t_app`: beaty widoczne w widoku całości + przycisk; kryterium Visualizer+ w Electronie
+  = mediana pomiarów co 0,25 s (pojedynczy pomiar trafiał czasem na zaprojektowany przeskok silnika w wolnym środowisku — porównanie
+  ze starszą wersją programu: ta sama niestabilność, nie regresja).
+
 ### Czeka na test użytkownika (w prawdziwym programie)
 - Etapy 16–18: użytkownik sprawdził 2026-11-05 — działają. Visualizer+ „działa średnio” (dwa błędy poniżej).
 - Etapy 22, 23 i 24 — użytkownik potwierdził 2026-11-06, że działają.
 - Etap 27 (eksport GIF) — czeka na test użytkownika.
 - Etap 28 (kilka klipów Visualizer+: przejście na tej samej ścieżce, nakładanie na osobnych ścieżkach) — czeka na test użytkownika.
 - Etap 29 — tryb diagnostyczny: Ctrl+Shift+D w VE, odtworzyć projekt, „Zapisz log” (czy plik się zapisuje i ma rozsądne liczby na Windows).
+- Etap 30c — beaty widoczne bez przybliżania (takty), po przybliżeniu każdy beat; przycisk „Beaty” włącza/wyłącza.
 - Etap 30 — beaty na osi dla kilku bitów (np. trap2, boombap1: linie beatów na uderzeniach do końca utworu); import pliku .svg i eksport.
 
 ### W trakcie (plan zatwierdzony 2026-11-05)
@@ -259,7 +275,10 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
 - Narzędzie testowe (nie program): Playwright nie przekazuje plików, których ścieżka ma znaki spoza ASCII (cudzysłowy „ ” w nazwach bitów) —
   testy podają je jako dane z tą samą nazwą. Dlatego nazw bitów z „ ” nie da się sprawdzić w teście aplikacji Electron ze ścieżką (kopiowane pod
   prostą nazwą); na Windows ścieżki z takimi znakami trzeba sprawdzić ręcznie (import bitu „@jaybs … “trap…”” + eksport MP4 z dźwiękiem).
-- Raz (na ok. 15 przebiegów `t_app`) w konsoli pojawił się błąd „Cannot read properties of null (reading 'clips')” — nie udało się go powtórzyć;
+- (obserwacja 2026-11-06, Visualizer, nie VE) Tryb „808 Wheel” (`bass808`) stoi zupełnie nieruchomo, gdy nie rozpozna nuty basu 808
+  (YIN 28–145 Hz, pewność > 0,7). Na bicie trap4 dzieje się tak przez większość czasu, mimo że bas gra (ok. −11 dB) — koło rusza się
+  tylko w niektórych fragmentach. Test losowy traktuje to jako informację. Ewentualna poprawa wykrywania — tylko po zgodzie (plik Visualizera).
+- [NAPRAWIONE w etapie 30c] Raz (na ok. 15 przebiegów `t_app`) w konsoli pojawił się błąd „Cannot read properties of null (reading 'clips')” — nie udało się go powtórzyć;
   testy zapisują teraz przy błędzie konsoli miejsce w kodzie (plik i linia), następne wystąpienie wskaże źródło.
 
 - Visualizer+: ukryty silnik działa w TYM SAMYM wątku co Video Editor (ramki z tego samego źródła `file://`). W środowisku testowym
@@ -471,6 +490,7 @@ Cel: Claude testuje sam, użytkownik sprawdza tylko na końcu serii zmian.
 | 2026-11-06 | 28 | `modules/videoeditor/ve-vz.js`, `modules/videoeditor/ve-render.js`, `modules/visualizer/vzhost.js`, `tests/ve/t_vz_wiele.js` (nowy), `tests/ve/run.sh`, `PROJEKT.md` | Kilka klipów Visualizer+ naraz: zasięg silnika z przejściami, kolejka zleceń w silniku, zakryte warstwy nie są liczone. |
 | 2026-11-06 | 29 | `modules/videoeditor/ve-diag.js` (nowy), `ve-app.js`, `ve-render.js`, `ve-vz.js`, `index.html`, `shared/lang/en.videoeditor.js`, `tests/ve/*` (`narzedzia.js`, `t_app.js`, `t_scen.js`, `t_losowe.js`, `t_bpm.js`, `t_motywy.js` nowe; `harness.js`, `run.sh`), `PROJEKT.md` | System samodzielnego testowania (Electron, pliki użytkownika, losowe Visualizer+ z seedem, motywy × języki, tempo) + tryb diagnostyczny Ctrl+Shift+D. |
 | 2026-11-06 | 30 | `modules/videoeditor/ve-media.js`, `ve-tl.js`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_svg.js` (nowy), `t_bpm.js`, `t_scen.js`, `run.sh`, `narzedzia.js`, `PROJEKT.md` | Tempo algorytmem Beat Renamera + dokładna siatka beatów; import SVG. |
+| 2026-11-06 | 30c | `modules/videoeditor/ve-tl.js`, `ve-core.js`, `ve-app.js`, `shared/lang/en.videoeditor.js`, `tests/ve/t_app.js`, `PROJEKT.md` | Siatka beatów widoczna przy każdym przybliżeniu (takty/beaty), przyciąganie do niej, komunikat przycisku „Beaty”; poprawka błędu przy starcie (`TL.endT`). |
 
 ## 10. Zmiany we wspólnych plikach
 
@@ -492,6 +512,7 @@ konfiguracja repozytorium) — plik, co zmieniono i po co. Ułatwia łączenie z
 | 2026-11-06 | `shared/lang/en.videoeditor.js` | Etap 29: tłumaczenia trybu diagnostycznego (ok. 40 krótkich tekstów) dopisane na końcu słownika z komentarzem; poprzedni ostatni wpis dostał przecinek. | Panel diagnostyki i opis skrótu po angielsku. |
 | 2026-11-06 | `shared/lang/en.videoeditor.js` | Etap 30: jedno tłumaczenie na końcu („To nie jest poprawny plik SVG.”). | Komunikat importu SVG po angielsku. |
 | 2026-11-06 | `README.txt` | Etap 30: akapit na końcu (SVG, beaty jak w Beat Renamerze, Ctrl+Shift+D). | Instrukcja dla użytkownika. |
+| 2026-11-06 | `shared/lang/en.videoeditor.js` | Etap 30c: jedno tłumaczenie na końcu (komunikat przycisku „Beaty”). | Komunikat po angielsku. |
 
 Pliki wspólne programu (hub, `shared/*`, `main.js`, `preload.js`, `host.js`, `package.json`, `.github/`) — od przejęcia zmieniony
 `shared/lang/en.videoeditor.js` (etapy 23, 24, 27), `main.js` (etap 27, `pickSave` z opcją GIF), `README.txt` (etap 27) — wpisy w tabeli wyżej;
