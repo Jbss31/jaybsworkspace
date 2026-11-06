@@ -200,7 +200,8 @@ const KEYS=[
  {id:"x4",label:"hub",keys:["F2"],group:GK.sys,fixed:true},
  {id:"x5",label:"język",keys:["F3"],group:GK.sys,fixed:true},
  {id:"x6",label:"motyw",keys:["F8"],group:GK.sys,fixed:true},
- {id:"x7",label:"pełny ekran",keys:["F11"],group:GK.sys,fixed:true}
+ {id:"x7",label:"pełny ekran",keys:["F11"],group:GK.sys,fixed:true},
+ {id:"x8",label:"tryb diagnostyczny",keys:["Ctrl+Shift+D"],group:GK.sys,fixed:true}
 ];
 JKEYS.define("videoeditor",KEYS);
 const KS_PL={title:"Skróty klawiszowe",note:"Kliknij skrót, a potem naciśnij nową kombinację klawiszy. Esc anuluje, Backspace usuwa skrót. F1, F2, F3, F8 i F11 są zarezerwowane.",reset:"Przywróć domyślne",close:"Zamknij",press:"Naciśnij klawisz…",reserved:"Ten klawisz jest zarezerwowany przez program.",fixed:"Ten skrót jest stały dla: ",taken:"Odebrano skrót akcji: ",cleared:"Skrót usunięty.",restored:"Przywrócono domyślne.",clickTip:"Kliknij, a potem naciśnij nową kombinację klawiszy",fixedTip:"Ten skrót jest stały",resetOne:"Przywróć domyślny skrót tej akcji"};
@@ -224,6 +225,7 @@ addEventListener("keydown",e=>{
  const tg=e.target,typing=tg&&(tg.tagName==="INPUT"&&tg.type!=="range"&&tg.type!=="checkbox"&&tg.type!=="color"||tg.tagName==="TEXTAREA"||tg.tagName==="SELECT"||tg.isContentEditable);
  if(e.key==="F2"){e.preventDefault();if(EMB)parent.postMessage({type:"jaybs-back"},"*");return}
  if(e.key==="F8"){e.preventDefault();if(EMB)parent.postMessage({type:"jaybs-key",key:"F8"},"*");else setTheme((themeI+1)%TN.length);return}
+ if((e.ctrlKey||e.metaKey)&&e.shiftKey&&!e.altKey&&e.code==="KeyD"){e.preventDefault();VE.diag&&VE.diag.toggle();return} // tryb diagnostyczny (ve-diag.js); stały skrót, poza edytorem skrótów
  if(document.querySelector(".ovl"))return;
  const id=JKEYS.actionFor("videoeditor",e),ctrl=e.ctrlKey||e.metaKey;
  if(id==="esc"){if(!typing){if(VE.TL.tool==="blade")setTool("select");else VE.select([])}return}

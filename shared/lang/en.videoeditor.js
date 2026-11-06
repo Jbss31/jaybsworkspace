@@ -235,6 +235,14 @@ JI18N.add("en",{
 "MP4 (wideo z dźwiękiem)":"MP4 (video with sound)","GIF (animacja, bez dźwięku)":"GIF (animation, no sound)","Szerokość":"Width",
 "Eksport wideo (MP4 / GIF)":"Export (MP4 / GIF)","Eksport MP4 / GIF (Ctrl+E)":"Export MP4 / GIF (Ctrl+E)","Tworzenie palety kolorów i zapis GIF…":"Building the colour palette and writing the GIF…",
 "Wynik: GIF {0}×{1} · {2} kl./s · {3} · {4} klatek · zapętlony\nBez dźwięku.":"Result: GIF {0}×{1} · {2} fps · {3} · {4} frames · looping\nNo sound.",
-"Wynik: GIF {0}×{1} · {2} kl./s · {3} · {4} klatek · zapętlony\nBez dźwięku.\n⚠ Długi GIF: plik może mieć nawet ok. {5} MB (zależy od treści). Rozważ krótszy zakres (od I do O) albo mniejszą szerokość.":"Result: GIF {0}×{1} · {2} fps · {3} · {4} frames · looping\nNo sound.\n⚠ Long GIF: the file may be up to about {5} MB (depends on the content). Consider a shorter range (I to O) or a smaller width."
-
+"Wynik: GIF {0}×{1} · {2} kl./s · {3} · {4} klatek · zapętlony\nBez dźwięku.\n⚠ Długi GIF: plik może mieć nawet ok. {5} MB (zależy od treści). Rozważ krótszy zakres (od I do O) albo mniejszą szerokość.":"Result: GIF {0}×{1} · {2} fps · {3} · {4} frames · looping\nNo sound.\n⚠ Long GIF: the file may be up to about {5} MB (depends on the content). Consider a shorter range (I to O) or a smaller width.",
+/* ---- tryb diagnostyczny (Ctrl+Shift+D, ve-diag.js) ---- */
+"DIAGNOSTYKA":"DIAGNOSTICS","Zapisz log":"Save log","Zapisz dane diagnostyczne do pliku (do zgłoszenia błędu)":"Save the diagnostic data to a file (for a bug report)",
+"Wyzeruj":"Reset","Wyzeruj liczniki diagnostyki":"Reset the diagnostic counters","Zamknij diagnostykę (Ctrl+Shift+D)":"Close diagnostics (Ctrl+Shift+D)",
+"Log diagnostyczny zapisany: {0}":"Diagnostic log saved: {0}","tryb diagnostyczny":"diagnostic mode",
+"przejście":"transition","zamknięty":"closed","błąd":"error","gotowy (koniec)":"done (end)","rozbieg":"warming up","liczy":"computing","czeka":"waiting",
+"odtwarzanie":"playing","pauza":"paused","odstęp":"interval","śr.":"avg","długie (>50 ms)":"long (>50 ms)","Rysowanie klatki":"Frame drawing",
+"Warstwy (ms: ostatnio / śr. / max)":"Layers (ms: last / avg / max)","sesje":"sessions","podgląd":"preview","zakryty":"covered","poza zakresem":"out of range",
+"miks":"mix","plik":"file","kl./s":"fps","opóźnienie":"delay","restarty":"restarts","błędy":"errors","elementy":"elements","grają":"playing",
+"plik(ów)":"file(s)","okna miksu":"mix windows","liczone":"computed","rozjazd":"drift","okno miksu":"mix window","Pamięć":"Memory"
 },"pl");

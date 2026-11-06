@@ -193,16 +193,19 @@ R.render=function(ctx,tm,W,H,pool){
    const c=it.c,amt=clamp(VE.val(c,"amt",tm),0,1);
    FX.fxApply(ctx,VE.fxEval(c,tm),amt,tm,W,H);continue;
   }
+  const q0=R.dgL?performance.now():0; // tryb diagnostyczny (ve-diag.js): czas rysowania warstwy
   if(it.kind==="clip"){
    sz(LA,W,H);const g=LA.getContext("2d");g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation="copy";g.fillStyle="rgba(0,0,0,0)";g.fillRect(0,0,W,H);g.globalCompositeOperation="source-over";
    drawLayer(g,it.c,tm,W,H,pool);
    ctx.drawImage(LA,0,0);
+   if(R.dgL)R.dgL(it,performance.now()-q0,pool);
   }else{
    sz(LA,W,H);sz(LB,W,H);sz(TL,W,H);
    for(const [cn,c] of [[LA,it.a],[LB,it.b]]){const g=cn.getContext("2d");g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation="copy";g.fillStyle="rgba(0,0,0,0)";g.fillRect(0,0,W,H);g.globalCompositeOperation="source-over";drawLayer(g,c,tm,W,H,pool)}
    const t=TL.getContext("2d");t.setTransform(1,0,0,1,0,0);t.globalCompositeOperation="copy";t.fillStyle="rgba(0,0,0,0)";t.fillRect(0,0,W,H);t.globalCompositeOperation="source-over";
    FX.drawTrans(t,LA,LB,it.p,it.t.type,W,H,tm);
    ctx.drawImage(TL,0,0);
+   if(R.dgL)R.dgL(it,performance.now()-q0,pool);
   }
  }
  ctx.restore();

@@ -71,10 +71,10 @@ addEventListener("message",e=>{
  else if(d.type==="vz-audio-ok"){const w=s.audio.get(d.key);if(w){w.ok=true;w.res&&w.res(d)}}
  else if(d.type==="vz-audio-err"){const w=s.audio.get(d.key);if(w&&w.rej)w.rej(new Error(d.err||"Błąd dźwięku"))}
  else if(d.type==="vz-frame"){const r=s.run;if(!r||r.id!==d.id)return;
-  r.frames.set(d.n,new ImageData(new Uint8ClampedArray(d.buf),d.w,d.h));r.count=Math.max(r.count,d.n+1);if(!r.tFirst)r.tFirst=performance.now();r.wake();
+  r.frames.set(d.n,new ImageData(new Uint8ClampedArray(d.buf),d.w,d.h));r.count=Math.max(r.count,d.n+1);if(!r.tFirst)r.tFirst=performance.now();r.got=(r.got||0)+1;r.wake();
   if(r.pv&&VE.rerender)VE.rerender()}
  else if(d.type==="vz-done"){const r=s.run;if(r&&r.id===d.id){r.done=true;r.wake()}}
- else if(d.type==="vz-err"){const r=s.run;s.err=d.err||"Błąd";if(r&&(r.id===d.id||true)){r.err=s.err;r.wake()}if(VE.rerender)VE.rerender()}
+ else if(d.type==="vz-err"){const r=s.run;s.err=d.err||"Błąd";if(VZ.onErr)VZ.onErr(s,s.err);if(r&&(r.id===d.id||true)){r.err=s.err;r.wake()}if(VE.rerender)VE.rerender()}
 });
 /* ---------- dzwiek: dekodowany RAZ na uruchomienie programu (w VE), silniki dostaja gotowe probki (PCM) ----------
    Wczesniej kazdy silnik czytal caly plik wideo (setki MB) i dekodowal go od nowa - stad przerwy na granicach klipow. */
@@ -103,6 +103,7 @@ function pcmOf(a){
  return e.p;
 }
 VZ.pcmOf=pcmOf;
+VZ.pcmInfo=()=>({n:PCM.size,bytes:pcmBytes}); // tryb diagnostyczny
 /* ---------- zrodlo "Cala os czasu (miks)": Visualizer slucha wszystkiego, co gra na osi ----------
    Te same zasady co dzwiek eksportu (VE.audioItems): klipy audio i dzwiek wideo, glosnosc, wyciszenie (klip/sciezka), fade'y, odwrocenie, tempo.
    Roznica: tempo inne niz 1x zmienia tu tez wysokosc dzwieku (eksport zachowuje wysokosc) - wplywa tylko na obraz, nie na dzwiek filmu.
@@ -192,7 +193,7 @@ function mixPcm(w0,w1,sig){
  if(MIX.size>3){const old=[...MIX.entries()].sort((x,y)=>x[1].used-y[1].used);for(let i=0;MIX.size>3&&i<old.length;i++)if(old[i][0]!==key)MIX.delete(old[i][0])}
  return{key,p:e.p};
 }
-VZ.mixPcm=mixPcm;VZ.mixWin=mixWin;
+VZ.mixPcm=mixPcm;VZ.mixWin=mixWin;VZ.mixKeys=()=>[...MIX.keys()];
 function hsh(t){let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)+t.length}
 // zrodlo klipu dla chwili Ta: {key, off (czas zrodla na poczatku bufora), tMin, tEnd, get()}
 // Ta = czas w zrodle: dla pliku - czas w pliku, dla miksu - czas osi
@@ -228,7 +229,7 @@ function startRun(s,c,src,o){
  r.wake=()=>{const w=r.wk;r.wk=[];w.forEach(f=>f())};
  r.wait=()=>new Promise(res=>r.wk.push(res));
  r.fail=()=>{r.err=r.err||"przerwano";r.wake()};
- s.run=r;s.err="";
+ s.run=r;s.err="";if(VZ.onRun)VZ.onRun(s,r,c); // tryb diagnostyczny (ve-diag.js): licznik startów silnika
  ensureAudio(s,src).then(()=>{
   if(s.run!==r||s.dead)return;
   r.limit=Math.max(r.limit,o.limit0); // limit wyslany wczesniej (setLimit) nie moze zostac obnizony
