@@ -24,7 +24,7 @@ const { makeSamples } = require("./samples");
   await fr.press("#report button.pri", "Escape");
   await fr.click("#qlist .row:nth-child(3)"); await fr.waitForFunction(() => document.getElementById("pbusy").hidden && /^JPG · 1200/.test(document.getElementById("fA").textContent), null, { timeout: 20000 });
   await fr.click("#zIn"); await fr.click("#zIn"); await page.mouse.move(5, 5);
-  // opcjonalnie: inna zakładka ustawień (TAB=size|edit|out|meta|ico|mark|names) z przykładowymi ustawieniami
+  // opcjonalnie: inna zakładka ustawień (TAB=size|edit|out|meta|ico|mark|names|presets) z przykładowymi ustawieniami
   const TAB = process.env.TAB;
   await page.evaluate(() => JI18N.setLang("en", { broadcast: true })); await page.waitForTimeout(200);
   if (TAB === "size") { await fr.click("[data-tab=size]"); await fr.selectOption("#panel select >> nth=0", "igpt"); await page.waitForTimeout(800); }
@@ -33,6 +33,7 @@ const { makeSamples } = require("./samples");
   if (TAB === "meta") { await fr.click("[data-tab=meta]"); await fr.click("#panel label.chk >> nth=0"); await fr.selectOption("#panel select >> nth=0", "keep"); await page.waitForTimeout(800); }
   if (TAB === "mark") { await fr.click("[data-tab=mark]"); await fr.click("#panel .seg button:has-text('text')"); await fr.fill("#mtext", "© Jaybs 2026"); await fr.click("#panel .pgrid button >> nth=8"); await fr.click("#zFit").catch(() => {}); await page.waitForTimeout(1500); }
   if (TAB === "names") { await fr.click("[data-tab=out]"); await fr.fill("#ipat", "{name}_{w}x{h}"); await fr.click("#panel label.chk:has-text('Pack into a ZIP file')"); await page.waitForTimeout(400); }
+  if (TAB === "presets") { await fr.selectOption("#sPreset", "b-spotify"); await page.waitForTimeout(1500); }
   if (TAB === "ico") { await fr.selectOption("#panel select >> nth=0", "ico"); await page.waitForTimeout(1200); }
   const n = await page.evaluate(() => JTHEMES.names.length);
   for (const lang of ["en", "pl"]) {

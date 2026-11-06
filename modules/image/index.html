@@ -75,6 +75,14 @@ input[type=color]{width:44px;height:24px;padding:1px 2px;background:var(--pg);bo
 #report .grid b.bad{color:var(--bad,#ff6b6b)}
 #report .eh{margin:0 12px}
 #report .errs{margin:0 12px;padding:6px 10px 6px 26px;background:var(--lcdbg);color:var(--bad,#ff6b6b);overflow:auto;max-height:180px}
+#pdlg{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+#pdlg .box{width:min(460px,100%);display:flex;flex-direction:column;gap:8px;padding:0 0 10px;box-shadow:0 8px 30px rgba(0,0,0,.6)}
+#pdlg h3{margin:0;padding:6px 12px;background:var(--tbar);color:var(--tbt);letter-spacing:3px;font-size:1em}
+#pdlg p,#pdlg .nw{margin:0 12px}
+#pdlg input[type=text]{color:var(--lcd);background:var(--lcdbg);border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+#pdlg .btns{display:flex;gap:8px;justify-content:flex-end;margin:0 12px;flex-wrap:wrap}
+#sPreset{max-width:300px;min-width:0}
+.pgrp{display:flex;gap:6px;align-items:center;min-width:0}
 #report .btns{display:flex;gap:8px;justify-content:flex-end;margin:0 12px;flex-wrap:wrap}
 .pb.busy i{width:35%;animation:pb 1.1s linear infinite}
 @keyframes pb{from{margin-left:-35%}to{margin-left:100%}}
@@ -165,8 +173,9 @@ label.chk{display:flex;gap:6px;align-items:center;cursor:pointer}
  <label class="chk" title="When adding folders: also take images from all subfolders"><input id="cRec" type="checkbox" checked> Subfolders</label>
  <button id="bClear" disabled title="Remove all files from the queue">Clear</button>
  <span class="sp"></span>
- <label title="Saved sets of all settings, e.g. “Spotify cover” or “Web – light WebP” – arrives in stage f">Preset <select id="sPreset" disabled><option>—</option></select></label>
- <button id="bGo" class="pri" disabled title="Start converting the files in the queue">Convert ▶</button>
+ <span class="pgrp"><label for="sPreset" title="Saved sets of all settings, e.g. “Spotify cover” or “Web – light WebP”">Preset</label><select id="sPreset" data-noi18n title="Saved sets of all settings, e.g. “Spotify cover” or “Web – light WebP”"><option value="">—</option></select>
+ <button id="bPSave" title="Save the current settings as your own preset">Save…</button><button id="bPDel" disabled title="Delete the chosen preset (only your own)" aria-label="Delete preset">🗑</button></span>
+ <button id="bGo" class="pri" disabled title="Start converting the files in the queue (Ctrl+Enter)">Convert ▶</button>
  <button id="bStop" disabled title="Stop converting (unfinished files are not kept)">■ Cancel</button>
 </div>
 
@@ -220,6 +229,7 @@ label.chk{display:flex;gap:6px;align-items:center;cursor:pointer}
 <script src="../../shared/themes.js"></script><script src="../../shared/scrub.js"></script>
 <script>var module={exports:{}};</script><script src="../../image/core/formats.js"></script><script>window.JIMGF=module.exports;module={exports:{}};</script>
 <script src="../../image/core/geometry.js"></script><script>window.JIMGG=module.exports;module={exports:{}};</script>
-<script src="../../image/core/pattern.js"></script><script>window.JIMGP=module.exports;</script>
+<script src="../../image/core/pattern.js"></script><script>window.JIMGP=module.exports;module={exports:{}};</script>
+<script src="../../image/core/presets.js"></script><script>window.JIMGPR=module.exports;</script>
 <script src="compare.js"></script>
 <script src="app.js"></script></body></html>

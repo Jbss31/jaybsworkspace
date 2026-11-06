@@ -322,7 +322,7 @@ Gałąź utworzona 2026-11-05 z `main` = `ca3443a` (Merge PR #27, MIDI Extractor
 ### Etapy
 a) zakładka, kafelek, pusty ekran — **zrobione i sprawdzone przez użytkownika (2026-11-05, commit `7cc26a5`)** · b) silnik, pojedynczy plik, ustawienia formatów, podgląd przed/po — **zrobione i sprawdzone przez użytkownika (2026-11-05, build .exe zielony)** ·
 c) kolejka, foldery, wielowątkowość, anulowanie/ponawianie, nadpisywanie, raport — **zrobione i sprawdzone przez użytkownika (2026-11-05)** · d) rozmiar, presety rozmiarów, kadrowanie, obrót, odbicie, EXIF, DPI — **kod gotowy (2026-11-06), czeka na test użytkownika** ·
-e) metadane/GPS, ICC/sRGB, znak wodny, ZIP, wzorce nazw, BMP/ICO/PSD — **kod gotowy (2026-11-06), czeka na test użytkownika** · f) presety ustawień, pamięć ustawień, dopracowanie.
+e) metadane/GPS, ICC/sRGB, znak wodny, ZIP, wzorce nazw, BMP/ICO/PSD — **zrobione i sprawdzone przez użytkownika (2026-11-06)** · f) presety ustawień, pamięć ustawień, dopracowanie — **kod gotowy (2026-11-06), czeka na test użytkownika**.
 
 ### Zmiany we WSPÓLNYCH plikach (do łączenia gałęzi)
 `hub/index.html` (etap a), dokładnie:
@@ -545,4 +545,31 @@ leżą w `image/**`, które już jest w `build.files`). Brak nowych bibliotek np
   zmniejszeniu, animacja, podgląd przed/po, fragment 100%, szacunek rozmiaru, interfejs, PL). `t_ui.js`: sprawdzenie brakujących
   tłumaczeń znów działa (komentarz w kodzie wyłączał je od etapu b) i obejmuje nowe zakładki.
 - `bash tests/image/run.sh`: wszystkie testy OK (liczby w opisie commita). Video Editor `tests/ve`: OK. Wszystkie moduły huba otwierają się bez błędów.
-- Zrzuty: METADANE, ZNAK WODNY, ZAPIS (wzorzec + ZIP), FORMAT → ICO — 21 motywów × EN/PL.
+- Zrzuty: METADANE, ZNAK WODNY, ZAPIS (wzorzec + ZIP), FORMAT → ICO — 18 motywów × EN/PL.
+
+### Etap f — presety wszystkich ustawień, dopracowanie (2026-11-06)
+Wspólne pliki: bez zmian. Brak nowych bibliotek.
+- **Presety** (pasek narzędzi: „Preset” + „Zapisz…” + 🗑): 10 wbudowanych (Internet WebP 1920, Internet AVIF 1920, Spotify/okładka
+  3000×3000 JPG, miniatura YouTube 1280×720, Instagram 1080×1350, e-mail JPG 1024, archiwum bezstratny WebP z metadanymi, druk TIFF
+  300 DPI, ikona ICO 16–256, favicon ICO 16/32/48) i własne (do 100). Wbudowany ustawia format, jakość, rozmiar, edycję i metadane
+  od ustawień domyślnych, ale **zostawia znak wodny** (preset opisuje cel pliku, nie podpis). Własny zapisuje wszystko z S (także znak
+  wodny) i wzorzec nazw; nie zapisuje folderu docelowego, liczby wątków ani ZIP. Gwiazdka przy nazwie = ustawienia zmienione od wyboru.
+  Ta sama nazwa = „Zastąp”. Usuwanie: dwa kliknięcia w 3 s (bez okien systemowych). Pamięć: `localStorage.jaybs_img_presets`,
+  wybrany preset w `jaybs_img_settings.out.preset`. Kod: `image/core/presets.js` (wczytywany w module jak `formats.js`), `app.js`.
+- Ostatnie ustawienia były już zapamiętywane (od etapu b/c) - bez zmian.
+- Ctrl+Enter = Konwertuj (klawisze F2/F3/F8/F11 nietknięte).
+- Pasek narzędzi: preset + przyciski zawijają się razem przy wąskim oknie (sprawdzone 900 i 1100 px, bez przewijania w poziomie).
+- Test: `t_presets.js` (47: logika, wszystkie wbudowane poprawne i przetłumaczone, wybór, gwiazdka, zapis/zastąpienie/Escape,
+  pamięć po ponownym otwarciu, usuwanie, PL, Ctrl+Enter).
+
+### Propozycje połączeń z innymi modułami (TYLKO propozycja - nic nie zrobione, do decyzji użytkownika)
+1. **„Wyślij do…” przez hub** - jedna wspólna wiadomość `{type:"jaybs-send", to:"image", paths:[...]}`: hub przełącza zakładkę i przekazuje
+   pliki. Image Converter mógłby przyjmować pliki z innych modułów, a sam wysyłać gotowe obrazy dalej. Zmiana w hubie: ~10 linii.
+2. **Audio Visualizer**: tło/okładka - przycisk „Przygotuj dla Visualizera” (preset 1920×1080 albo 3840×2160, wypełnij) i wysłanie
+   gotowego pliku jako tła.
+3. **Audio Converter / Beat Renamer**: okładka do tagów MP3/FLAC - preset „Okładka 1400×1400 JPG < 500 kB” (sRGB, bez metadanych);
+   Beat Renamer mógłby od razu przygotować okładki 3000×3000 dla wydań.
+4. **Video Editor**: znak wodny / logo jako PNG z przezroczystością (przygotowanie w Image Converterze), zapis klatki wideo jako
+   obrazu i przekazanie jej tutaj (miniatura YouTube 1280×720 z presetu).
+5. **Wspólne presety**: eksport/import presetów do pliku `.json` (wymaga okien zapisu/otwarcia w silniku - 2 nowe funkcje w `img`).
+

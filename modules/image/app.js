@@ -4,7 +4,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const EMB=window.parent!==window;
-const F=window.JIMGF,G=window.JIMGG,PT=window.JIMGP;
+const F=window.JIMGF,G=window.JIMGG,PT=window.JIMGP,PR=window.JIMGPR;
 const T=(s,...a)=>window.JI18N?JI18N.t(s,...a):s;
 const PL=()=>window.JI18N&&JI18N.lang==="pl";
 
@@ -44,12 +44,81 @@ const dims=(w,h)=>w&&h?w+"×"+h:"";
 const SKEY="jaybs_img_settings";
 // S = ustawienia obrazu (wspólne z silnikiem, image/core/formats.js); O = zapis: folder, podfoldery, istniejące pliki, ile naraz, podfoldery przy dodawaniu
 let S=F.sanitize({});
-const O={dir:null,keepTree:true,exists:"number",threads:6,recursive:true,pattern:PT.DEFAULT,zip:false,zipName:PT.DEFAULT_ZIP};
+const O={dir:null,keepTree:true,exists:"number",threads:6,recursive:true,pattern:PT.DEFAULT,zip:false,zipName:PT.DEFAULT_ZIP,preset:null};
 function loadSettings(){try{const o=JSON.parse(localStorage.getItem(SKEY)||"null");if(o){S=F.sanitize(o.s);const w=o.out||{};
   O.dir=typeof w.dir==="string"&&w.dir?w.dir:(typeof o.o==="string"&&o.o?o.o:null);
   O.keepTree=w.keepTree!==false;O.exists=["number","skip","overwrite"].includes(w.exists)?w.exists:"number";
   O.threads=Math.max(1,Math.min(16,Math.round(+w.threads)||6));O.recursive=w.recursive!==false;
-  O.pattern=PT.sanitizePattern(w.pattern,PT.DEFAULT)||PT.DEFAULT;O.zip=w.zip===true;O.zipName=PT.sanitizePattern(w.zipName,PT.DEFAULT_ZIP)||PT.DEFAULT_ZIP}}catch{}}
+  O.pattern=PT.sanitizePattern(w.pattern,PT.DEFAULT)||PT.DEFAULT;O.zip=w.zip===true;O.zipName=PT.sanitizePattern(w.zipName,PT.DEFAULT_ZIP)||PT.DEFAULT_ZIP;
+  O.preset=typeof w.preset==="string"&&/^[bu][\w-]{1,40}$/.test(w.preset)?w.preset:null}}catch{}}
+
+// ---------- presety wszystkich ustawień: wbudowane (image/core/presets.js) + własne (localStorage) ----------
+const PKEY="jaybs_img_presets";
+let userP=[];
+function loadPresets(){try{userP=PR.sanitizeUser(F,JSON.parse(localStorage.getItem(PKEY)||"[]"))}catch{userP=[]}}
+function savePresets(){try{localStorage.setItem(PKEY,JSON.stringify(userP))}catch{}}
+const spById=id=>id?PR.BUILTIN.find(p=>p.id===id)||userP.find(p=>p.id===id)||null:null;
+const presetName=p=>p?(p.label?T(p.label):p.name):"";
+// czy ustawienia różnią się od wybranego presetu (wtedy przy nazwie gwiazdka)
+function presetChanged(){
+  const p=spById(O.preset);if(!p)return false;
+  if(p.label)return!PR.sameSettings(F,S,PR.fromBuiltin(F,p,S),true);
+  return!PR.sameSettings(F,S,p.s,false)||(p.pattern!=null&&p.pattern!==O.pattern);
+}
+function renderPresets(){
+  const sl=$("sPreset");if(!sl)return;
+  const p=spById(O.preset),ch=presetChanged();
+  sl.textContent="";
+  const o0=mk("option",null,T("— no preset —"));o0.value="";sl.appendChild(o0);
+  const add=(g,id,txt,tip)=>{const o=mk("option",null,txt+(id===O.preset&&ch?" *":""));o.value=id;if(tip)o.title=tip;g.appendChild(o)};
+  const gb=mk("optgroup");gb.label=T("Built-in");PR.BUILTIN.forEach(b=>add(gb,b.id,T(b.label),T(b.tip)));sl.appendChild(gb);
+  if(userP.length){const gu=mk("optgroup");gu.label=T("My presets");userP.forEach(u=>add(gu,u.id,u.name,""));sl.appendChild(gu)}
+  sl.value=p?O.preset:"";
+  sl.title=p?(ch?T("“{0}” – changed since it was chosen (*). Save… stores the changes.",presetName(p)):(p.tip?T(p.tip):presetName(p))):T("Saved sets of all settings, e.g. “Spotify cover” or “Web – light WebP”");
+  sl.disabled=running;$("bPSave").disabled=running;$("bPDel").disabled=running||!userP.some(u=>u.id===O.preset);
+}
+function spApply(id){
+  const p=spById(id);
+  if(!p){O.preset=null;saveSettings();renderPresets();return}
+  syncInto(S,p.label?PR.fromBuiltin(F,p,S):F.sanitize(p.s));
+  if(p.pattern!=null)O.pattern=PT.sanitizePattern(p.pattern,PT.DEFAULT)||PT.DEFAULT;
+  O.preset=id;saveSettings();renderPanel();schedulePreview();if(pv.last)renderSizes();renderPresets();
+  sumFn=null;setSum(()=>T("Preset “{0}” is set.",presetName(p)));
+}
+// okno „Zapisz preset”: nazwa; ta sama nazwa co własny preset = zastąpienie
+function closePresetDlg(){const o=$("pdlg");if(o)o.remove()}
+function savePresetDlg(){
+  closePresetDlg();
+  const cur=userP.find(u=>u.id===O.preset);
+  const o=mk("div");o.id="pdlg";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");o.setAttribute("data-noi18n","");
+  const b=mk("div","box bevel");b.appendChild(mk("h3",null,T("SAVE PRESET")));
+  b.appendChild(mk("p",null,T("Saves all image settings (format, quality, size, edit, watermark, metadata) and the file name pattern. The output folder is not saved.")));
+  const w=mk("div","nw"),l=mk("label",null,T("Name")),i=mk("input");i.type="text";i.id="pname";l.htmlFor="pname";i.maxLength=60;i.spellcheck=false;i.value=cur?cur.name:"";w.append(l,i);b.appendChild(w);
+  const info=mk("p","n","");b.appendChild(info);
+  const bar=mk("div","btns"),ok=mk("button","pri",T("Save")),cn=mk("button",null,T("Cancel"));
+  const check=()=>{const n=i.value.trim(),ex=userP.find(u=>u.name.toLowerCase()===n.toLowerCase());ok.disabled=!n;ok.textContent=ex?T("Replace"):T("Save");info.textContent=ex?T("A preset with this name exists – it will be replaced."):""};
+  i.oninput=check;check();
+  const save=()=>{
+    const n=i.value.trim();if(!n)return;
+    const ex=userP.find(u=>u.name.toLowerCase()===n.toLowerCase());
+    const rec={id:ex?ex.id:"u"+Date.now().toString(36),name:n.slice(0,60),s:F.sanitize(JSON.parse(JSON.stringify(S))),pattern:O.pattern};
+    if(ex)userP[userP.indexOf(ex)]=rec;else{if(userP.length>=100){info.textContent=T("You can have at most 100 presets – delete one first.");return}userP.push(rec)}
+    savePresets();O.preset=rec.id;saveSettings();closePresetDlg();renderPresets();sumFn=null;setSum(()=>T("Preset “{0}” saved.",rec.name));
+  };
+  ok.onclick=save;cn.onclick=closePresetDlg;
+  i.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();save()}};
+  o.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();closePresetDlg()}});
+  o.addEventListener("pointerdown",e=>{if(e.target===o)closePresetDlg()});
+  bar.append(ok,cn);b.appendChild(bar);o.appendChild(b);document.body.appendChild(o);i.focus();i.select();
+}
+function deletePreset(){
+  const u=userP.find(x=>x.id===O.preset);if(!u)return;
+  const btn=$("bPDel");
+  // drugie kliknięcie w ciągu 3 s = potwierdzenie (bez okien systemowych)
+  if(!btn.dataset.armed){btn.dataset.armed="1";btn.textContent="🗑 ?";btn.title=T("Click again to delete “{0}”",u.name);setTimeout(()=>{delete btn.dataset.armed;btn.textContent="🗑";btn.title=T("Delete the chosen preset (only your own)")},3000);return}
+  delete btn.dataset.armed;btn.textContent="🗑";btn.title=T("Delete the chosen preset (only your own)");
+  userP=userP.filter(x=>x!==u);savePresets();O.preset=null;saveSettings();renderPresets();sumFn=null;setSum(()=>T("Preset “{0}” deleted.",u.name));
+}
 // zmienne wzorca nazw dla pliku (wymiary z planu - te same, które policzy silnik; przy "przytnij brzegi" wymiary przed przycięciem)
 function nameVars(it,n,now){const p=it&&it.info&&it.info.ok?G.plan(it.info,S):null;const st=PT.stamp(now||new Date());return{w:p?p.outW:0,h:p?p.outH:0,n,date:st.date,time:st.time}}
 function nameExample(it){
@@ -92,7 +161,7 @@ function fCheck(label,tip,val,on){const l=mk("label","chk"),c=mk("input");c.type
 // poprawienie ustawień W MIEJSCU (te same obiekty S.edit, S.mark...): pola paneli trzymają do nich odwołania, a przy suwakach
 // i polach tekstowych panel nie jest przebudowywany - nowy obiekt zgubiłby kolejne zmiany
 function syncInto(t,n){for(const k of Object.keys(t))if(!(k in n))delete t[k];for(const k of Object.keys(n)){const v=n[k];if(v&&typeof v==="object"&&!Array.isArray(v)&&t[k]&&typeof t[k]==="object"&&!Array.isArray(t[k]))syncInto(t[k],v);else t[k]=v}return t}
-function upd(fn,final){fn();syncInto(S,F.sanitize(S));saveSettings();if(final!==false){renderPanel(true);schedulePreview()}else schedulePreview(400);if(pv.last)renderSizes()}
+function upd(fn,final){fn();syncInto(S,F.sanitize(S));saveSettings();renderPresets();if(final!==false){renderPanel(true);schedulePreview()}else schedulePreview(400);if(pv.last)renderSizes()}
 
 // ---------- pola liczbowe i przełączniki ----------
 function fNum(label,tip,min,max,val,on,suffix,step){
@@ -344,7 +413,7 @@ function renderPanel(keepFocus){
     // wzorzec nazw
     const tf=(label,tip,val,on,id)=>{const r=mk("div","f"),l=mk("label",null,label),w=mk("span","nw"),i=mk("input");i.type="text";i.id=id;l.htmlFor=id;i.value=val;i.maxLength=120;i.spellcheck=false;r.title=tip;i.oninput=()=>on(i.value);i.onchange=()=>{saveSettings()};w.append(i);r.append(l,w);return{r,i}};
     const ex=mk("div","n",nameExample(sel()||items.find(canConvert)));ex.id="pex";ex.setAttribute("data-noi18n","");
-    const pf=tf("File name","Pattern for the new file names. Click a tag below to insert it. Example: {name}_{w}x{h} → photo_1920x1080",O.pattern,v=>{O.pattern=PT.sanitizePattern(v,PT.DEFAULT);saveSettings();ex.textContent=nameExample(sel()||items.find(canConvert))},"ipat");
+    const pf=tf("File name","Pattern for the new file names. Click a tag below to insert it. Example: {name}_{w}x{h} → photo_1920x1080",O.pattern,v=>{O.pattern=PT.sanitizePattern(v,PT.DEFAULT);saveSettings();renderPresets();ex.textContent=nameExample(sel()||items.find(canConvert))},"ipat");
     const toks=mk("div","toks");
     const TT={name:"original name",n:"number in the batch (1, 2, 3…); {n:3} = 001",w:"width of the result",h:"height of the result",format:"output format",date:"date of the conversion",time:"time of the conversion",folder:"folder of the source file",ext:"original extension"};
     for(const k of PT.TOKENS){const x=mk("button",null,"{"+k+"}");x.setAttribute("data-noi18n","");x.title=T(TT[k]);x.onclick=()=>{const i=pf.i,s=i.selectionStart??i.value.length,e=i.selectionEnd??s;i.value=i.value.slice(0,s)+"{"+k+"}"+i.value.slice(e);i.focus();i.setSelectionRange(s+k.length+2,s+k.length+2);i.dispatchEvent(new Event("input"));saveSettings()};toks.appendChild(x)}
@@ -612,7 +681,7 @@ async function convertAll(onlyFailed){
   if(running)return;
   const todo=items.filter(i=>canConvert(i)&&(onlyFailed?(i.state==="err"||i.state==="cancel"):(i.state!=="done"&&i.state!=="skip")));
   if(!todo.length)return;
-  running=true;stopFlag=false;sumFn=null;saveSettings();renderPanel();closeReport();
+  running=true;stopFlag=false;sumFn=null;saveSettings();renderPanel();renderPresets();closeReport();closePresetDlg();
   const settings=JSON.parse(JSON.stringify(S)),batch="b"+Date.now().toString(36),t0=Date.now();
   const now=new Date(),st=PT.stamp(now),zip=!!O.zip;
   const opt={outDir:O.dir,keepTree:!!O.keepTree,exists:O.exists,pattern:O.pattern,zip};
@@ -649,7 +718,7 @@ async function convertAll(onlyFailed){
     if(Z&&Z.ok&&Z.out)for(const it of doneItems){it.result.out=Z.out;const w=it.result.warnings||[];it.tip=()=>[...w.map(x=>"⚠ "+T(x)),T("in ZIP: {0}",Z.out)].join("\n")}
     else for(const it of doneItems){it.state="err";const er=Z&&Z.error||"";it.msg=()=>T("ZIP error: {0}",T(er))}
   }
-  running=false;prog=null;renderPanel();renderRows();
+  running=false;prog=null;renderPanel();renderRows();renderPresets();
   const R=report(todo,Date.now()-t0,stopFlag);
   if(Z&&Z.ok&&Z.out){R.zip=Z;R.first=Z.out}else if(Z)R.zipErr=Z.error||"";
   setSum(()=>reportLine(R));showReport(R);
@@ -716,6 +785,8 @@ $("bDir").onclick=async()=>{try{addPaths(await rpc("pickFolder"))}catch(e){setSu
 $("cRec").checked=true;
 $("cRec").onchange=()=>{O.recursive=$("cRec").checked;saveSettings()};
 $("queue").addEventListener("click",e=>{if(!items.length&&!running&&!adding&&caps&&caps.ok)$("bAdd").click()});
+// Ctrl+Enter = Konwertuj (jak przycisk; nie koliduje z F2/F3/F8/F11 huba)
+addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)&&!e.repeat&&!$("pdlg")&&!$("report")){const g=$("bGo");if(!g.disabled){e.preventDefault();g.click()}}});
 $("queue").addEventListener("keydown",e=>{if(e.target===$("queue")&&(e.key==="Enter"||e.key===" ")){e.preventDefault();if(!running)$("bAdd").click()}});
 ["dragenter","dragover"].forEach(ev=>addEventListener(ev,e=>{e.preventDefault();$("queue").classList.add("over")}));
 ["dragleave","drop"].forEach(ev=>addEventListener(ev,async e=>{
@@ -730,7 +801,7 @@ $("queue").addEventListener("keydown",e=>{if(e.target===$("queue")&&(e.key==="En
 }));
 
 // ---------- język: odśwież teksty składane w kodzie ----------
-if(window.JI18N)JI18N.onChange(()=>{setEng(engFn,$("eng").classList.contains("err"));renderRows();renderPanel();if(pv.last)renderSizes();if($("report"))showReport(lastReport)});
+if(window.JI18N)JI18N.onChange(()=>{setEng(engFn,$("eng").classList.contains("err"));renderRows();renderPanel();renderPresets();if($("pdlg"))closePresetDlg();if(pv.last)renderSizes();if($("report"))showReport(lastReport)});
 
 // ---------- odtwarzacz huba: moduł nic nie odtwarza ----------
 addEventListener("message",e=>{const d=e.data;if(!d||e.source!==parent)return;if(d.type==="jaybs-cmd"){/* brak odtwarzania */}});
@@ -743,7 +814,8 @@ else applyTheme(0);
 async function init(){
   for(const id of["fA","fB","qcount","qfoot","sum","eng","pwarn"])$(id).setAttribute("data-noi18n","");
   setEng(engFn);
-  loadSettings();
+  loadSettings();loadPresets();renderPresets();
+  $("sPreset").onchange=()=>spApply($("sPreset").value);$("bPSave").onclick=savePresetDlg;$("bPDel").onclick=deletePreset;
   let t0="format";try{t0=localStorage.jaybs_img_tab||"format"}catch{}
   let m0="slider";try{m0=localStorage.jaybs_img_cmp||"slider"}catch{}
   setCmpMode(m0);setTab(t0);$("cRec").checked=O.recursive;renderRows();
