@@ -2,11 +2,15 @@
 
 > Plik roboczy dla kolejnych sesji z Claude. **Na początku każdej sesji przeczytaj go najpierw.**
 > Źródłem prawdy jest KOD w tym folderze, nie opisy z rozmów.
-> Ostatnia aktualizacja: 2026-11-06 (wieczór) — etap 30: tempo w VE algorytmem Beat Renamera + import SVG (po etapie 29: testy + diagnostyka); gałąź `video-editor` w `F:\JAYBS-WORKSPACE\jaybsworkspace-video`.
+> Ostatnia aktualizacja: 2026-11-07 (noc) — seria B (etap 31): przejścia między ścieżkami + przycisk „Przejście”; wcześniej etap 30/30c (tempo, SVG, beaty na osi); gałąź `video-editor` w `F:\JAYBS-WORKSPACE\jaybsworkspace-video`.
 > Praca nad Video Editorem wznowiona 2026-11-06 (etap 27: eksport GIF). Zacznij od sekcji 0 i sekcji 7 („Foldery i gałęzie”).
 > Sekcje 0–10: Video Editor (gałąź `video-editor`); sekcja 11: MIDI Extractor; sekcja 12: Image Converter (obie z `main`).
 
 ## 0. Stan bieżący (2026-11-06)
+
+**Etap 31 = seria B (2026-11-07 noc; użytkownik: „beaty się pokazują i działa wszystko jak ma”, „działaj dalej”):** narastanie / zanikanie
+obrazu klipu + przenikanie klipów na różnych ścieżkach + przycisk „Przejście” (T). Szczegóły w sekcji 4. Czeka na test i commit użytkownika.
+Następne: zadanie C — przebudowa automatyzacji (najpierw analiza DaVinci / Premiere / After Effects / FL Studio i projekt do akceptacji).
 
 **Etap 30 (2026-11-06, zgoda użytkownika na pytania 5 i 6):** (a) tempo w VE liczone algorytmem Beat Renamera + poprawka dokładności siatki
 (wcześniej wszystkie tempa o ~0,25% za wysokie — siatka rozjeżdżała się o ok. 0,4 s na 3 min), (b) import SVG. Szczegóły w sekcji 4.
@@ -239,12 +243,35 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
   = mediana pomiarów co 0,25 s (pojedynczy pomiar trafiał czasem na zaprojektowany przeskok silnika w wolnym środowisku — porównanie
   ze starszą wersją programu: ta sama niestabilność, nie regresja).
 
+- Etap 31 = seria B (2026-11-07): **przejścia między klipami na różnych ścieżkach + przycisk „Przejście”** (propozycja z sekcji 6, pyt. 4).
+  - Nowe pola klipu `vfi` / `vfo` (sekundy osi) — narastanie / zanikanie OBRAZU (krycie całej warstwy liniowo 0→1 / 1→0), niezależne od
+    fade'ów dźwięku `fi` / `fo`. Dla wszystkich klipów oprócz audio; warstwa efektu (`fx`): mnoży siłę efektu. `ve-core.js`: `VE.vfade(c,tm)`,
+    `VE.fixVfade(c)` (vfi + vfo ≤ długość; po przycięciu, zmianie tempa, odczycie), podział: narastanie zostaje na lewej części, zanikanie na
+    prawej; sanitize zapisuje pola tylko gdy > 0 (starsze projekty bez zmian). `ve-render.js`: krycie przy składaniu warstwy (`globalAlpha`),
+    przejście na tej samej ścieżce × słabsze z dwóch; `R.vzCover` — Visualizer+ w trakcie narastania / zanikania nie zakrywa warstw pod nim.
+    `ve-vz.js`: klip Visualizer+ zakryty teraz, a odsłonięty w ciągu 4 s (górny zanika) — silnik startuje wcześniej i liczy razem
+    z odtwarzaniem (test: w trakcie zanikania opóźnienie 0,02–0,05 s, bez rozbiegu).
+  - Oś (`ve-tl.js`): przyciemniony trójkąt + linia krycia (kolor akcentu) w górnych rogach; kwadratowe uchwyty w górnych rogach (zaznaczony
+    klip, klip pod myszą albo ustawione) — przeciąganie z przyciąganiem (beaty, krawędzie), podpowiedź na osi. Uchwyty zajmują górne 12 px
+    rogu — przycinanie krawędzi działa niżej. Inspektor: sekcja „Narastanie i zanikanie obrazu” (2 suwaki, dwuklik = 0).
+  - Przycisk „Przejście” (`ve-ops.js` `VE.opAddTransition`, ikona `transition`, klawisz **T** dopisany na końcu listy skrótów, grupa „Edycja”):
+    2 zaznaczone stykające się klipy na tej samej ścieżce → Crossfade (1 s albo połowa krótszego); istniejące przejście → zaznaczone (bez
+    duplikatu); 2 klipy na różnych ścieżkach zachodzące na siebie → górny (ścieżka wyżej) narasta przez całą zakładkę (gdy zaczyna się
+    w środku dolnego) albo zanika (gdy kończy się w środku dolnego), a gdy leży w środku dolnego — narasta i zanika po 1 s; górny zakrywa cały
+    dolny → komunikat. Jeden zaznaczony klip: styk bliżej kursora; bez styku — zakładka z najbliższą ścieżką (przy remisie dłuższa zakładka);
+    bez niczego — narastanie i zanikanie po 1 s (maks. 1/3 klipu). Bez zaznaczenia: styk do 0,5 s od kursora, potem klipy pod kursorem.
+  - Test `t_przejscia_sciezki.js` (23 kontrole): krycie co do piksela w podglądzie i w eksporcie, wszystkie przypadki przycisku, klawisz T,
+    cofnij, uchwyt na osi prawdziwą myszą, podział / przycięcie / zapis-odczyt, warstwa efektu, Visualizer+ odsłaniany przez zanikanie.
+  - Nie zrobione (świadomie): krzywe narastania inne niż liniowe; przejścia innych rodzajów (wipe, slide…) między ścieżkami — tylko przenikanie.
+
 ### Czeka na test użytkownika (w prawdziwym programie)
 - Etapy 16–18: użytkownik sprawdził 2026-11-05 — działają. Visualizer+ „działa średnio” (dwa błędy poniżej).
 - Etapy 22, 23 i 24 — użytkownik potwierdził 2026-11-06, że działają.
 - Etap 27 (eksport GIF) — czeka na test użytkownika.
 - Etap 28 (kilka klipów Visualizer+: przejście na tej samej ścieżce, nakładanie na osobnych ścieżkach) — czeka na test użytkownika.
 - Etap 29 — tryb diagnostyczny: Ctrl+Shift+D w VE, odtworzyć projekt, „Zapisz log” (czy plik się zapisuje i ma rozsądne liczby na Windows).
+- Etap 31 — przycisk „Przejście” / T na: stykających się klipach, zachodzących klipach z dwóch ścieżek, pojedynczym klipie; uchwyty w górnych
+  rogach klipu; suwaki w Inspektorze; eksport przenikania.
 - Etap 30c — beaty widoczne bez przybliżania (takty), po przybliżeniu każdy beat; przycisk „Beaty” włącza/wyłącza.
 - Etap 30 — beaty na osi dla kilku bitów (np. trap2, boombap1: linie beatów na uderzeniach do końca utworu); import pliku .svg i eksport.
 
@@ -298,7 +325,7 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
 ## 6. Otwarte pytania
 
 1. Kolejność dalszej pracy (A4: GIF / H.265 / napisy SRT, poprawki po teście etapów 16–18) — do ustalenia z użytkownikiem.
-4. (2026-11-06) Przejścia między klipami na różnych ścieżkach — propozycja: „Narastanie / zanikanie obrazu” klipu (uchwyty w górnych
+4. [ROZWIĄZANE: zaakceptowane, wdrożone w etapie 31] Przejścia między klipami na różnych ścieżkach — propozycja: „Narastanie / zanikanie obrazu” klipu (uchwyty w górnych
    rogach klipu na osi, jak w DaVinci Resolve; suwaki w Inspektorze), a przycisk „Dodaj przejście” na zachodzących na siebie klipach z dwóch
    ścieżek ustawia narastanie górnego na długość zakładki (efekt przenikania, jak „Cross Dissolve” w Premiere). Czeka na akceptację.
 2. Pełne treści pierwotnych instrukcji (prompt główny, poprawki) znane tylko ze streszczenia w `ZAPIS_ROZMOWY` — jeśli coś będzie niejasne, pytać.
@@ -491,6 +518,7 @@ Cel: Claude testuje sam, użytkownik sprawdza tylko na końcu serii zmian.
 | 2026-11-06 | 29 | `modules/videoeditor/ve-diag.js` (nowy), `ve-app.js`, `ve-render.js`, `ve-vz.js`, `index.html`, `shared/lang/en.videoeditor.js`, `tests/ve/*` (`narzedzia.js`, `t_app.js`, `t_scen.js`, `t_losowe.js`, `t_bpm.js`, `t_motywy.js` nowe; `harness.js`, `run.sh`), `PROJEKT.md` | System samodzielnego testowania (Electron, pliki użytkownika, losowe Visualizer+ z seedem, motywy × języki, tempo) + tryb diagnostyczny Ctrl+Shift+D. |
 | 2026-11-06 | 30 | `modules/videoeditor/ve-media.js`, `ve-tl.js`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_svg.js` (nowy), `t_bpm.js`, `t_scen.js`, `run.sh`, `narzedzia.js`, `PROJEKT.md` | Tempo algorytmem Beat Renamera + dokładna siatka beatów; import SVG. |
 | 2026-11-06 | 30c | `modules/videoeditor/ve-tl.js`, `ve-core.js`, `ve-app.js`, `shared/lang/en.videoeditor.js`, `tests/ve/t_app.js`, `PROJEKT.md` | Siatka beatów widoczna przy każdym przybliżeniu (takty/beaty), przyciąganie do niej, komunikat przycisku „Beaty”; poprawka błędu przy starcie (`TL.endT`). |
+| 2026-11-07 | 31 | `modules/videoeditor/ve-core.js`, `ve-render.js`, `ve-vz.js`, `ve-tl.js`, `ve-insp.js`, `ve-ops.js`, `ve-app.js`, `index.html`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_przejscia_sciezki.js` (nowy), `tests/ve/run.sh`, `PROJEKT.md` | Seria B: narastanie / zanikanie obrazu, przenikanie między ścieżkami, przycisk „Przejście” (T). |
 
 ## 10. Zmiany we wspólnych plikach
 
@@ -513,6 +541,8 @@ konfiguracja repozytorium) — plik, co zmieniono i po co. Ułatwia łączenie z
 | 2026-11-06 | `shared/lang/en.videoeditor.js` | Etap 30: jedno tłumaczenie na końcu („To nie jest poprawny plik SVG.”). | Komunikat importu SVG po angielsku. |
 | 2026-11-06 | `README.txt` | Etap 30: akapit na końcu (SVG, beaty jak w Beat Renamerze, Ctrl+Shift+D). | Instrukcja dla użytkownika. |
 | 2026-11-06 | `shared/lang/en.videoeditor.js` | Etap 30c: jedno tłumaczenie na końcu (komunikat przycisku „Beaty”). | Komunikat po angielsku. |
+| 2026-11-07 | `shared/lang/en.videoeditor.js` | Etap 31: ok. 20 tłumaczeń (przycisk „Przejście”, komunikaty, sekcja Inspektora, podpowiedzi uchwytów) na końcu słownika z komentarzem. | Seria B po angielsku. |
+| 2026-11-07 | `README.txt` | Etap 31: akapit na końcu (przejścia, przenikanie, uchwyty). | Instrukcja dla użytkownika. |
 
 Pliki wspólne programu (hub, `shared/*`, `main.js`, `preload.js`, `host.js`, `package.json`, `.github/`) — od przejęcia zmieniony
 `shared/lang/en.videoeditor.js` (etapy 23, 24, 27), `main.js` (etap 27, `pickSave` z opcją GIF), `README.txt` (etap 27) — wpisy w tabeli wyżej;
