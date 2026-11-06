@@ -126,3 +126,10 @@ albo "Jak w projekcie", maks. 1920 px; wysokość wg proporcji projektu) i 10-25
 Paleta 256 kolorów liczona z całego fragmentu + delikatny dithering. Klatki trafiają najpierw do bezstratnego pliku tymczasowego (nie zajmują
 pamięci), dlatego po ostatniej klatce chwilę trwa "Tworzenie palety kolorów i zapis GIF". Przy zakresie dłuższym niż 30 s okno ostrzega o dużym
 pliku (górny szacunek - gładki obraz wychodzi kilka razy mniej). Zakres najwygodniej ustawić znacznikami I i O.
+
+Obrazy SVG (Video Editor): pliki .svg można importować jak PNG/JPG. Przy imporcie rysunek zamienia się w obraz o dłuższym boku co najmniej
+2048 px (maks. 4096 px), więc jest ostry także w eksporcie 4K. Rozmiar bierze się z width/height albo z viewBox; plik bez rozmiaru ma
+proporcje 300x150 (jak w przeglądarce). Skrypty w SVG nie działają. Spakowane .svgz nie są obsługiwane.
+Beaty na osi (Video Editor): tempo pliku liczone tym samym sposobem co w Beat Renamerze (zakres 78-156 BPM), siatka beatów dopasowana do uderzeń.
+Tryb diagnostyczny (Video Editor): Ctrl+Shift+D - panel w podglądzie (klatki/s, czasy rysowania, silniki Visualizer+, dźwięk, pamięć);
+"Zapisz log" zapisuje plik .json do zgłoszenia problemu.

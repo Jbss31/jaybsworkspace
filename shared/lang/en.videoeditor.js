@@ -244,5 +244,6 @@ JI18N.add("en",{
 "odtwarzanie":"playing","pauza":"paused","odstęp":"interval","śr.":"avg","długie (>50 ms)":"long (>50 ms)","Rysowanie klatki":"Frame drawing",
 "Warstwy (ms: ostatnio / śr. / max)":"Layers (ms: last / avg / max)","sesje":"sessions","podgląd":"preview","zakryty":"covered","poza zakresem":"out of range",
 "miks":"mix","plik":"file","kl./s":"fps","opóźnienie":"delay","restarty":"restarts","błędy":"errors","elementy":"elements","grają":"playing",
-"plik(ów)":"file(s)","okna miksu":"mix windows","liczone":"computed","rozjazd":"drift","okno miksu":"mix window","Pamięć":"Memory"
+"plik(ów)":"file(s)","okna miksu":"mix windows","liczone":"computed","rozjazd":"drift","okno miksu":"mix window","Pamięć":"Memory",
+"To nie jest poprawny plik SVG.":"This is not a valid SVG file."
 },"pl");

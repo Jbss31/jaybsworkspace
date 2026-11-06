@@ -194,13 +194,13 @@ function drawClip(c,r){
  if(sel){g.fillStyle=cols.acc;g.fillRect(x0,y,3,h);g.fillRect(x1-3,y,3,h)}
 }
 function drawWave(c,a,x0,x1,y,h){
- const pk=a.an.pk,ax=Math.max(x0,HEAD),bx=Math.min(x1,TL.w),mid=y+h/2;
+ const pk=a.an.pk,fr=a.an.fr||100,ax=Math.max(x0,HEAD),bx=Math.min(x1,TL.w),mid=y+h/2;
  g.fillStyle=cols.lcd;g.globalAlpha=.9;
  for(let x=Math.floor(ax);x<bx;x++){
   const t0=c.s+(x-x0)/TL.pps,t1=c.s+(x+1-x0)/TL.pps;
   let s0=c.in+(c.rev?(c.d-(t1-c.s)):(t0-c.s))*c.speed,s1=c.in+(c.rev?(c.d-(t0-c.s)):(t1-c.s))*c.speed;
   if(c.freeze){s0=s1=c.in}
-  let i0=Math.floor(s0*100),i1=Math.max(i0+1,Math.floor(s1*100));i0=clamp(i0,0,pk.length-1);i1=clamp(i1,i0+1,pk.length);
+  let i0=Math.floor(s0*fr),i1=Math.max(i0+1,Math.floor(s1*fr));i0=clamp(i0,0,pk.length-1);i1=clamp(i1,i0+1,pk.length);
   let m=0;const st=Math.max(1,Math.floor((i1-i0)/40));for(let i=i0;i<i1;i+=st){if(pk[i]>m)m=pk[i]}
   const amp=Math.min(1,Math.pow(m*c.vol,.7))*(h/2-1);
   g.fillRect(x,mid-amp,1,Math.max(1,amp*2));
