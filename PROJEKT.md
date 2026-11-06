@@ -655,3 +655,21 @@ okładkę NA ikonie pliku daje Audio Converter (wklejona w tagi MP3/FLAC/M4A; WA
   kropki/spacje na końcu usuwane).
 `shared/lang/en.converter.js` (+3), `shared/lang/en.renamer.js` (+5). Test `t_send` (41).
 
+### Stan na 2026-11-06 i co dalej
+**Zrobione i sprawdzone przez użytkownika** (wszystko w commitach na gałęzi `image-converter`; push robi użytkownik):
+etapy a–f Image Convertera, połączenia „Wyślij do…” (Audio Visualizer – statyczne tło, Audio Converter – nowa okładka i nazwy
+z Beat Renamera, Beat Renamer – okładka `folder.jpg`/`cover.jpg` i przycisk „→ Audio Converter”), eksport/import presetów.
+Testy: `bash tests/image/run.sh` – 481 OK; Video Editor `tests/ve` – OK; wszystkie moduły huba otwierają się bez błędów.
+
+**Przed połączeniem gałęzi `image-converter` z resztą:**
+- ta gałąź zmienia pliki wspólne i pliki innych modułów - dokładne miejsca opisane wyżej (punkty 1–15 w „Zmiany w plikach wspólnych”,
+  etap g, „tło w Audio Visualizerze”, „Beat Renamer: nazwa okładki i → Audio Converter”);
+- możliwy konflikt z gałęzią `video-editor`, jeśli ona też zmieniała `hub/index.html` albo `modules/visualizer/index.html`.
+  Rozwiązanie: zachować zmiany z OBU gałęzi (każdy dopisany tu fragment jest osobnym blokiem / dopiskiem na liście, nie zastępuje
+  cudzego kodu), potem uruchomić testy obu modułów (`tests/image/run.sh`, `tests/ve/run.sh`);
+- po połączeniu: `npm install` (sharp jest w `package.json`), build w GitHub Actions jak dotąd.
+
+**Możliwe następne kroki (do decyzji użytkownika):**
+1. Video Editor jako cel „Wyślij do…” – na gałęzi `video-editor`, wg 3 kroków w opisie etapu g („Dla gałęzi video-editor”).
+2. Poprawki zauważone przy codziennym używaniu modułu.
+
