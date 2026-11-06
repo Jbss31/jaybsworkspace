@@ -35,7 +35,7 @@ const check = (name, cond, extra) => { if (cond) ok++; else { bad++; console.log
   await fr.waitForFunction(() => document.querySelectorAll("#qlist .row").length === 1 && document.getElementById("pbusy").hidden && document.getElementById("cmp").classList.contains("has"), null, { timeout: 15000 });
   const S = () => fr.evaluate(() => JSON.parse(localStorage.getItem("jaybs_img_settings")));
   const optText = () => fr.evaluate(() => { const s = document.getElementById("sPreset"); return s.options[s.selectedIndex].textContent; });
-  check("lista presetów: brak + 10 wbudowanych", (await fr.$$eval("#sPreset option", o => o.length)) === 11);
+  check("lista presetów: brak + 12 wbudowanych", (await fr.$$eval("#sPreset option", o => o.length)) === 13);
   check("usuwanie wyłączone bez własnego presetu", await fr.$eval("#bPDel", b => b.disabled));
   // znak wodny ustawiony przed presetem
   await fr.click("[data-tab=mark]"); await fr.click("#panel .seg button:has-text('text')"); await fr.fill("#mtext", "© Moje");
@@ -86,7 +86,7 @@ const check = (name, cond, extra) => { if (cond) ok++; else { bad++; console.log
   // (przeładowanie samej ramki modułu - harness czyści pamięć tylko przy przeładowaniu całego huba)
   await fr.evaluate(() => location.reload()); await page.waitForTimeout(800);
   fr = null; for (let i = 0; i < 100 && !fr; i++) { fr = page.frames().find(x => /modules\/image\/index\.html/.test(x.url())); if (!fr) await page.waitForTimeout(100); }
-  await fr.waitForFunction(() => document.getElementById("sPreset").options.length === 12, null, { timeout: 15000 });
+  await fr.waitForFunction(() => document.getElementById("sPreset").options.length === 14, null, { timeout: 15000 });
   check("po ponownym otwarciu: własny preset na liście i wybrany", (await optText()) === "Mój preset", await optText());
   // usuwanie: dwa kliknięcia
   await fr.click("#bPDel");
@@ -104,9 +104,24 @@ const check = (name, cond, extra) => { if (cond) ok++; else { bad++; console.log
   // Ctrl+Enter = Konwertuj
   st.pick = [path.join(dir, "a.jpg")]; st.dir = dir; await fr.click("#bAdd");
   await fr.waitForFunction(() => document.querySelectorAll("#qlist .row").length === 1 && !document.getElementById("bGo").disabled, null, { timeout: 15000 });
-  await fr.focus("#qlist .row"); await page.keyboard.press("Control+Enter");
-  await fr.waitForSelector("#report", { timeout: 30000 });
-  check("Ctrl+Enter uruchamia konwersję", /RAPORT|REPORT/.test(await fr.textContent("#report")));
+  // zgłoszenie użytkownika: Ctrl+Enter otwierał okno wyboru plików (fokus na kolejce / przycisku) zamiast konwertować
+  await sharp({ create: { width: 64, height: 64, channels: 3, background: "#f00" } }).png().toFile(path.join(dir, "inny.png"));
+  st.pick = [path.join(dir, "inny.png")];
+  for (const sel of ["#queue", "#bAdd", "#qlist .row"]) {
+    await fr.focus(sel); await page.keyboard.press("Control+Enter");
+    await fr.waitForSelector("#report", { timeout: 30000 });
+    check("Ctrl+Enter (fokus: " + sel + "): konwersja, bez okna wyboru plików", /RAPORT|REPORT/.test(await fr.textContent("#report")) && (await fr.$$eval("#qlist .row", r => r.length)) === 1, await fr.$$eval("#qlist .row", r => r.length));
+    await fr.press("#report button.pri", "Escape");
+    await fr.evaluate(() => document.querySelectorAll("#qlist .row").forEach(() => {}));
+    await fr.click("#bRetry").catch(() => {});
+    // przygotowanie następnej próby: plik znów do zrobienia
+    await fr.evaluate(() => { const b = document.getElementById("bClean"); if (!b.disabled) b.click(); });
+    st.pick = [path.join(dir, "a.jpg")]; await fr.click("#bAdd");
+    await fr.waitForFunction(() => document.querySelectorAll("#qlist .row").length === 1 && !document.getElementById("bGo").disabled, null, { timeout: 15000 });
+    st.pick = [path.join(dir, "inny.png")];
+  }
+  await fr.focus("#queue"); await page.keyboard.press("Enter"); await page.waitForTimeout(500);
+  check("sam Enter na kolejce dalej otwiera wybór plików", (await fr.$$eval("#qlist .row", r => r.length)) === 2);
   check("brak błędów w konsoli", H.errors.length === 0, H.errors);
   await H.close();
   console.log(`t_presets: ${ok} OK, ${bad} błędów`);

@@ -75,7 +75,7 @@ function renderPresets(){
   if(userP.length){const gu=mk("optgroup");gu.label=T("My presets");userP.forEach(u=>add(gu,u.id,u.name,""));sl.appendChild(gu)}
   sl.value=p?O.preset:"";
   sl.title=p?(ch?T("“{0}” – changed since it was chosen (*). Save… stores the changes.",presetName(p)):(p.tip?T(p.tip):presetName(p))):T("Saved sets of all settings, e.g. “Spotify cover” or “Web – light WebP”");
-  sl.disabled=running;$("bPSave").disabled=running;$("bPDel").disabled=running||!userP.some(u=>u.id===O.preset);
+  sl.disabled=running;$("bPSave").disabled=running;$("bPMore").disabled=running;$("bPDel").disabled=running||!userP.some(u=>u.id===O.preset);
 }
 function spApply(id){
   const p=spById(id);
@@ -110,6 +110,34 @@ function savePresetDlg(){
   o.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();closePresetDlg()}});
   o.addEventListener("pointerdown",e=>{if(e.target===o)closePresetDlg()});
   bar.append(ok,cn);b.appendChild(bar);o.appendChild(b);document.body.appendChild(o);i.focus();i.select();
+}
+// eksport/import własnych presetów (.json) - przez okna zapisu/otwarcia w silniku
+const PFILE="jaybs-image-presets";
+function presetsMenu(){
+  closeSendMenu();
+  const b=$("bPMore"),m=mk("div","bevel");m.id="smenu";m.setAttribute("role","menu");m.setAttribute("data-noi18n","");
+  const ex=mk("button",null,"⇪ "+T("Export my presets…"));ex.setAttribute("role","menuitem");ex.disabled=!userP.length;if(!userP.length)ex.title=T("You have no presets of your own yet.");
+  ex.onclick=async()=>{closeSendMenu();try{const r=await rpc("exportPresets",JSON.stringify({app:PFILE,version:1,presets:userP.map(u=>({name:u.name,s:u.s,pattern:u.pattern}))},null,1));if(r&&r.ok){sumFn=null;setSum(()=>T("Exported {0} preset(s) to {1}.",userP.length,r.path))}}catch(e){setSum(()=>T("Cannot export: {0}",e.message))}};
+  const im=mk("button",null,"⇩ "+T("Import presets…"));im.setAttribute("role","menuitem");im.onclick=async()=>{closeSendMenu();await importPresets()};
+  m.append(ex,im);document.body.appendChild(m);
+  const r=b.getBoundingClientRect();m.style.left=Math.max(4,Math.min(innerWidth-m.offsetWidth-4,r.right-m.offsetWidth))+"px";m.style.top=(r.bottom+2)+"px";
+  m.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();closeSendMenu();b.focus()}});
+  setTimeout(()=>addEventListener("pointerdown",sendMenuOut,true),0);addEventListener("keydown",sendMenuKey,true);(ex.disabled?im:ex).focus();
+}
+async function importPresets(){
+  let r;try{r=await rpc("importPresets")}catch(e){setSum(()=>T("Cannot import: {0}",e.message));return}
+  if(!r||r.cancelled)return;
+  if(!r.ok){setSum(()=>T("Cannot import: {0}",T(r.error||"")));return}
+  let o=null;try{o=JSON.parse(r.text)}catch{}
+  if(!o||o.app!==PFILE||!Array.isArray(o.presets)){sumFn=null;setSum(()=>T("This is not a presets file of the Image Converter."));return}
+  const list=PR.sanitizeUser(F,o.presets);let add=0,rep=0,skip=0;
+  for(const p of list){
+    const ex=userP.find(u=>u.name.toLowerCase()===p.name.toLowerCase());
+    if(ex){userP[userP.indexOf(ex)]=Object.assign({},p,{id:ex.id});rep++}
+    else if(userP.length<100){userP.push(Object.assign({},p,{id:"u"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}));add++}else skip++;
+  }
+  savePresets();renderPresets();sumFn=null;
+  setSum(()=>T("Imported presets: {0} new, {1} replaced.",add,rep)+(skip?" "+T("{0} skipped (limit 100).",skip):""));
 }
 function deletePreset(){
   const u=userP.find(x=>x.id===O.preset);if(!u)return;
@@ -467,11 +495,54 @@ function pumpThumbs(){
 }
 function fillThumb(it){const r=rowEl.get(it.id);if(!r)return;const t=r.querySelector(".t");t.textContent="";if(it.thumb&&it.thumb!=="x"){const im=mk("img");im.alt="";im.src=it.thumb;t.appendChild(im)}else if(it.thumb==="x"||(it.info&&!it.info.ok))t.textContent="?"}
 function rowClass(it){return"row"+(it.id===selId?" sel":"")+({err:" err",done:" done",skip:" skip",cancel:" cancel",run:" run"}[it.state]||"")}
+// ---------- „Wyślij do…” innego modułu (przez hub): gotowe pliki jako bajty + ścieżka ----------
+// fmts - formaty, które moduł docelowy przyjmie; one - przyjmuje jeden plik (okładka)
+const SEND_TO=[
+  {to:"visualizer",label:"Audio Visualizer – background picture",fmts:["png","jpg","webp","avif","gif","bmp"],purpose:"background"},
+  {to:"converter",label:"Audio Converter – new cover art (MP3, FLAC, M4A)",fmts:["jpg","png"],purpose:"cover",one:true},
+  {to:"renamer",label:"Beat Renamer – cover saved with the beats",fmts:["jpg","png","webp"],purpose:"cover",one:true}
+];
+const MIME={png:"image/png",jpg:"image/jpeg",webp:"image/webp",avif:"image/avif",gif:"image/gif",bmp:"image/bmp",tiff:"image/tiff",ico:"image/x-icon"};
+const extOf=p=>{const e=(String(p).match(/\.([^.\\/]+)$/)||["",""])[1].toLowerCase();return e==="jpeg"?"jpg":e==="tif"?"tiff":e};
+const sendable=it=>it&&it.state==="done"&&it.result&&it.result.out&&!/\.zip$/i.test(it.result.out);
+function closeSendMenu(){const m=$("smenu");if(m)m.remove();removeEventListener("pointerdown",sendMenuOut,true);removeEventListener("keydown",sendMenuKey,true)}
+function sendMenuKey(e){if(e.key==="Escape"&&$("smenu")){e.preventDefault();e.stopPropagation();closeSendMenu()}}
+function sendMenuOut(e){const m=$("smenu");if(m&&!m.contains(e.target))closeSendMenu()}
+function sendMenu(anchor,list){
+  closeSendMenu();
+  const m=mk("div","bevel");m.id="smenu";m.setAttribute("role","menu");m.setAttribute("data-noi18n","");
+  const fm=[...new Set(list.map(i=>extOf(i.result.out)))];
+  m.appendChild(mk("div","n",list.length>1?T("Send {0} files to:",list.length):T("Send “{0}” to:",list[0].result.out.split(/[\\/]/).pop())));
+  for(const t of SEND_TO){
+    const okF=fm.every(f=>t.fmts.includes(f)),b=mk("button",null,"➦ "+T(t.label));b.setAttribute("role","menuitem");b.dataset.to=t.to;
+    b.disabled=!okF;b.title=okF?(t.one&&list.length>1?T("Only the first file is sent – a cover is one picture."):""):T("{0} accepts: {1}. Convert to one of these formats first.",T(t.label).split(" – ")[0],t.fmts.map(x=>x.toUpperCase()).join(", "));
+    b.onclick=()=>{closeSendMenu();sendFiles(t,t.one?list.slice(0,1):list.slice(0,20))};m.appendChild(b);
+  }
+  if(list.length>20)m.appendChild(mk("div","n",T("At most 20 files are sent at once.")));
+  document.body.appendChild(m);
+  const r=anchor.getBoundingClientRect(),w=m.offsetWidth,h=m.offsetHeight;
+  m.style.left=Math.max(4,Math.min(innerWidth-w-4,r.right-w))+"px";m.style.top=(r.bottom+h+4<innerHeight?r.bottom+2:Math.max(4,r.top-h-2))+"px";
+  m.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();closeSendMenu();anchor.focus()}});
+  setTimeout(()=>addEventListener("pointerdown",sendMenuOut,true),0);addEventListener("keydown",sendMenuKey,true);
+  m.tabIndex=-1;const f=m.querySelector("button:not(:disabled)");(f||m).focus();
+}
+async function sendFiles(t,list){
+  if(!EMB)return;
+  sumFn=null;setSum(()=>T("Sending to {0}…",T(t.label).split(" – ")[0]));
+  try{
+    const files=[];
+    for(const it of list){const p=it.result.out,data=await rpc("readOut",p);files.push({name:p.split(/[\\/]/).pop(),mime:MIME[extOf(p)]||"",path:p,data})}
+    parent.postMessage({type:"jaybs-send",to:t.to,purpose:t.purpose,files},"*");
+    setSum(()=>T("Sent {0} file(s) to {1}.",files.length,T(t.label).split(" – ")[0]));
+  }catch(e){setSum(()=>T("Cannot send: {0}",T(e.message||String(e))))}
+}
+
 function fillRow(it){
   const r=rowEl.get(it.id);if(!r)return;
   r.className=rowClass(it);r.setAttribute("aria-selected",it.id===selId);
   r.querySelector(".i").textContent=infoText(it);
   const x=r.querySelector(".x");x.textContent="";
+  if(EMB&&sendable(it)){const b=mk("button",null,"➦");b.title=T("Send to another module (Visualizer, Audio Converter, Beat Renamer)");b.setAttribute("aria-label",T("Send {0} to another module",it.name));b.disabled=running;b.onclick=e=>{e.stopPropagation();sendMenu(b,[it])};x.appendChild(b)}
   if(it.state==="done"&&it.result&&it.result.out){const b=mk("button",null,"📂");b.title=T("Show the file in its folder");b.setAttribute("aria-label",T("Show {0} in its folder",it.name));b.onclick=e=>{e.stopPropagation();rpc("reveal",it.result.out).catch(()=>{})};x.appendChild(b)}
   const rm=mk("button",null,"✕");rm.title=T("Remove from the queue");rm.setAttribute("aria-label",T("Remove {0} from the queue",it.name));rm.disabled=running;
   rm.onclick=e=>{e.stopPropagation();removeItem(it)};x.appendChild(rm);
@@ -768,6 +839,8 @@ function showReport(R){
   }
   const bar=mk("div","btns");
   if(R.first){const x=mk("button",null,"📂 "+T("Show in folder"));x.onclick=()=>rpc("reveal",R.first).catch(()=>{});bar.appendChild(x)}
+  const sl=items.filter(sendable);
+  if(EMB&&sl.length&&!R.zip){const x=mk("button",null,"➦ "+T("Send to…"));x.id="rsend";x.title=T("Send the converted files to another module (Visualizer, Audio Converter, Beat Renamer)");x.onclick=()=>sendMenu(x,sl);bar.appendChild(x)}
   if(items.some(i=>canConvert(i)&&(i.state==="err"||i.state==="cancel"))){const x=mk("button",null,"↻ "+T("Retry failed"));x.onclick=()=>{closeReport();convertAll(true)};bar.appendChild(x)}
   const c=mk("button","pri",T("Close"));c.onclick=closeReport;bar.appendChild(c);
   b.appendChild(bar);o.appendChild(b);
@@ -786,8 +859,9 @@ $("cRec").checked=true;
 $("cRec").onchange=()=>{O.recursive=$("cRec").checked;saveSettings()};
 $("queue").addEventListener("click",e=>{if(!items.length&&!running&&!adding&&caps&&caps.ok)$("bAdd").click()});
 // Ctrl+Enter = Konwertuj (jak przycisk; nie koliduje z F2/F3/F8/F11 huba)
-addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)&&!e.repeat&&!$("pdlg")&&!$("report")){const g=$("bGo");if(!g.disabled){e.preventDefault();g.click()}}});
-$("queue").addEventListener("keydown",e=>{if(e.target===$("queue")&&(e.key==="Enter"||e.key===" ")){e.preventDefault();if(!running)$("bAdd").click()}});
+// faza "capture": przed innymi obsługami - Enter na kolejce otwiera okno wyboru plików, Enter na przycisku go klika; z Ctrl ma działać tylko Konwertuj
+addEventListener("keydown",e=>{if(e.key!=="Enter"||!(e.ctrlKey||e.metaKey)||$("pdlg")||$("report"))return;e.preventDefault();e.stopPropagation();if(e.repeat)return;const g=$("bGo");if(!g.disabled)g.click()},true);
+$("queue").addEventListener("keydown",e=>{if(e.target===$("queue")&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.key==="Enter"||e.key===" ")){e.preventDefault();if(!running)$("bAdd").click()}});
 ["dragenter","dragover"].forEach(ev=>addEventListener(ev,e=>{e.preventDefault();$("queue").classList.add("over")}));
 ["dragleave","drop"].forEach(ev=>addEventListener(ev,async e=>{
   e.preventDefault();if(ev==="dragleave"&&e.relatedTarget)return;$("queue").classList.remove("over");
@@ -815,7 +889,7 @@ async function init(){
   for(const id of["fA","fB","qcount","qfoot","sum","eng","pwarn"])$(id).setAttribute("data-noi18n","");
   setEng(engFn);
   loadSettings();loadPresets();renderPresets();
-  $("sPreset").onchange=()=>spApply($("sPreset").value);$("bPSave").onclick=savePresetDlg;$("bPDel").onclick=deletePreset;
+  $("sPreset").onchange=()=>spApply($("sPreset").value);$("bPSave").onclick=savePresetDlg;$("bPDel").onclick=deletePreset;$("bPMore").onclick=presetsMenu;
   let t0="format";try{t0=localStorage.jaybs_img_tab||"format"}catch{}
   let m0="slider";try{m0=localStorage.jaybs_img_cmp||"slider"}catch{}
   setCmpMode(m0);setTab(t0);$("cRec").checked=O.recursive;renderRows();

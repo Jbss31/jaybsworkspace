@@ -86,7 +86,7 @@ async function scan(list, opt) {
   return { files, skipped, truncated };
 }
 
-function createImageEngine({ fork, pickFiles, pickDir, pickFolder, reveal, emit }) {
+function createImageEngine({ fork, pickFiles, pickDir, pickFolder, reveal, emit, saveJson, openJson }) {
   const w = createWorkerClient(fork);
   const made = new Set();      // pliki utworzone przez moduł (tylko je wolno pokazać w folderze)
   const taken = new Set();     // ścieżki zarezerwowane dla plików w trakcie zapisu
@@ -161,6 +161,30 @@ function createImageEngine({ fork, pickFiles, pickDir, pickFolder, reveal, emit 
       } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
       finally { await fs.promises.rm(tmp, { recursive: true, force: true }).catch(() => {}); batches.delete(b); }
     },
+    // bajty gotowego pliku do „Wyślij do…” (tylko pliki utworzone przez moduł, obrazy, do 64 MB)
+    readOut: async p => {
+      p = String(p || "");
+      if (!made.has(p) || !F.IMAGE_EXT.test(p)) throw new Error("Not a file made by the image converter.");
+      const st = await fs.promises.stat(p);
+      if (st.size > 64 * 1048576) throw new Error("The file is too big to send (over 64 MB).");
+      return fs.promises.readFile(p);
+    },
+    // presety: zapis do pliku .json (okno zapisu) i odczyt (okno otwarcia); treść sprawdza moduł
+    exportPresets: async text => {
+      text = String(text || "");
+      if (text.length > 2 * 1048576) throw new Error("Too much data.");
+      const p = saveJson ? await saveJson() : null;
+      if (!p) return { ok: false, cancelled: true };
+      await fs.promises.writeFile(p, text, "utf8");
+      return { ok: true, path: p };
+    },
+    importPresets: async () => {
+      const p = openJson ? await openJson() : null;
+      if (!p) return { ok: false, cancelled: true };
+      const st = await fs.promises.stat(p);
+      if (st.size > 2 * 1048576) return { ok: false, error: "The file is too big for a presets file." };
+      return { ok: true, path: p, text: await fs.promises.readFile(p, "utf8") };
+    },
     cancel: id => { if (!jobs.has(String(id))) return false; w.call("cancel", { id: String(id) }).catch(() => {}); return true; },
     pickFiles, pickDir, pickFolder,
     reveal: p => { p = String(p || ""); if (made.has(p) && fs.existsSync(p)) { reveal(p); return true; } return false; },
@@ -186,9 +210,17 @@ function register({ ipcMain, dialog, shell, utilityProcess, getWin }) {
       return r.canceled ? null : r.filePaths[0];
     },
     reveal: p => shell.showItemInFolder(p),
+    saveJson: async () => {
+      const r = await dialog.showSaveDialog(getWin(), { title: "Eksport presetów", defaultPath: "jaybs-image-presets.json", filters: [{ name: "JSON", extensions: ["json"] }] });
+      return r.canceled || !r.filePath ? null : r.filePath;
+    },
+    openJson: async () => {
+      const r = await dialog.showOpenDialog(getWin(), { title: "Import presetów", properties: ["openFile"], filters: [{ name: "JSON", extensions: ["json"] }, { name: "Wszystkie pliki", extensions: ["*"] }] });
+      return r.canceled ? null : r.filePaths[0];
+    },
     emit: ev => { try { getWin().webContents.send("img-event", ev); } catch {} }
   });
-  const ALLOWED = new Set(["caps", "scan", "probe", "thumb", "preview", "estimate", "region", "start", "zip", "cancel", "pickFiles", "pickFolder", "pickDir", "reveal"]);
+  const ALLOWED = new Set(["caps", "scan", "probe", "thumb", "preview", "estimate", "region", "start", "zip", "readOut", "exportPresets", "importPresets", "cancel", "pickFiles", "pickFolder", "pickDir", "reveal"]);
   ipcMain.handle("img", async (e, name, args) => {
     const win = getWin();
     if (!win || e.senderFrame !== win.webContents.mainFrame) return { ok: false, err: "Odrzucono" };

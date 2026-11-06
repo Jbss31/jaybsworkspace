@@ -101,6 +101,8 @@ const $=id=>document.getElementById(id);
 const I=window.JI18N;
 const T=window.JTHEMES, MODS={visualizer:"../modules/visualizer/index.html",videoeditor:"../modules/videoeditor/index.html",renamer:"../modules/renamer/index.html",loudness:"../modules/loudness/index.html",converter:"../modules/converter/index.html",midi:"../modules/midi/index.html",image:"../modules/image/index.html"};
 const frames={}; let cur="hub", last="visualizer", theme=0;
+// „Wyślij do…”: pliki z jednego modułu do drugiego (kto może wysłać -> dokąd); ready = moduł wysłał jaybs-ready, pend = czeka na gotowość
+const SEND={image:["visualizer","converter","renamer"]}, ready={}, pend={};
 const RPC=new Set(["chooseFolder","fileStart","fileChunk","fileEnd","chooseZip","zipStart","zipAdd","zipChunk","zipFinish"]);
 T.names.forEach((n,i)=>{const o=document.createElement("option");o.value=i;o.textContent=n;$("theme").appendChild(o)});
 function applyTheme(i,from){
@@ -141,7 +143,16 @@ addEventListener("message",async e=>{
   else if(d.type==="jaybs-back")show("hub");
   else if(d.type==="jaybs-key"){if(d.key==="F8")nextTheme();else if(d.key==="F2")show("hub");else if(d.key==="F3")I.openDialog()}
   else if(d.type==="jaybs-theme-set")applyTheme(d.i,e.source);
-  else if(d.type==="jaybs-ready"){e.source.postMessage({type:"jaybs-theme",i:theme},"*");e.source.postMessage({type:"jaybs-lang",lang:I.lang},"*");e.source.postMessage({type:"jaybs-tips",mode:JTIPS.mode},"*")}
+  else if(d.type==="jaybs-ready"){ready[src]=true;for(const m of pend[src]||[])e.source.postMessage(m,"*");delete pend[src];e.source.postMessage({type:"jaybs-theme",i:theme},"*");e.source.postMessage({type:"jaybs-lang",lang:I.lang},"*");e.source.postMessage({type:"jaybs-tips",mode:JTIPS.mode},"*")}
+  else if(d.type==="jaybs-send"){
+    const to=d.to;if(!(SEND[src]||[]).includes(to)||!MODS[to]||!Array.isArray(d.files))return;
+    const files=d.files.slice(0,20).filter(f=>f&&typeof f.name==="string"&&ArrayBuffer.isView(f.data)&&f.data.byteLength<=64*1048576)
+      .map(f=>({name:f.name.slice(0,200),mime:String(f.mime||"").slice(0,40),path:typeof f.path==="string"?f.path.slice(0,1024):"",data:f.data}));
+    if(!files.length)return;
+    const m={type:"jaybs-receive",from:src,purpose:String(d.purpose||"").slice(0,20),files};
+    show(to);
+    if(ready[to]&&frames[to])frames[to].contentWindow.postMessage(m,"*");else(pend[to]=pend[to]||[]).push(m);
+  }
   else if(d.type==="jaybs-conv"){
     const reply=o=>e.source.postMessage(Object.assign({type:"jaybs-rpc-result",id:d.id},o),"*");
     const OK=["caps","probe","plan","start","cancel","pickFiles","pickDir","reveal","pathsFor"];
@@ -173,7 +184,7 @@ addEventListener("message",async e=>{
   }
   else if(d.type==="jaybs-img"){
     const reply=o=>e.source.postMessage(Object.assign({type:"jaybs-img-result",id:d.id},o),"*");
-    if(src!=="image"||!["caps","scan","probe","thumb","preview","estimate","region","start","zip","cancel","pickFiles","pickFolder","pickDir","reveal","pathsFor"].includes(d.name)||!Array.isArray(d.args))return reply({ok:false,err:"Rejected"});
+    if(src!=="image"||!["caps","scan","probe","thumb","preview","estimate","region","start","zip","readOut","exportPresets","importPresets","cancel","pickFiles","pickFolder","pickDir","reveal","pathsFor"].includes(d.name)||!Array.isArray(d.args))return reply({ok:false,err:"Rejected"});
     if(!window.jaybs||!window.jaybs.img)return reply({ok:false,err:"The image converter only works inside the Jaybs Workspace app."});
     try{
       if(d.name==="pathsFor"){const fl=d.args[0];if(!Array.isArray(fl)||fl.length>5000||!fl.every(f=>f instanceof File))return reply({ok:false,err:"Rejected"});reply({ok:true,value:window.jaybs.pathsFor(fl)});return}

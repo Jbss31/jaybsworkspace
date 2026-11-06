@@ -75,5 +75,9 @@ JI18N.add("en",{
 "Klucz: {0}":"Key: {0}",
 "Wczytuję plik…":"Loading the file…",
 "Przetwarzam pitch… {0}%":"Processing pitch… {0}%",
-"Nie udało się przetworzyć pitchu dla tego pliku.":"Could not process the pitch for this file."
+"Nie udało się przetworzyć pitchu dla tego pliku.":"Could not process the pitch for this file.",
+"Okładka wysłana z Image Convertera – zapisze się razem z bitami (w folderze albo w ZIP)":"Cover sent from the Image Converter – it is saved together with the beats (in the folder or in the ZIP)",
+"Nie zapisuj okładki":"Do not save the cover",
+"Usuń okładkę":"Remove the cover",
+"Okładka dodana – zapisze się jako {0} razem z bitami.":"Cover added – it is saved as {0} together with the beats."
 },"pl");

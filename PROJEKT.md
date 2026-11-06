@@ -322,7 +322,7 @@ Gałąź utworzona 2026-11-05 z `main` = `ca3443a` (Merge PR #27, MIDI Extractor
 ### Etapy
 a) zakładka, kafelek, pusty ekran — **zrobione i sprawdzone przez użytkownika (2026-11-05, commit `7cc26a5`)** · b) silnik, pojedynczy plik, ustawienia formatów, podgląd przed/po — **zrobione i sprawdzone przez użytkownika (2026-11-05, build .exe zielony)** ·
 c) kolejka, foldery, wielowątkowość, anulowanie/ponawianie, nadpisywanie, raport — **zrobione i sprawdzone przez użytkownika (2026-11-05)** · d) rozmiar, presety rozmiarów, kadrowanie, obrót, odbicie, EXIF, DPI — **kod gotowy (2026-11-06), czeka na test użytkownika** ·
-e) metadane/GPS, ICC/sRGB, znak wodny, ZIP, wzorce nazw, BMP/ICO/PSD — **zrobione i sprawdzone przez użytkownika (2026-11-06)** · f) presety ustawień, pamięć ustawień, dopracowanie — **kod gotowy (2026-11-06), czeka na test użytkownika**.
+e) metadane/GPS, ICC/sRGB, znak wodny, ZIP, wzorce nazw, BMP/ICO/PSD — **zrobione i sprawdzone przez użytkownika (2026-11-06)** · f) presety ustawień, pamięć ustawień, dopracowanie — **zrobione i sprawdzone przez użytkownika (2026-11-06)** · g) połączenia z modułami (bez Video Editora) + eksport/import presetów — **kod gotowy (2026-11-06), czeka na test użytkownika**.
 
 ### Zmiany we WSPÓLNYCH plikach (do łączenia gałęzi)
 `hub/index.html` (etap a), dokładnie:
@@ -562,7 +562,7 @@ Wspólne pliki: bez zmian. Brak nowych bibliotek.
 - Test: `t_presets.js` (47: logika, wszystkie wbudowane poprawne i przetłumaczone, wybór, gwiazdka, zapis/zastąpienie/Escape,
   pamięć po ponownym otwarciu, usuwanie, PL, Ctrl+Enter).
 
-### Propozycje połączeń z innymi modułami (TYLKO propozycja - nic nie zrobione, do decyzji użytkownika)
+### Propozycje połączeń z innymi modułami (2026-11-06; użytkownik wybrał: wszystko BEZ Video Editora + eksport/import presetów — zrobione w etapie g)
 1. **„Wyślij do…” przez hub** - jedna wspólna wiadomość `{type:"jaybs-send", to:"image", paths:[...]}`: hub przełącza zakładkę i przekazuje
    pliki. Image Converter mógłby przyjmować pliki z innych modułów, a sam wysyłać gotowe obrazy dalej. Zmiana w hubie: ~10 linii.
 2. **Audio Visualizer**: tło/okładka - przycisk „Przygotuj dla Visualizera” (preset 1920×1080 albo 3840×2160, wypełnij) i wysłanie
@@ -572,4 +572,55 @@ Wspólne pliki: bez zmian. Brak nowych bibliotek.
 4. **Video Editor**: znak wodny / logo jako PNG z przezroczystością (przygotowanie w Image Converterze), zapis klatki wideo jako
    obrazu i przekazanie jej tutaj (miniatura YouTube 1280×720 z presetu).
 5. **Wspólne presety**: eksport/import presetów do pliku `.json` (wymaga okien zapisu/otwarcia w silniku - 2 nowe funkcje w `img`).
+
+### Poprawka po teście etapu f (2026-11-06, zgłoszenie użytkownika)
+- Ctrl+Enter otwierał okno wyboru plików, gdy fokus był na kolejce (Enter na kolejce = „Dodaj pliki…”) albo na przycisku.
+  Teraz skrót działa w fazie „capture” przed innymi obsługami i blokuje domyślną akcję; Enter BEZ Ctrl na kolejce dalej otwiera wybór.
+  Test `t_presets` (fokus: kolejka, przycisk „Dodaj pliki…”, wiersz) - stary kod nie przechodzi, nowy przechodzi.
+
+### Etap g — połączenia z innymi modułami, eksport/import presetów (2026-11-06)
+Decyzja użytkownika: Video Editor NIE zmieniany w tej gałęzi (rozwijany na gałęzi `video-editor` - konflikty przy łączeniu).
+**Zmiany we WSPÓLNYCH plikach i w plikach INNYCH modułów (do łączenia gałęzi), dokładnie:**
+`hub/index.html`:
+12. po linii `const frames={}; let cur="hub", …;` dwie nowe linie: komentarz + `const SEND={image:["visualizer","converter","renamer"]}, ready={}, pend={};`
+    (kto może wysyłać pliki dokąd; które moduły zgłosiły gotowość; wiadomości czekające na załadowanie modułu);
+13. obsługa `jaybs-ready`: na początku dopisane `ready[src]=true;for(const m of pend[src]||[])e.source.postMessage(m,"*");delete pend[src];`;
+14. przed `else if(d.type==="jaybs-conv"){` nowy blok `else if(d.type==="jaybs-send"){…}` (9 linii): sprawdza nadawcę i cel wg `SEND`,
+    najwyżej 20 plików po 64 MB, przełącza zakładkę (`show(to)`) i wysyła do modułu `{type:"jaybs-receive", from, purpose, files:[{name, mime, path, data}]}`
+    (od razu albo po jego `jaybs-ready`);
+15. lista dozwolonych funkcji `jaybs-img` (punkt 8/10/11): dopisane `"readOut","exportPresets","importPresets"` (po `"zip"`).
+`modules/visualizer/index.html`: po linii `$("imgbtn").onclick=…;const gdl=$("gdl");` 2 nowe linie (komentarz + odbiornik `jaybs-receive`:
+  obrazy dodawane funkcją `setImg` jak „Load image…”, potem `openGal()`). Nic więcej w Visualizerze.
+`modules/converter/index.html` (Audio Converter): pod „Zachowaj okładkę” nowy wiersz `#ncov` „Nowa okładka: nazwa ✕”; zmienna `newCover`
+  i funkcja `setNewCover` (przed „ustawienia”); `readSettings()` dodaje `coverFile`; odbiornik `jaybs-receive` (JPG/PNG ze ścieżką)
+  w istniejącym `addEventListener("message")`; `ncovx` dodany do listy blokowanej w `syncUI`; `$("ncovx").onclick` po liście `change`.
+`converter/engine.js`: funkcja `coverFileOf` (JPG/PNG, istnieje, ≤ 20 MB, inaczej pomijana) przed `createEngine`; `makePlan`: `cover` =
+  `"new"` | `"src"` | `false` + notatka „Nowa okładka: … (zastępuje okładkę ze źródła)”; `start` i `plan` przekazują `coverFile`;
+  `buildArgs`: przy `"new"` drugie wejście `-i okładka` i `-map 1:v:0 -c:v copy -disposition:v:0 attached_pic -metadata:s:v comment=Cover (front)`;
+  osobne ostrzeżenie, gdy nowej okładki nie da się dodać (plik i tak zapisany bez niej - jak dotąd przy okładce ze źródła).
+`modules/renamer/index.html` (Beat Renamer): po przycisku „Zapisz ZIP” `#cov` „🖼 cover.jpg ✕”; `entries()` dopisuje okładkę jako
+  `cover.jpg` (z numerem, gdy zajęte) do zapisu w folderze i w ZIP; zmienna `cover` + `setCover`; odbiornik w istniejącym `message`;
+  `#covx` usuwa. Okładka tylko na czas sesji (jak w Audio Converterze).
+`shared/lang/en.converter.js` (7 tekstów, blok „nowa okładka z Image Convertera” przed pętlą `for(const so…`), `shared/lang/en.renamer.js` (4 teksty na końcu słownika).
+Nie zmieniono: `main.js`, `preload.js`, `package.json`, `modules/videoeditor/**`, `shared/lang/en.videoeditor.js`, motywy, `pl.js`.
+
+**Image Converter:**
+- Przycisk ➦ przy gotowym pliku w kolejce i „➦ Wyślij do…” w raporcie: menu z 3 celami - Audio Visualizer (obraz tła; PNG/JPG/WebP/AVIF/GIF/BMP,
+  do 20 plików), Audio Converter (nowa okładka; JPG/PNG, 1 plik), Beat Renamer (okładka zapisywana z bitami; JPG/PNG/WebP, 1 plik).
+  Niepasujący format = cel wyłączony z wyjaśnieniem. Bajty pliku z silnika (`readOut` - tylko pliki zrobione przez moduł, ≤ 64 MB).
+- 2 nowe presety wbudowane: „Tło do Audio Visualizera 1920×1080 JPG”, „Okładka do tagów MP3/FLAC 1400×1400 JPG”.
+- „⋯” przy presetach: eksport własnych presetów do `.json` (`{app:"jaybs-image-presets", version:1, presets:[{name, s, pattern}]}`)
+  i import (ta sama nazwa = zastąpienie, limit 100, zły plik = komunikat). `image/engine.js`: `readOut`, `exportPresets`, `importPresets`,
+  okna `saveJson`/`openJson` w `register`.
+- Testy: `t_send.js` (31: okładka w Audio Converterze z prawdziwym ffmpeg dla MP3/FLAC/M4A, zastąpienie okładki ze źródła, WAV bez
+  okładki, zły plik okładki; wysyłanie przez hub do Visualizera (także do już otwartego), Audio Convertera, Beat Renamera; TIFF wyłączony;
+  hub odrzuca nadawcę bez uprawnień; `readOut` odrzuca obce pliki; eksport/import/zły plik/anulowanie; PL), `t_ui`/`t_presets` dostosowane.
+  Video Editor `tests/ve`: OK; wszystkie moduły huba otwierają się bez błędów.
+
+**Dla gałęzi `video-editor` (do zrobienia tam, nie tutaj) - jak odebrać obrazy z Image Convertera:**
+1. w `hub/index.html` (po połączeniu gałęzi) dopisać `"videoeditor"` do `SEND.image`;
+2. w module Video Editora odbiornik: `addEventListener("message",e=>{const d=e.data;if(e.source!==parent||!d||d.type!=="jaybs-receive")return;
+   /* d.files: [{name, mime, path, data}] - dodać jako media (path do silnika, data jako File/Blob) */})`;
+3. w `modules/image/app.js` dopisać cel do `SEND_TO`: `{to:"videoeditor",label:"Video Editor – picture or logo",fmts:["png","jpg","webp"],purpose:"media"}`
+   + tłumaczenie PL w `pl.image.js`.
 

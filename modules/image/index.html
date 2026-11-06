@@ -75,6 +75,9 @@ input[type=color]{width:44px;height:24px;padding:1px 2px;background:var(--pg);bo
 #report .grid b.bad{color:var(--bad,#ff6b6b)}
 #report .eh{margin:0 12px}
 #report .errs{margin:0 12px;padding:6px 10px 6px 26px;background:var(--lcdbg);color:var(--bad,#ff6b6b);overflow:auto;max-height:180px}
+#smenu{position:fixed;z-index:60;display:flex;flex-direction:column;gap:2px;padding:4px;min-width:260px;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+#smenu button{text-align:left;padding:4px 10px}
+#smenu .n{padding:2px 6px;max-width:320px}
 #pdlg{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px}
 #pdlg .box{width:min(460px,100%);display:flex;flex-direction:column;gap:8px;padding:0 0 10px;box-shadow:0 8px 30px rgba(0,0,0,.6)}
 #pdlg h3{margin:0;padding:6px 12px;background:var(--tbar);color:var(--tbt);letter-spacing:3px;font-size:1em}
@@ -174,7 +177,7 @@ label.chk{display:flex;gap:6px;align-items:center;cursor:pointer}
  <button id="bClear" disabled title="Remove all files from the queue">Clear</button>
  <span class="sp"></span>
  <span class="pgrp"><label for="sPreset" title="Saved sets of all settings, e.g. “Spotify cover” or “Web – light WebP”">Preset</label><select id="sPreset" data-noi18n title="Saved sets of all settings, e.g. “Spotify cover” or “Web – light WebP”"><option value="">—</option></select>
- <button id="bPSave" title="Save the current settings as your own preset">Save…</button><button id="bPDel" disabled title="Delete the chosen preset (only your own)" aria-label="Delete preset">🗑</button></span>
+ <button id="bPSave" title="Save the current settings as your own preset">Save…</button><button id="bPDel" disabled title="Delete the chosen preset (only your own)" aria-label="Delete preset">🗑</button><button id="bPMore" title="Export or import your presets (.json file) – e.g. to move them to another computer" aria-label="Export or import presets">⋯</button></span>
  <button id="bGo" class="pri" disabled title="Start converting the files in the queue (Ctrl+Enter)">Convert ▶</button>
  <button id="bStop" disabled title="Stop converting (unfinished files are not kept)">■ Cancel</button>
 </div>

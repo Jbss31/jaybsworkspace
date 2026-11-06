@@ -80,6 +80,7 @@ td.st{min-width:230px}
  <fieldset><legend>PLIKI</legend>
   <label class="chk"><input id="ktags" type="checkbox" checked title="Skopiuj tagi (tytuł, artysta itd.) z pliku źródłowego"> Zachowaj tagi</label>
   <label class="chk"><input id="kcover" type="checkbox" checked title="Skopiuj okładkę z pliku źródłowego, jeśli format ją obsługuje"> Zachowaj okładkę (MP3, FLAC, M4A)</label>
+  <div id="ncov" hidden style="display:none;gap:6px;align-items:center;min-width:0" title="Okładka wysłana z Image Convertera – zostanie zapisana we wszystkich plikach (MP3, FLAC, M4A), zamiast okładki ze źródła"><span style="flex:none">Nowa okładka:</span><b id="ncovn" data-noi18n style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></b><button id="ncovx" style="flex:none;padding:0 6px" title="Usuń nową okładkę – wróć do okładki z pliku źródłowego" aria-label="Usuń nową okładkę">✕</button></div>
   <label class="chk"><input id="verify" type="checkbox" checked title="Po konwersji porównaj sumę MD5 dźwięku ze źródłem (formaty bezstratne)"> Weryfikuj bezstratność (suma MD5)</label>
   <div class="f"><label>Folder</label><span style="display:flex;gap:6px;min-width:0"><button id="bDir" style="flex:none" title="Wybierz folder, do którego trafią przekonwertowane pliki">Wybierz…</button><button id="bDirReset" style="flex:none" disabled title="Zapisuj obok plików źródłowych">Obok źródła</button></span></div>
   <div id="dirv" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--lcdbg);color:var(--lcd);padding:2px 6px">obok plików źródłowych</div>
@@ -125,6 +126,7 @@ addEventListener("message",e=>{
   const d=e.data;if(!d||e.source!==parent)return;
   if(d.type==="jaybs-rpc-result"&&waits.has(d.id)){const w=waits.get(d.id);waits.delete(d.id);d.ok?w.res(d.value):w.rej(new Error(d.err||"Błąd"))}
   else if(d.type==="jaybs-conv-event")onEvent(d.ev);
+  else if(d.type==="jaybs-receive"&&Array.isArray(d.files)&&d.files[0]&&typeof d.files[0].path==="string"&&/\.(jpe?g|png)$/i.test(d.files[0].path))setNewCover(d.files[0]);
   else if(d.type==="jaybs-theme"&&Number.isInteger(d.i))applyTheme(d.i);
 });
 
@@ -138,12 +140,20 @@ function applyTheme(i){
   document.body.dataset.theme=i;
 }
 
+// ---------- nowa okładka (wysłana z Image Convertera przez hub; tylko na czas tej sesji) ----------
+let newCover=null;
+function setNewCover(f){
+  newCover=f?{path:f.path,name:String(f.name||f.path.split(/[\\/]/).pop())}:null;
+  $("ncov").hidden=!newCover;$("ncov").style.display=newCover?"flex":"none";$("ncovn").textContent=newCover?newCover.name:"";$("ncovn").title=newCover?newCover.path:"";
+  if(typeof schedulePlan==="function")schedulePlan();
+}
+
 // ---------- ustawienia ----------
 const SKEY="jaybs_conv_settings";
 function readSettings(){
   const q=$("norm").value;
   return{format:$("fmt").value,quality:$("qual").value||null,bits:$("bits").value,rate:$("rate").value==="keep"?"keep":+$("rate").value,channels:$("chan").value,dither:$("dith").value,
-    keepTags:$("ktags").checked,keepCover:$("kcover").checked,verify:$("verify").checked,
+    keepTags:$("ktags").checked,keepCover:$("kcover").checked,coverFile:newCover?newCover.path:null,verify:$("verify").checked,
     norm:q==="off"?null:{target:q==="custom"?(+$("ncustom").value):+q,clampTP:$("clamp").checked,tpLimit:-1}};
 }
 function saveSettings(){try{localStorage[SKEY]=JSON.stringify({f:$("fmt").value,q:$("qual").value,b:$("bits").value,r:$("rate").value,c:$("chan").value,d:$("dith").value,n:$("norm").value,nc:$("ncustom").value,cl:$("clamp").checked,kt:$("ktags").checked,kc:$("kcover").checked,v:$("verify").checked,o:outDir})}catch{}}
@@ -167,7 +177,7 @@ function fillQuality(){
 function syncUI(){
   $("ncustom").disabled=$("norm").value!=="custom"||running;
   $("clamp").disabled=$("norm").value==="off"||running;
-  const lock=running;["fmt","qual","bits","rate","chan","dith","norm","ktags","kcover","verify","bDir","bDirReset","bAdd","bClear"].forEach(id=>{$(id).disabled=lock||$(id).dataset.off==="1"});
+  const lock=running;["fmt","qual","bits","rate","chan","dith","norm","ktags","kcover","verify","bDir","bDirReset","bAdd","bClear","ncovx"].forEach(id=>{$(id).disabled=lock||$(id).dataset.off==="1"});
   if(!lock){fillQualityLocks()}
   $("bGo").disabled=running||!items.some(i=>i.info&&i.info.ok&&i.state!=="done")||!caps||!caps.ok;
   $("bStop").disabled=!running;
@@ -327,6 +337,7 @@ $("bDirReset").onclick=()=>{outDir=null;showDir();saveSettings();syncUI()};
 }));
 $("fmt").onchange=()=>{fillQuality();saveSettings();syncUI();schedulePlan()};
 ["qual","bits","rate","chan","dith","norm","ncustom","clamp","ktags","kcover","verify"].forEach(id=>$(id).addEventListener("change",()=>{saveSettings();syncUI();schedulePlan()}));
+$("ncovx").onclick=()=>setNewCover(null);
 $("ncustom").addEventListener("input",schedulePlan);
 
 // ---------- start ----------

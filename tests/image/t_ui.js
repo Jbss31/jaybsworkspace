@@ -118,8 +118,8 @@ const check = (name, cond, extra) => { if (cond) ok++; else { bad++; console.log
   check("animacja zachowana w pliku", (await sharp(path.join(out, "anim.webp")).metadata()).pages === 6);
   const sum = await fr.textContent("#sum");
   check("podsumowanie: gotowe 5, błędy 2, zaoszczędzono", /Done: 5, errors: 2\. (Saved|Files are bigger)/.test(sum), sum);
-  check("przycisk 📂 przy gotowych", (await fr.$$("#qlist .row.done button")).length === 10);
-  await fr.click("#qlist .row.done button"); await page.waitForTimeout(300); check("📂 pokazuje plik w folderze", st.revealed.length === 1 && st.revealed[0].startsWith(out));
+  check("przycisk 📂 i ➦ przy gotowych", (await fr.$$("#qlist .row.done button:has-text('📂')")).length === 5 && (await fr.$$("#qlist .row.done button:has-text('➦')")).length === 5);
+  await fr.click("#qlist .row.done button:has-text('📂')"); await page.waitForTimeout(300); check("📂 pokazuje plik w folderze", st.revealed.length === 1 && st.revealed[0].startsWith(out));
   check("źródła nietknięte", fs.statSync(S.png).size > 0 && fs.readdirSync(dir).filter(f => /\.webp$/.test(f)).length === 0);
   // Konwertuj ponownie nic nie robi (wszystko gotowe), pozycje z błędem zostają
   check("Konwertuj nieaktywny gdy wszystko gotowe", await fr.$eval("#bGo", b => b.disabled));

@@ -20,7 +20,7 @@ async function launch(o = {}) {
   let page = null;
   const eng = createImageEngine({
     fork: () => cp.fork(path.join(ROOT, "image/worker.js"), [], { serialization: "advanced", env: Object.assign({}, process.env) }),
-    pickFiles: async () => st.pick, pickFolder: async () => st.pick, pickDir: async () => st.dir, reveal: p => st.revealed.push(p),
+    pickFiles: async () => st.pick, pickFolder: async () => st.pick, pickDir: async () => st.dir, reveal: p => st.revealed.push(p), saveJson: async () => st.saveJson || null, openJson: async () => st.openJson || null,
     emit: ev => { if (page) page.evaluate(e => window.__imgEv && window.__imgEv(e), ev).catch(() => {}); }
   });
   const browser = await chromium.launch();

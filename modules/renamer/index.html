@@ -102,6 +102,7 @@ button.play{width:34px;padding:3px 0;text-align:center}
 <button id="clear" disabled title="Usuń wszystkie pliki z listy">Wyczyść listę</button>
 <button id="dir" class="pri" disabled title="Zapisz kopie z nowymi nazwami do wybranego folderu">Zapisz do folderu</button>
 <button id="zip" class="pri" disabled title="Zapisz kopie z nowymi nazwami w jednym pliku ZIP">Zapisz ZIP</button>
+<span id="cov" hidden title="Okładka wysłana z Image Convertera – zapisze się razem z bitami (w folderze albo w ZIP)">🖼 <b id="covn" data-noi18n></b> <button id="covx" class="small" title="Nie zapisuj okładki" aria-label="Usuń okładkę">✕</button></span>
 </div>
 
 <div class="wrap inset">
@@ -591,6 +592,7 @@ addEventListener('message', e => {
   if (!d || e.source !== parent) return;
   if (d.type === 'jaybs-rpc-result' && rpcWait.has(d.id)) { const w = rpcWait.get(d.id); rpcWait.delete(d.id); d.ok ? w.res(d.value) : w.rej(d.err || 'Błąd zapisu'); }
   else if (d.type === 'jaybs-theme' && Number.isInteger(d.i)) applyTheme(d.i);
+  else if (d.type === 'jaybs-receive' && Array.isArray(d.files) && d.files[0] && d.files[0].data && /\.(jpe?g|png|webp)$/i.test(String(d.files[0].name))) setCover(d.files[0]);
 });
 function hostCall(name){
   if (!HOSTFN.includes(name)) throw 'Nieznana funkcja: ' + name;
@@ -636,7 +638,19 @@ async function runQueue(){
   }
   busy = false; refresh();
 }
-function entries(){ const n = finalNames(); return items.map((it,i) => ({name:n[i], file:it.file})); }
+function entries(){
+  const n = finalNames(), list = items.map((it,i) => ({name:n[i], file:it.file}));
+  // okładka z Image Convertera: "cover.jpg" (z numerem, gdy nazwa zajęta)
+  if (cover){ const used = new Set(n.map(x => x.toLowerCase())); let c = 'cover' + cover.ext, i = 1; while (used.has(c.toLowerCase())){ i++; c = `cover (${i})${cover.ext}`; } list.push({name:c, file:cover.file}); }
+  return list;
+}
+// okładka wysłana z Image Convertera („Wyślij do…” przez hub); tylko na czas sesji
+let cover = null;
+function setCover(f){
+  cover = f ? { file: new File([f.data], String(f.name || 'cover.jpg'), {type: f.mime || ''}), ext: (String(f.name).match(/\.(jpe?g|png|webp)$/i) || ['.jpg'])[0].toLowerCase().replace('.jpeg','.jpg') } : null;
+  $('#cov').hidden = !cover; $('#covn').textContent = cover ? 'cover' + cover.ext : '';
+  if (cover) setMsg('Okładka dodana – zapisze się jako ' + 'cover' + cover.ext + ' razem z bitami.');
+}
 function cancelled(e){ return String(e) === 'Cancelled'; }
 async function saveFolder(){
   let dir;
@@ -674,6 +688,7 @@ async function saveZip(){
   saving = false; refresh();
 }
 $('#zip').addEventListener('click', saveZip);
+$('#covx').addEventListener('click', () => { setCover(null); setMsg(''); });
 $('#dir').addEventListener('click', saveFolder);
 $('#fill').addEventListener('click', () => {
   items.forEach(it => { const t = it.file.name.replace(/\.[^.]+$/,''); it.title = t; it.cells.ti.value = t; });
