@@ -89,7 +89,12 @@ const SZYBKO = process.env.SZYBKO === "1";
   console.log("  S2 płynność:", JSON.stringify(o2), "warstwy:", JSON.stringify(m2.layers.map(l => [l.name, l.avg])));
   raport.wyniki.S2 = { ...o2, warstwy: m2.layers };
   c.ok(o2.fpsAvg >= 15 && o2.maxDt < 800, "S2: odtwarzanie kilku warstw ≥ 15 kl./s, przerwa < 800 ms", o2);
-  await N.ustaw(ve, 3); await shot("S2_warstwy_3s", 16);
+  await N.ustaw(ve, 3);
+  // klatka wideo w podglądzie = czas źródła klipu pod kursorem (zrzut porównywany ze wzorcem ma sens tylko wtedy)
+  const kl3 = await ve.evaluate(() => VE.R.plan(3).filter(i => i.kind === "clip" && i.c.k === "video").map(i => { const e = VE.R.pvPool.get(i.c.id); return { id: i.c.id, s: +i.c.s.toFixed(2), d: +i.c.d.toFixed(2), src: +VE.srcTime(i.c, 3).toFixed(3), el: e ? +e.el.currentTime.toFixed(3) : null, seeking: e ? e.el.seeking : null }; }));
+  console.log("  S2 wideo w 3 s:", JSON.stringify(kl3));
+  c.ok(kl3.length && kl3.every(k => k.el != null && Math.abs(k.el - k.src) < 0.1), "S2: podgląd w 3 s pokazuje właściwą klatkę źródła", kl3);
+  await shot("S2_warstwy_3s", 16);
 
   // ---------- cofnij / ponów ----------
   const ur = await ve.evaluate(async () => {
