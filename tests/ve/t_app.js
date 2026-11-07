@@ -52,6 +52,24 @@ const H = require("./harness"), N = require("./narzedzia"), fs = require("fs"), 
     await ve.evaluate(() => { VE.TL.pps = 120; VE.TL.t0 = 2; VE.redraw(); }); await P.waitForTimeout(250);
     const bt4 = await ve.evaluate(() => ({ every: VE.TL.gridEvery, shown: VE.TL.gridShown.length })); await shot("beaty_przyblizone");
     c.ok(bt4.every === 1 && bt4.shown > 10, "po przybliżeniu widać każdy beat", bt4);
+    // przesunięcie klipu z beatami prawdziwą myszą: beaty i siatka idą za klipem od razu po puszczeniu (wcześniej zostawały w starym miejscu)
+    {
+      await ve.evaluate(() => { VE.TL.pps = 40; VE.TL.t0 = 0; VE.redraw(); }); await P.waitForTimeout(250);
+      const pr = await ve.evaluate(() => { const c = VE.proj.clips.find(q => q.k === "audio" && !q.mute && (VE.assets.get(q.a) || {}).an && VE.assets.get(q.a).an.gridP && VE.assets.get(q.a).kind === "audio"); if (!c) return null; const r = VE.TL.rows.find(q => q.tr && q.tr.id === c.tr); return r && { id: c.id, s: c.s, x: VE.TL.tx(c.s + Math.min(1, c.d / 2)), y: r.y + r.h / 2, g0: VE.grid[0].t, b0: VE.beats.length ? VE.beats[0] : null, n: VE.grid.length }; });
+      const tlb = await ve.locator("#tl").boundingBox();
+      if (pr && tlb) {
+        await P.mouse.move(tlb.x + pr.x, tlb.y + pr.y); await P.mouse.down(); await P.mouse.move(tlb.x + pr.x + 200, tlb.y + pr.y, { steps: 15 }); await P.mouse.up(); await P.waitForTimeout(400);
+        // linie siatki tego klipu (inne klipy z dźwiękiem też mają tempo): stare miejsca znikają, nowe są na osi
+        const po = await ve.evaluate(([id, s0]) => { const c = VE.clipById(id), nowe = VE.gridTimes(c).slice(0, 8).map(q => q.t), dt = c.s - s0, stare = nowe.map(t => t - dt);
+          const inne = VE.proj.clips.filter(q => q !== c).flatMap(q => VE.gridTimes(q).map(x => x.t)), jest = t => VE.grid.some(g => Math.abs(g.t - t) < 1e-3);
+          return { s: c.s, dt, noweNaOsi: nowe.filter(jest).length, n: nowe.length, stareNaOsi: stare.filter(t => jest(t) && !inne.some(x => Math.abs(x - t) < 1e-3)).length }; }, [pr.id, pr.s]);
+        c.ok(po.dt > 1 && po.n > 0 && po.noweNaOsi === po.n && po.stareNaOsi === 0, "po przesunięciu klipu myszą beaty i siatka przesuwają się razem z nim", { przed: pr, po });
+        await shot("beaty_po_przesunieciu");
+        await ve.evaluate(() => VE.undo()); await P.waitForTimeout(200);
+        const cof = await ve.evaluate(id => { const c = VE.clipById(id), t = VE.gridTimes(c).slice(0, 8).map(q => q.t); return { s: c.s, ok: t.every(x => VE.grid.some(g => Math.abs(g.t - x) < 1e-3)) }; }, pr.id);
+        c.ok(Math.abs(cof.s - pr.s) < 1e-6 && cof.ok, "cofnięcie przesunięcia przywraca beaty na miejsce", cof);
+      } else c.ok(false, "przesunięcie klipu z beatami: nie znaleziono klipu audio z siatką", pr);
+    }
     await ve.evaluate(() => { VE.zoomFit(); VE.redraw(); }); // widok jak przed tym krokiem (odtwarzanie dalej w tych samych warunkach co wcześniej)
     }
     await ve.click("#bviz2"); await P.waitForTimeout(300);
