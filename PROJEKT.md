@@ -2,11 +2,15 @@
 
 > Plik roboczy dla kolejnych sesji z Claude. **Na początku każdej sesji przeczytaj go najpierw.**
 > Źródłem prawdy jest KOD w tym folderze, nie opisy z rozmów.
-> Ostatnia aktualizacja: 2026-11-07 (noc) — seria B (etap 31): przejścia między ścieżkami + przycisk „Przejście”; wcześniej etap 30/30c (tempo, SVG, beaty na osi); gałąź `video-editor` w `F:\JAYBS-WORKSPACE\jaybsworkspace-video`.
+> Ostatnia aktualizacja: 2026-11-07 (noc) — etap 32: szybszy eksport (klatki źródła z ffmpeg po kolei); wcześniej seria B (etap 31) i etap 30/30c; gałąź `video-editor` w `F:\JAYBS-WORKSPACE\jaybsworkspace-video`.
 > Praca nad Video Editorem wznowiona 2026-11-06 (etap 27: eksport GIF). Zacznij od sekcji 0 i sekcji 7 („Foldery i gałęzie”).
 > Sekcje 0–10: Video Editor (gałąź `video-editor`); sekcja 11: MIDI Extractor; sekcja 12: Image Converter (obie z `main`).
 
 ## 0. Stan bieżący (2026-11-06)
+
+**Etap 32 (2026-11-07 noc, zgłoszenie użytkownika: „eksport ~12 s klipu trwa bardzo długo, 1,6 kl./s”, log diagnostyczny):** szybszy eksport —
+klatki źródła dekodowane przez ffmpeg po kolei zamiast przewijania `<video>` na każdą klatkę; zakrywanie warstw przez wideo na cały kadr.
+Szczegóły w sekcji 4 („Etap 32”). To jest A2 (dotąd odłożone). Czeka na test i commit użytkownika. Seria B (etap 31) przetestowana przez użytkownika („opisane funkcje działają dobrze”).
 
 **Etap 31 = seria B (2026-11-07 noc; użytkownik: „beaty się pokazują i działa wszystko jak ma”, „działaj dalej”):** narastanie / zanikanie
 obrazu klipu + przenikanie klipów na różnych ścieżkach + przycisk „Przejście” (T). Szczegóły w sekcji 4. Czeka na test i commit użytkownika.
@@ -264,12 +268,37 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
     cofnij, uchwyt na osi prawdziwą myszą, podział / przycięcie / zapis-odczyt, warstwa efektu, Visualizer+ odsłaniany przez zanikanie.
   - Nie zrobione (świadomie): krzywe narastania inne niż liniowe; przejścia innych rodzajów (wipe, slide…) między ścieżkami — tylko przenikanie.
 
+- Etap 32 (2026-11-07): **szybszy eksport** (A2; zgłoszenie użytkownika z logiem: projekt 4K + 1080p, eksport 1080p 60 kl./s = 1,6 kl./s).
+  - Przyczyna (zmierzona): eksport przewijał element `<video>` na KAŻDĄ klatkę (`R.seekPlan` → `seekExact`). Plik 4K użytkownika ma 2 klatki
+    kluczowe na 10 s, więc każde przewinięcie dekodowało do ~150 klatek 4K (w środowisku Claude: 1042 ms na klatkę w środku pliku). Do tego
+    przewijanie czasem trafiało w sąsiednią klatkę (prototyp: 11 z 60 klatek źle na pliku z numerowanymi klatkami). RAM nie miał znaczenia
+    (log: 69 MB z 3,5 GB).
+  - Teraz: `converter/media.js` `frStart(path,{t0,step,w,h})` / `frRead(id,k)` / `frStop(id)` — jeden proces ffmpeg na klip: `-ss t0−1 s -copyts`,
+    `setpts=PTS+(step−1 ms)`, `fps=1/step:start_time=t0:round=down` (klatka k = ostatnia klatka źródła o czasie ≤ t0+k·step — sprawdzone
+    co do klatki na pliku testowym: 0 błędów przy 60 kl./s, tempie 1,5×, starcie między klatkami, 24 kl./s), `scale` od razu do rozmiaru
+    potrzebnego w eksporcie (`frSize`: wpasowanie w kadr × skala z klatek kluczowych / kadrowanie, maks. rozmiar źródła), RGBA, kolejka do 6 klatek.
+    `main.js` (kanał `vid`) i `hub/index.html` (lista dozwolonych poleceń VE): nowe polecenia `frStart`/`frRead`/`frStop`.
+    `ve-render.js` `frFetch`: klatka do canvasa (`R.exFr`), następna zamawiana z wyprzedzeniem; klipy pobierane równolegle; klip odwrócony,
+    klatka stop, plik bez ścieżki / kopia compat, błąd ffmpeg → dawny sposób (przewijanie) dla tego klipu; `R.exNoFr=true` wyłącza (porównania).
+    `ve-export.js`: do 3 klatek „w drodze” do kodera (wcześniej 1 — przesyłanie i kodowanie szły na zmianę).
+  - Zakrywanie (`ve-render.js` `coversFrame`): klip WIDEO na cały kadr bez przezroczystości (krycie 100%, bez narastania/zanikania, skala ≥ 100%,
+    środek, bez obrotu, kadrowania i efektów klipu; proporcje jak projekt albo „Wypełnij”/„Rozciągnij”) zakrywa warstwy pod sobą — nie są
+    dekodowane ani rysowane (podgląd i eksport). W projekcie użytkownika klip 1080p od 2,74 s zakrywał klip 4K.
+  - Wyniki (Electron w środowisku Claude, 2 rdzenie, bez GPU): plik użytkownika 4K → 1080p 60 kl./s: **0,9 → 8,3 kl./s** (fragment 2–3,5 s);
+    projekt jak u użytkownika (4K, potem 1080p, 8–11 s): 2,0 → 6,1 kl./s. Pozostałe ograniczenie: przesyłanie klatek 8 MB między procesami
+    (ok. 30–40 ms w każdą stronę w tym środowisku; sprawdzony też własny protokół Electron — nie szybszy). Dalsze przyspieszenie wymagałoby
+    kodowania/dekodowania w oknie programu (WebCodecs) — osobny plan do akceptacji.
+  - Projekt z logu użytkownika: obie ścieżki audio wyciszone — stąd „Audio clips in the mix: 0” (poprawnie).
+  - Testy: `t_eksport_klatki.js` (8 kontroli: klatki co do jednej w 4 przypadkach, klip odwrócony dawnym sposobem, zakrywanie),
+    `t_eksport_szybkosc.js` (Electron: nowy ≥ 2× szybszy). Harness: tryb `sciezki` (pliki ze ścieżką, ffmpeg w Node jak w programie).
+
 ### Czeka na test użytkownika (w prawdziwym programie)
 - Etapy 16–18: użytkownik sprawdził 2026-11-05 — działają. Visualizer+ „działa średnio” (dwa błędy poniżej).
 - Etapy 22, 23 i 24 — użytkownik potwierdził 2026-11-06, że działają.
 - Etap 27 (eksport GIF) — czeka na test użytkownika.
 - Etap 28 (kilka klipów Visualizer+: przejście na tej samej ścieżce, nakładanie na osobnych ścieżkach) — czeka na test użytkownika.
 - Etap 29 — tryb diagnostyczny: Ctrl+Shift+D w VE, odtworzyć projekt, „Zapisz log” (czy plik się zapisuje i ma rozsądne liczby na Windows).
+- Etap 32 — eksport tego samego projektu co w zgłoszeniu (kl./s w oknie eksportu, linia „Średnio na klatkę”); obraz i dźwięk w pliku.
 - Etap 31 — przycisk „Przejście” / T na: stykających się klipach, zachodzących klipach z dwóch ścieżek, pojedynczym klipie; uchwyty w górnych
   rogach klipu; suwaki w Inspektorze; eksport przenikania.
 - Etap 30c — beaty widoczne bez przybliżania (takty), po przybliżeniu każdy beat; przycisk „Beaty” włącza/wyłącza.
@@ -287,7 +316,7 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
   Visualizer+ na całą oś (wcześniej klip słuchał tylko jednego pliku i za jego końcem obraz stawał). Zgoda użytkownika 2026-11-05.
 
 ### Do zrobienia
-- **A2** szybkość renderu VE — **odłożone, nie jest priorytetem (decyzja użytkownika 2026-11-04)**. Gdy wrócimy: potrzebne liczby z linii „Średnio na klatkę”. Kandydaci: enkoder GPU (NVENC/QSV/AMF z awaryjnym x264), szybsza korekcja kolorów.
+- **A2** szybkość renderu VE — [ZROBIONE w etapie 32 na zgłoszenie użytkownika 2026-11-07: ffmpeg po kolei]. Dawny opis: Gdy wrócimy: potrzebne liczby z linii „Średnio na klatkę”. Kandydaci: enkoder GPU (NVENC/QSV/AMF z awaryjnym x264), szybsza korekcja kolorów.
 - **A4**: drobne bezpieczne dodatki (propozycje: eksport GIF / H.265, napisy SRT) — każdy do akceptacji. Poza zakresem na razie: proxy, mikser/EQ, maski, tracking, multicam, zagnieżdżone klipy.
 - Po testach użytkownika: Visualizer+ (obrazy/maskotka, szybszy podgląd), skok do następnego klipu, minimapa osi czasu, skrót do edytora krzywych.
 - Tłumaczenie natywnych tytułów okien dialogowych (proces główny).
@@ -302,6 +331,9 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
 - Narzędzie testowe (nie program): Playwright nie przekazuje plików, których ścieżka ma znaki spoza ASCII (cudzysłowy „ ” w nazwach bitów) —
   testy podają je jako dane z tą samą nazwą. Dlatego nazw bitów z „ ” nie da się sprawdzić w teście aplikacji Electron ze ścieżką (kopiowane pod
   prostą nazwą); na Windows ścieżki z takimi znakami trzeba sprawdzić ręcznie (import bitu „@jaybs … “trap…”” + eksport MP4 z dźwiękiem).
+- (2026-11-07, środowisko testowe) `t_scen` S1: ok. 1 na 9 przebiegów element `<video>` podglądu (prawdopodobnie 4K, Chromium bez GPU)
+  zostaje w stanie „przewijanie” — kolejne przewinięcia i zrzut przejścia wychodzą źle. Nie powtórzyło się w 7 kolejnych przebiegach;
+  nie dotyczy eksportu (osobny sposób). Test wypisuje teraz, który element się zawiesił (pole „ktore”) — przy następnym wystąpieniu sprawdzić.
 - (obserwacja 2026-11-06, Visualizer, nie VE) Tryb „808 Wheel” (`bass808`) stoi zupełnie nieruchomo, gdy nie rozpozna nuty basu 808
   (YIN 28–145 Hz, pewność > 0,7). Na bicie trap4 dzieje się tak przez większość czasu, mimo że bas gra (ok. −11 dB) — koło rusza się
   tylko w niektórych fragmentach. Test losowy traktuje to jako informację. Ewentualna poprawa wykrywania — tylko po zgodzie (plik Visualizera).
@@ -519,6 +551,7 @@ Cel: Claude testuje sam, użytkownik sprawdza tylko na końcu serii zmian.
 | 2026-11-06 | 30 | `modules/videoeditor/ve-media.js`, `ve-tl.js`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_svg.js` (nowy), `t_bpm.js`, `t_scen.js`, `run.sh`, `narzedzia.js`, `PROJEKT.md` | Tempo algorytmem Beat Renamera + dokładna siatka beatów; import SVG. |
 | 2026-11-06 | 30c | `modules/videoeditor/ve-tl.js`, `ve-core.js`, `ve-app.js`, `shared/lang/en.videoeditor.js`, `tests/ve/t_app.js`, `PROJEKT.md` | Siatka beatów widoczna przy każdym przybliżeniu (takty/beaty), przyciąganie do niej, komunikat przycisku „Beaty”; poprawka błędu przy starcie (`TL.endT`). |
 | 2026-11-07 | 31 | `modules/videoeditor/ve-core.js`, `ve-render.js`, `ve-vz.js`, `ve-tl.js`, `ve-insp.js`, `ve-ops.js`, `ve-app.js`, `index.html`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_przejscia_sciezki.js` (nowy), `tests/ve/run.sh`, `PROJEKT.md` | Seria B: narastanie / zanikanie obrazu, przenikanie między ścieżkami, przycisk „Przejście” (T). |
+| 2026-11-07 | 32 | `converter/media.js`, `main.js`, `hub/index.html`, `modules/videoeditor/ve-render.js`, `ve-export.js`, `tests/ve/harness.js`, `narzedzia.js`, `t_eksport_klatki.js` (nowy), `t_eksport_szybkosc.js` (nowy), `run.sh`, `PROJEKT.md` | Szybszy eksport: klatki źródła z ffmpeg po kolei, 3 klatki w drodze do kodera, zakrywanie przez wideo na cały kadr. |
 
 ## 10. Zmiany we wspólnych plikach
 
@@ -543,6 +576,9 @@ konfiguracja repozytorium) — plik, co zmieniono i po co. Ułatwia łączenie z
 | 2026-11-06 | `shared/lang/en.videoeditor.js` | Etap 30c: jedno tłumaczenie na końcu (komunikat przycisku „Beaty”). | Komunikat po angielsku. |
 | 2026-11-07 | `shared/lang/en.videoeditor.js` | Etap 31: ok. 20 tłumaczeń (przycisk „Przejście”, komunikaty, sekcja Inspektora, podpowiedzi uchwytów) na końcu słownika z komentarzem. | Seria B po angielsku. |
 | 2026-11-07 | `README.txt` | Etap 31: akapit na końcu (przejścia, przenikanie, uchwyty). | Instrukcja dla użytkownika. |
+| 2026-11-07 | `main.js` | Etap 32: w kanale `vid` trzy nowe polecenia `frStart`, `frRead`, `frStop` (przekazanie do `converter/media.js`; pliki tylko zarejestrowane jak przy `probe`/`peaks`). | Szybki eksport VE (klatki źródła z ffmpeg). |
+| 2026-11-07 | `hub/index.html` | Etap 32: na liście dozwolonych poleceń Video Editora (`OKE`) dopisane `frStart`, `frRead`, `frStop` (jedna linia). | Hub przekazuje te polecenia z VE do programu. |
+| 2026-11-07 | `converter/media.js` | Etap 32: funkcje `frStart` / `frRead` / `frStop` (odczyt klatek przez ffmpeg), `dispose` zamyka też te procesy. Plik używany tylko przez Video Editor. | Szybki eksport VE. |
 
 Pliki wspólne programu (hub, `shared/*`, `main.js`, `preload.js`, `host.js`, `package.json`, `.github/`) — od przejęcia zmieniony
 `shared/lang/en.videoeditor.js` (etapy 23, 24, 27), `main.js` (etap 27, `pickSave` z opcją GIF), `README.txt` (etap 27) — wpisy w tabeli wyżej;
