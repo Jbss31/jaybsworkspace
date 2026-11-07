@@ -25,7 +25,8 @@ VE.setTitle=()=>{$("pname").textContent=(VE.proj.name||"")+(VE.dirty?" *":"");$(
 VE.updateProj=()=>{};
 VE.onChange=full=>{
  VE.setTitle();VE.fixSelAfter&&VE.fixSelAfter();
- if(full){VE.rebuildBeats();VE.pvSize();VE.inspect()}else VE.updInspVals();
+ VE.rebuildBeats(); // beaty i siatka po każdej zmianie (przesunięcie/przycięcie klipu też)
+ if(full){VE.pvSize();VE.inspect()}else VE.updInspVals();
  VE.rerender();VE.redraw();
 };
 VE.onPlayState=()=>{
