@@ -2,7 +2,7 @@
 
 > Plik roboczy dla kolejnych sesji z Claude. **Na początku każdej sesji przeczytaj go najpierw.**
 > Źródłem prawdy jest KOD w tym folderze, nie opisy z rozmów.
-> Ostatnia aktualizacja: 2026-11-07 (noc) — etap 32: szybszy eksport (klatki źródła z ffmpeg po kolei); wcześniej seria B (etap 31) i etap 30/30c; gałąź `video-editor` w `F:\JAYBS-WORKSPACE\jaybsworkspace-video`.
+> Ostatnia aktualizacja: 2026-11-07 (noc) — etap 32b: beaty idą za przesuniętym klipem; etap 32: szybszy eksport (klatki źródła z ffmpeg po kolei); wcześniej seria B (etap 31) i etap 30/30c; gałąź `video-editor` w `F:\JAYBS-WORKSPACE\jaybsworkspace-video`.
 > Praca nad Video Editorem wznowiona 2026-11-06 (etap 27: eksport GIF). Zacznij od sekcji 0 i sekcji 7 („Foldery i gałęzie”).
 > Sekcje 0–10: Video Editor (gałąź `video-editor`); sekcja 11: MIDI Extractor; sekcja 12: Image Converter (obie z `main`).
 
@@ -10,7 +10,14 @@
 
 **Etap 32 (2026-11-07 noc, zgłoszenie użytkownika: „eksport ~12 s klipu trwa bardzo długo, 1,6 kl./s”, log diagnostyczny):** szybszy eksport —
 klatki źródła dekodowane przez ffmpeg po kolei zamiast przewijania `<video>` na każdą klatkę; zakrywanie warstw przez wideo na cały kadr.
-Szczegóły w sekcji 4 („Etap 32”). To jest A2 (dotąd odłożone). Czeka na test i commit użytkownika. Seria B (etap 31) przetestowana przez użytkownika („opisane funkcje działają dobrze”).
+Szczegóły w sekcji 4 („Etap 32”). To jest A2 (dotąd odłożone). Użytkownik: „eksport jest już szybszy”, ale chce eksport **jak najlepiej zoptymalizowany i zrobiony profesjonalnie** — zająć się tym **po dodaniu większej funkcji** (czyli po zadaniu C, automatyzacja). Seria B (etap 31) przetestowana przez użytkownika („opisane funkcje działają dobrze”).
+
+**Etap 32b (2026-11-07, zgłoszenie użytkownika ze zrzutem):** beaty/siatka zostawały tam, gdzie klip został pierwszy raz upuszczony; po przesunięciu
+lub przycięciu klipu na osi nie odświeżały się (dopiero dodanie kolejnego klipu). Przyczyna: `VE.onChange` przeliczał beaty tylko przy cofnij/ponów;
+przeciąganie na osi kończy się `VE.commit("move"/"trim"/…)` bez `rebuildBeats`. Poprawka: `ve-app.js` — `VE.rebuildBeats()` przy każdej zmianie projektu
+(też wyciszenie ścieżki). W trakcie samego przeciągania beaty zostają w starym miejscu (żeby klip nie przyciągał się do własnych beatów), po puszczeniu
+myszy przeskakują. Test: `t_app` przeciąga prawdziwą myszą klip z bitem o ~5 s, sprawdza linie siatki tego klipu i cofnięcie (na starej wersji test
+wykrywa błąd). Czeka na test użytkownika.
 
 **Etap 31 = seria B (2026-11-07 noc; użytkownik: „beaty się pokazują i działa wszystko jak ma”, „działaj dalej”):** narastanie / zanikanie
 obrazu klipu + przenikanie klipów na różnych ścieżkach + przycisk „Przejście” (T). Szczegóły w sekcji 4. Czeka na test i commit użytkownika.
@@ -298,6 +305,7 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
 - Etap 27 (eksport GIF) — czeka na test użytkownika.
 - Etap 28 (kilka klipów Visualizer+: przejście na tej samej ścieżce, nakładanie na osobnych ścieżkach) — czeka na test użytkownika.
 - Etap 29 — tryb diagnostyczny: Ctrl+Shift+D w VE, odtworzyć projekt, „Zapisz log” (czy plik się zapisuje i ma rozsądne liczby na Windows).
+- Etap 32b — przesunąć klip z dźwiękiem na osi: linie beatów idą za nim po puszczeniu myszy; cofnij (Ctrl+Z) wraca je na miejsce.
 - Etap 32 — eksport tego samego projektu co w zgłoszeniu (kl./s w oknie eksportu, linia „Średnio na klatkę”); obraz i dźwięk w pliku.
 - Etap 31 — przycisk „Przejście” / T na: stykających się klipach, zachodzących klipach z dwóch ścieżek, pojedynczym klipie; uchwyty w górnych
   rogach klipu; suwaki w Inspektorze; eksport przenikania.
@@ -317,6 +325,7 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
 
 ### Do zrobienia
 - **A2** szybkość renderu VE — [ZROBIONE w etapie 32 na zgłoszenie użytkownika 2026-11-07: ffmpeg po kolei]. Dawny opis: Gdy wrócimy: potrzebne liczby z linii „Średnio na klatkę”. Kandydaci: enkoder GPU (NVENC/QSV/AMF z awaryjnym x264), szybsza korekcja kolorów.
+- **A3 — eksport „profesjonalny”** (życzenie użytkownika 2026-11-07: „jak najlepiej zoptymalizowany i zrobiony profesjonalnie”; robić PO zadaniu C). Obecny limit: przesył 8 MB na klatkę 1080p w obie strony między procesami. Do planu (wymaga akceptacji): dekodowanie i składanie klatek bez kopiowania (WebCodecs / VideoFrame albo składanie w procesie ffmpeg), enkoder sprzętowy (NVENC/QSV/AMF z awaryjnym x264), pomiar na komputerze użytkownika.
 - **A4**: drobne bezpieczne dodatki (propozycje: eksport GIF / H.265, napisy SRT) — każdy do akceptacji. Poza zakresem na razie: proxy, mikser/EQ, maski, tracking, multicam, zagnieżdżone klipy.
 - Po testach użytkownika: Visualizer+ (obrazy/maskotka, szybszy podgląd), skok do następnego klipu, minimapa osi czasu, skrót do edytora krzywych.
 - Tłumaczenie natywnych tytułów okien dialogowych (proces główny).
@@ -552,6 +561,7 @@ Cel: Claude testuje sam, użytkownik sprawdza tylko na końcu serii zmian.
 | 2026-11-06 | 30c | `modules/videoeditor/ve-tl.js`, `ve-core.js`, `ve-app.js`, `shared/lang/en.videoeditor.js`, `tests/ve/t_app.js`, `PROJEKT.md` | Siatka beatów widoczna przy każdym przybliżeniu (takty/beaty), przyciąganie do niej, komunikat przycisku „Beaty”; poprawka błędu przy starcie (`TL.endT`). |
 | 2026-11-07 | 31 | `modules/videoeditor/ve-core.js`, `ve-render.js`, `ve-vz.js`, `ve-tl.js`, `ve-insp.js`, `ve-ops.js`, `ve-app.js`, `index.html`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_przejscia_sciezki.js` (nowy), `tests/ve/run.sh`, `PROJEKT.md` | Seria B: narastanie / zanikanie obrazu, przenikanie między ścieżkami, przycisk „Przejście” (T). |
 | 2026-11-07 | 32 | `converter/media.js`, `main.js`, `hub/index.html`, `modules/videoeditor/ve-render.js`, `ve-export.js`, `tests/ve/harness.js`, `narzedzia.js`, `t_eksport_klatki.js` (nowy), `t_eksport_szybkosc.js` (nowy), `run.sh`, `PROJEKT.md` | Szybszy eksport: klatki źródła z ffmpeg po kolei, 3 klatki w drodze do kodera, zakrywanie przez wideo na cały kadr. |
+| 2026-11-07 | 32b | `modules/videoeditor/ve-app.js`, `tests/ve/t_app.js`, `PROJEKT.md` | Beaty i siatka odświeżane po każdej zmianie projektu (przesunięcie/przycięcie klipu). |
 
 ## 10. Zmiany we wspólnych plikach
 
