@@ -69,6 +69,7 @@ textarea{resize:vertical}
 #crv{flex:none;height:210px;display:none;flex-direction:column;border-top:1px solid var(--hi)}#crv.on{display:flex}
 #crvh{display:flex;gap:6px;align-items:center;padding:2px 6px;background:var(--pg);font-size:calc(11px*var(--fs,1));color:var(--tx);flex:none}
 #crvh select{max-width:170px}#crvh input{width:66px;text-align:right}
+#crvh>*{flex:none}#crvh button{white-space:nowrap}#crvease button{padding:1px 5px}#crvh .note{flex:1 1 0!important;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #crvc{flex:1 1 0;min-height:0;width:100%;height:0;display:block;outline:none}
 #drop{position:fixed;inset:0;background:#000c;color:var(--lcd);display:none;place-items:center;font-size:24px;z-index:40;pointer-events:none}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--lcdbg);color:var(--lcd);padding:8px 14px;border:2px solid var(--hi);z-index:60;opacity:0;pointer-events:none;transition:opacity .2s;max-width:80vw;white-space:pre-wrap;text-shadow:var(--glow,0 0 6px var(--lcd))}
@@ -140,7 +141,7 @@ body[data-theme="10"]{text-shadow:0 0 5px #ff9a0055}
 </div>
 <div id="split" title="Przeciągnij, aby zmienić wysokość osi czasu"></div>
 <div id="tlwrap" class="bevel inset"><canvas id="tl"></canvas>
- <div id="crv"><div id="crvh"><b>Krzywe</b><select id="crvp" title="Parametr, którego krzywą edytujesz"></select><span>czas</span><input id="crvt" type="text" title="Czas wybranego punktu w klipie (s)"><span>wartość</span><input id="crvv" type="text" title="Wartość wybranego punktu"><button id="crvfit" title="Dopasuj skalę wartości do zakresu parametru">Dopasuj</button><span style="flex:1"></span><span class="note" style="opacity:.7">dwuklik = nowy punkt · prawy przycisk = płynność · Delete = usuń · kółko = zoom wartości</span><button id="crvx" title="Zamknij edytor krzywych">✕</button></div><canvas id="crvc"></canvas></div></div>
+ <div id="crv"><div id="crvh"><b>Krzywe</b><select id="crvp" title="Parametr, którego krzywą edytujesz"></select><span>czas</span><input id="crvt" type="text" title="Czas wybranego punktu w klipie (s)"><span>wartość</span><input id="crvv" type="text" title="Wartość wybranego punktu"><button id="crvfit" title="Dopasuj skalę wartości do zakresu parametru">Dopasuj</button><span style="flex:1"></span><span class="note" style="opacity:.7">dwuklik = punkt · ramka = zaznacz · Alt+przeciągnij = przesuń widok · kółko = zoom</span><button id="crvx" title="Zamknij edytor krzywych">✕</button></div><canvas id="crvc"></canvas></div></div>
 <div id="ctx" class="bevel" hidden></div>
 <div id="toast"></div>
 <div id="drop">Upuść pliki wideo, audio lub obrazy</div>
@@ -157,6 +158,9 @@ body[data-theme="10"]{text-shadow:0 0 5px #ff9a0055}
 <script src="ve-export.js"></script>
 <script src="ve-viz.js"></script>
 <script src="ve-crv.js"></script>
+<script src="ve-kdr.js"></script>
+<script src="ve-kln.js"></script>
+<script src="ve-rytm.js"></script>
 <script src="ve-vz.js"></script>
 <script src="ve-diag.js"></script>
 <script src="ve-app.js"></script>

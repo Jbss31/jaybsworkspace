@@ -138,3 +138,15 @@ Przejścia i przenikanie (Video Editor): przycisk "Przejście" (klawisz T). Na s
 narasta (albo zanika) przez całą zakładkę - przenikanie jak "Cross Dissolve". Pojedynczy klip: narastanie i zanikanie obrazu po 1 s.
 Narastanie / zanikanie obrazu każdego klipu (wideo, obraz, tekst, kolor, Visualizer, efekt) ustawisz też ręcznie: kwadratowe uchwyty
 w górnych rogach klipu na osi albo suwaki "Narastanie obrazu" / "Zanikanie obrazu" po prawej. To krycie obrazu - dźwięk ma osobne fade'y.
+
+Automatyzacja (Video Editor, klatki kluczowe):
+- Klatki pod klipem: przycisk ◆ w prawym dolnym rogu klipu albo klawisz U. Pod ścieżką pojawia się wiersz na każdy animowany parametr.
+  Romby przeciągasz w czasie, zaznaczasz ramką albo Shift+klik, Delete usuwa, Ctrl+C / Ctrl+V kopiuje (wkleja od kursora), Alt+przeciągnij
+  robi kopię, dwuklik w wierszu dodaje klatkę.
+- Linia na klipie: zaznacz klip - na nim jest linia jednego parametru (audio: Głośność). Ctrl+klik na linii = nowy punkt, punkty przeciągasz
+  w górę / w dół (Shift = tylko wartość). Parametr zmienisz w menu ◆▾ przy nazwie klipu. Głośność z klatkami działa też w eksporcie.
+- Edytor krzywych (przycisk "Krzywe"): po lewej lista parametrów (pole = pokaż krzywą, nazwa = edytuj), skala sama dopasowuje się do klatek.
+  Przyciski kształtu działają na zaznaczonych klatkach; F9 = łagodne wejście i wyjście. Kółko w środku odcinka - przeciągnij, żeby go wygiąć.
+  Przeciąganie tła = zaznaczanie ramką, Alt+przeciągnij = przesuwanie widoku.
+- Prawy przycisk na suwaku z ◆ w panelu po prawej: menu automatyki, w nim "Automatyka z rytmu" - program wstawia klatki na beatach bitu
+  z osi (puls, fala, schody, piła, losowo; co pół beatu ... co 2 takty).

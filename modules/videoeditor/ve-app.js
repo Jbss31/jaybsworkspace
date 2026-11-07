@@ -26,6 +26,7 @@ VE.updateProj=()=>{};
 VE.onChange=full=>{
  VE.setTitle();VE.fixSelAfter&&VE.fixSelAfter();
  VE.rebuildBeats(); // beaty i siatka po każdej zmianie (przesunięcie/przycięcie klipu też)
+ VE.KDR&&VE.KDR.prune(); // szuflada klatek: zaznaczenie tylko istniejących klatek (po cofnij / ponów)
  if(full){VE.pvSize();VE.inspect()}else VE.updInspVals();
  VE.rerender();VE.redraw();
 };
@@ -205,7 +206,9 @@ const KEYS=[
  {id:"x6",label:"motyw",keys:["F8"],group:GK.sys,fixed:true},
  {id:"x7",label:"pełny ekran",keys:["F11"],group:GK.sys,fixed:true},
  {id:"x8",label:"tryb diagnostyczny",keys:["Ctrl+Shift+D"],group:GK.sys,fixed:true},
- {id:"trans",label:"dodaj przejście",keys:["T"],group:GK.ed}
+ {id:"trans",label:"dodaj przejście",keys:["T"],group:GK.ed},
+ {id:"kdrawer",label:"klatki kluczowe pod klipem (rozwiń / zwiń)",keys:["U"],group:GK.ed},
+ {id:"easy",label:"łagodnie: zaznaczone klatki kluczowe (Easy Ease)",keys:["F9"],group:GK.ed}
 ];
 JKEYS.define("videoeditor",KEYS);
 const KS_PL={title:"Skróty klawiszowe",note:"Kliknij skrót, a potem naciśnij nową kombinację klawiszy. Esc anuluje, Backspace usuwa skrót. F1, F2, F3, F8 i F11 są zarezerwowane.",reset:"Przywróć domyślne",close:"Zamknij",press:"Naciśnij klawisz…",reserved:"Ten klawisz jest zarezerwowany przez program.",fixed:"Ten skrót jest stały dla: ",taken:"Odebrano skrót akcji: ",cleared:"Skrót usunięty.",restored:"Przywrócono domyślne.",clickTip:"Kliknij, a potem naciśnij nową kombinację klawiszy",fixedTip:"Ten skrót jest stały",resetOne:"Przywróć domyślny skrót tej akcji"};
@@ -216,13 +219,13 @@ const KA={
  secBack:()=>{VE.pause();VE.seek(Math.max(0,VE.tm-1))},secFwd:()=>{VE.pause();VE.seek(VE.tm+1)},
  prevCut:()=>VE.opJumpEdit(-1),nextCut:()=>VE.opJumpEdit(1),toStart:()=>VE.seek(0),toEnd:()=>VE.seek(VE.projDur()),
  split:()=>VE.opSplit(),razor:()=>setTool(VE.TL.tool==="blade"?"select":"blade"),select:()=>setTool("select"),
- del:()=>VE.opDelete(false),delGap:()=>VE.opDelete(true),
- copy:()=>{VE.opCopy()&&VE.toast("Skopiowano")},cut:()=>{if(VE.opCopy())VE.opDelete(false)},paste:()=>VE.opPaste(),dup:()=>VE.opDuplicate(),
+ del:()=>{if(!(VE.KDR&&VE.KDR.del()))VE.opDelete(false)},delGap:()=>{if(!(VE.KDR&&VE.KDR.del()))VE.opDelete(true)}, // zaznaczone klatki w szufladzie mają pierwszeństwo
+ copy:()=>{if(VE.KDR&&VE.KDR.copy())return;if(VE.opCopy()){if(VE.KDR)VE.KDR.last="clip";VE.toast("Skopiowano")}},cut:()=>{if(VE.KDR&&VE.KDR.sel.size){if(VE.KDR.copy())VE.KDR.del();return}if(VE.opCopy()){if(VE.KDR)VE.KDR.last="clip";VE.opDelete(false)}},paste:()=>{if(!(VE.KDR&&VE.KDR.paste()))VE.opPaste()},dup:()=>VE.opDuplicate(),
  selAll:()=>VE.select(VE.proj.clips.map(c=>c.id)),undo:()=>VE.undo(),redo:()=>VE.redo(),
  marker:()=>VE.opMarker(),snap:()=>{VE.snap=!VE.snap;$("bsnap").classList.toggle("on",VE.snap);VE.toast("Przyciąganie: "+(VE.snap?"włączone":"wyłączone"),1200)},
  ioIn:()=>VE.opIO("in"),ioOut:()=>VE.opIO("out"),ioClear:()=>VE.opIO("clear"),trimS:()=>VE.opTrimToPlayhead("start"),trimE:()=>VE.opTrimToPlayhead("end"),
  fNew:()=>newDialog(false),fOpen:()=>$("fproj").click(),fSave:()=>VE.saveProject(),fExport:()=>VE.openExport(),
- zIn:()=>VE.zoomBy(1.4),zOut:()=>VE.zoomBy(1/1.4),zFit:()=>VE.zoomFit(),help:()=>helpDialog(),trans:()=>VE.opAddTransition()
+ zIn:()=>VE.zoomBy(1.4),zOut:()=>VE.zoomBy(1/1.4),zFit:()=>VE.zoomFit(),help:()=>helpDialog(),trans:()=>VE.opAddTransition(),kdrawer:()=>VE.KDR&&VE.KDR.toggleSel(),easy:()=>VE.CRV&&VE.CRV.ease("easy")
 };
 const KEEP_TYPING=new Set(["fSave","fOpen","fNew","fExport"]); // w polu tekstowym działają tylko skróty plikowe z Ctrl
 addEventListener("keydown",e=>{
@@ -232,7 +235,7 @@ addEventListener("keydown",e=>{
  if((e.ctrlKey||e.metaKey)&&e.shiftKey&&!e.altKey&&e.code==="KeyD"){e.preventDefault();VE.diag&&VE.diag.toggle();return} // tryb diagnostyczny (ve-diag.js); stały skrót, poza edytorem skrótów
  if(document.querySelector(".ovl"))return;
  const id=JKEYS.actionFor("videoeditor",e),ctrl=e.ctrlKey||e.metaKey;
- if(id==="esc"){if(!typing){if(VE.TL.tool==="blade")setTool("select");else VE.select([])}return}
+ if(id==="esc"){if(!typing){if(VE.TL.tool==="blade")setTool("select");else if(VE.KDR&&VE.KDR.sel.size){VE.KDR.sel.clear();VE.redraw()}else VE.select([])}return}
  if(!id)return; // kombinacja bez przypisania: przeglądarka robi swoje (jak dotąd)
  if(typing&&!(ctrl&&KEEP_TYPING.has(id)))return;
  if(id==="help"||id==="play"||id==="frameBack"||id==="frameFwd"||id==="secBack"||id==="secFwd"||id==="prevCut"||id==="nextCut"||id==="toStart"||id==="toEnd"||id==="del"||id==="delGap"||ctrl||/^f/.test(id)||id==="selAll")e.preventDefault();

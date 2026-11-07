@@ -95,7 +95,7 @@ function wire(e){
 const isAud=c=>c.k==="audio"||(c.k==="video"&&c.aud);
 function gainAt(c,tm){
  const tr=VE.trk(c.tr);if(!tr||tr.mute||c.mute)return 0;
- let g=c.vol;
+ let g=VE.val(c,"vol",tm); // głośność z klatkami kluczowymi (seria C2)
  const r=tm-c.s,rem=c.s+c.d-tm;
  if(c.fi>0&&r<c.fi)g*=clamp(r/c.fi,0,1);
  if(c.fo>0&&rem<c.fo)g*=clamp(rem/c.fo,0,1);
@@ -104,6 +104,11 @@ function gainAt(c,tm){
 R.gainAt=gainAt;
 
 /* ---------- synchronizacja elementow z kursorem (podglad) ---------- */
+// element w trakcie przewijania nie przyjmuje nowego czasu - po zakończeniu przewijania synchronizacja jeszcze raz (tylko w pauzie)
+function resyncAfterSeek(e){
+ if(e.resync)return;e.resync=true;
+ e.el.addEventListener("seeked",()=>{e.resync=false;if(VE.isPlaying&&VE.isPlaying())return;R.sync(VE.tm,false,0);VE.rerender&&VE.rerender()},{once:true});
+}
 R.sync=function(tm,playing,rate){
  const p=VE.proj,fps=p.fps,now=performance.now();
  const live=new Set(),vis=R.plan(tm);
@@ -134,6 +139,7 @@ R.sync=function(tm,playing,rate){
   }else{
    if(!el.paused)el.pause();
    if(!el.seeking&&Math.abs(el.currentTime-ts)>.5/fps)el.currentTime=ts;
+   else if(el.seeking)resyncAfterSeek(e); // trwa poprzednie przewijanie: po nim jeszcze raz (inaczej zostaje stara klatka, np. pauza + skok)
   }
   if(e.gain)e.gain.gain.value=(aud&&moving&&rt===1)?gainAt(c,tm):0;
  }

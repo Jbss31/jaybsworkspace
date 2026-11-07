@@ -63,15 +63,18 @@ const KFD={
  media:[["x","Pozycja X",-1,2,.002],["y","Pozycja Y",-1,2,.002],["sc","Skala",.02,8,.005],["rot","Obrót",-720,720,.5],["alpha","Krycie",0,1,.01],
   ["bri","Jasność",-100,100,1],["con","Kontrast",-100,100,1],["sat","Nasycenie",-100,100,1],["hue","Odcień",-180,180,1],["tmp","Temperatura",-100,100,1],
   ["cl","Kadr: lewo",0,.9,.005],["ct","Kadr: góra",0,.9,.005],["cr","Kadr: prawo",0,.9,.005],["cb","Kadr: dół",0,.9,.005],
-  ...[0,1,2,3,4,5,6,7].map(i=>["fa"+i,"Siła efektu "+(i+1),0,1,.01])],
+  ...[0,1,2,3,4,5,6,7].map(i=>["fa"+i,"Siła efektu "+(i+1),0,1,.01]),["vol","Głośność",0,4,.01]],
  text:[["alpha","Krycie",0,1,.01],["size","Rozmiar",.02,.6,.005],["x","X",0,1,.005],["y","Y",0,1,.005],["rot","Obrót",-180,180,1],["pulse","Puls na beat",0,1,.01]],
- fx:[["amt","Siła",0,1,.01],["p_hue","Odcień",-180,180,1],["p_sat","Nasycenie",0,300,1],["p_con","Kontrast",50,200,1],["p_bri","Jasność",50,200,1]],audio:[]};
+ fx:[["amt","Siła",0,1,.01],["p_hue","Odcień",-180,180,1],["p_sat","Nasycenie",0,300,1],["p_con","Kontrast",50,200,1],["p_bri","Jasność",50,200,1]],audio:[["vol","Głośność",0,4,.01]]};
 const CCK=new Set(["bri","con","sat","hue","tmp"]),CRK=new Set(["cl","ct","cr","cb"]);
 VE.faIdx=key=>/^fa[0-7]$/.test(key)?+key[2]:-1;
 VE.KFD=KFD;
 const kindGroup=c=>c.k==="text"?"text":c.k==="fx"?"fx":c.k==="audio"?"audio":"media";
 VE.kindGroup=kindGroup;
+// parametry z klatkami dostępne dla klipu (głośność tylko dla klipów z dźwiękiem: audio i wideo)
+VE.kfDefs=c=>(KFD[kindGroup(c)]||[]).filter(d=>{if(d[0]==="vol")return c.k==="audio"||c.k==="video";const i=VE.faIdx(d[0]);return i<0||!!(c.fx&&c.fx[i])||!!(c.kf&&c.kf[d[0]]&&c.kf[d[0]].length)}); // siła efektu tylko dla istniejących efektów
 function baseVal(c,key){
+ if(key==="vol")return c.vol;
  if(c.k==="fx"){return key==="amt"?c.amt:key.startsWith("p_")?(c.p&&c.p[key.slice(2)]):c[key]}
  if(c.k==="text")return c[key];
  if(CCK.has(key))return c.cc[key];
@@ -80,6 +83,7 @@ function baseVal(c,key){
  const t=c.tf;return key==="sc"?t.sc:key==="x"?t.x:key==="y"?t.y:key==="rot"?t.rot:t.alpha;
 }
 function setBase(c,key,v){
+ if(key==="vol"){c.vol=v;return}
  if(c.k==="text"){c[key]=v;return}
  if(c.k==="fx"){if(key==="amt")c.amt=v;else if(key.startsWith("p_")){c.p=c.p||{};c.p[key.slice(2)]=v}return}
  if(CCK.has(key)){c.cc[key]=v;return}if(CRK.has(key)){c.tf[key]=v;return}
@@ -318,13 +322,31 @@ VE.gridTimes=(c)=>{
 };
 
 /* ---------- elementy audio klipow do eksportu ---------- */
+// obwiednia głośności klipu na odcinku osi [s,e]: punkty [czas od s, wzmocnienie]; odcinki liniowe dokładnie, skokowe jako schodek,
+// gładkie / Bézier próbkowane co ≤ 40 ms (między punktami ffmpeg i tak łączy liniowo)
+function volEnv(c,s,e){
+ const a=c.kf.vol,ts=[s];for(const q of a){const t=c.s+q.t;if(t>s+1e-6&&t<e-1e-6)ts.push(t)}ts.push(e);
+ const pts=[],v=t=>clamp(VE.val(c,"vol",t),0,4);
+ const add=(t,g)=>{const x=Math.max(0,+(t-s).toFixed(5)),y=+g.toFixed(5),L=pts[pts.length-1];if(L&&x<L[0])return;if(L&&x===L[0]){L[1]=y;return}pts.push([x,y])};
+ for(let i=0;i<ts.length-1;i++){
+  const A=ts[i],B=ts[i+1],mid=(A+B)/2-c.s;let k=-1;for(let j=0;j<a.length;j++)if(a[j].t<=mid)k=j;
+  const q=k>=0?a[k]:null,last=k===a.length-1;
+  if(q&&q.e==="h"&&!last){add(A,v(A));add(Math.max(A,B-1e-3),v(A));continue}
+  const n=!q||last||q.e==="l"?1:Math.max(2,Math.min(60,Math.ceil((B-A)/.04)));
+  for(let j=0;j<n;j++){const t=A+(B-A)*j/n;add(t,v(t))}
+ }
+ add(e,v(Math.max(s,e-1e-6)));
+ if(pts.length<2)pts.push([+(e-s).toFixed(5),pts[0]?pts[0][1]:1]);
+ return pts.length>4000?pts.filter((p,i)=>i%Math.ceil(pts.length/3999)===0||i===pts.length-1):pts;
+}
+VE.volEnv=volEnv;
 // zwraca liste klipow audio (z wartosciami wzgledem zakresu eksportu [r0,r1])
 VE.audioItems=(r0,r1)=>{
  const out=[],p=P();
  const anySolo=false;
  for(const c of p.clips){
   if(c.k!=="audio"&&!(c.k==="video"&&c.aud))continue;
-  const tr=trk(c.tr);if(!tr||tr.mute)continue;if(c.mute||c.vol<=0)continue;
+  const tr=trk(c.tr);if(!tr||tr.mute)continue;const kv=c.kf&&c.kf.vol&&c.kf.vol.length;if(c.mute||(!kv&&c.vol<=0))continue;
   const a=asset(c);if(!a||!a.path||!a.hasA)continue;
   const s=Math.max(c.s,r0),e=Math.min(endOf(c),r1);if(e-s<.005)continue;
   const it={path:a.path,in:0,d:e-s,at:s-r0,speed:c.speed,vol:clamp(c.vol,0,4),fi:0,fo:0,rev:!!c.rev};
@@ -335,6 +357,7 @@ VE.audioItems=(r0,r1)=>{
   const fi=Math.min(c.fi,c.d),fo=Math.min(c.fo,c.d);
   if(fi>0){const end=c.s+fi;it.fi=clamp(end-s,0,e-s)}
   if(fo>0){const st=endOf(c)-fo;it.fo=clamp(e-st,0,e-s)}
+  if(kv){it.vol=1;it.env=volEnv(c,s,e)} // automatyka głośności (seria C2): obwiednia w czasie pliku wynikowego
   out.push(it);
  }
  return out;

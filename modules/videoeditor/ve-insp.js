@@ -67,6 +67,8 @@ function slider(par,label,o){
   pv.onclick=()=>jump(-1);nx.onclick=()=>jump(1);
   const cb=E("button","kfb","∿");cb.title="Edytor krzywych tego parametru (pod osią czasu)";cb.onclick=()=>VE.CRV&&VE.CRV.open(c,k);
   row.append(pv,bt,nx,cb);kfUps.push(st);st();
+  // prawy przycisk na suwaku: menu automatyki (ve-rytm.js; seria C4). Prawy na ◆ zostaje: zmiana płynności klatki.
+  row.addEventListener("contextmenu",e=>{if(e.target.closest&&e.target.closest(".kfb"))return;e.preventDefault();VE.RYT&&VE.RYT.menu(c,k,e.clientX,e.clientY)});
  }
  row.append(rng);par.append(row);ups.push(upd);upd();return row;
 }
@@ -239,7 +241,8 @@ function clipPanel(root,top,c){
  if(c.k==="audio"||(c.k==="video"&&a&&a.hasA)){
   const b=section(root,"Dźwięk");
   if(c.k==="video")checkbox(b,"Dźwięk z tego klipu",()=>c.aud,v=>{c.aud=v;VE.rebuildBeats()},"Gdy włączone, klip gra własny dźwięk (bez osobnego klipu audio)");
-  slider(b,"Głośność",{min:0,max:4,step:.01,get:()=>c.vol,set:v=>{c.vol=v;const s=VE.expand(new Set([c.id]));for(const id of s){const q=VE.clipById(id);if(q!==c&&q.k==="audio")q.vol=v}},show:v=>Math.round(v*100),unit:" %",parse:v=>v/100,key:"vol"});
+  // głośność z klatkami kluczowymi (seria C2): z klatkami - klucz w kursorze tego klipu; bez - wartość stała, też dla połączonego klipu audio (jak dotąd)
+  slider(b,"Głośność",{min:0,max:4,step:.01,get:()=>VE.val(c,"vol",VE.tm),set:v=>{if(c.kf.vol&&c.kf.vol.length){VE.setParam(c,"vol",v,VE.tm);return}c.vol=v;const s=VE.expand(new Set([c.id]));for(const id of s){const q=VE.clipById(id);if(q!==c&&q.k==="audio"&&!(q.kf.vol&&q.kf.vol.length))q.vol=v}},show:v=>Math.round(v*100),unit:" %",parse:v=>v/100,key:"vol",kf:"vol",clip:c});
   checkbox(b,"Wyciszony",()=>c.mute,v=>{c.mute=v;VE.rebuildBeats()});
   slider(b,"Narastanie",{min:0,max:Math.max(.1,Math.min(30,c.d)),step:.05,get:()=>c.fi,set:v=>{c.fi=clamp(v,0,c.d-c.fo)},unit:" s",key:"fi"});
   slider(b,"Wyciszanie",{min:0,max:Math.max(.1,Math.min(30,c.d)),step:.05,get:()=>c.fo,set:v=>{c.fo=clamp(v,0,c.d-c.fi)},unit:" s",key:"fo"});

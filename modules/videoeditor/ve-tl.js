@@ -39,7 +39,9 @@ VE.fmtT=fmt;
 function layout(){
  const p=VE.proj;if(!p)return[];
  const rows=[];let y=RULER-TL.y0;
- for(const t of p.tracks){const h=t.k==="v"?TL.hv:TL.ha;rows.push({tr:t,y,h});y+=h}
+ for(const t of p.tracks){const h=t.k==="v"?TL.hv:TL.ha;rows.push({tr:t,y,h});y+=h;
+  const ln=VE.KDR&&VE.KDR.lanes(t); // szuflada klatek kluczowych (ve-kdr.js): wiersz „Wszystkie” + wiersz na parametr
+  if(ln){const K=VE.KDR;rows.push({tr:t,y,h:K.AH,sub:"*",cs:ln.cs});y+=K.AH;for(const q of ln.ks){rows.push({tr:t,y,h:K.LH,sub:q.k,cs:ln.cs});y+=K.LH}}}
  TL.contentH=y+TL.y0+PADB;return rows;
 }
 function fitSizes(){
@@ -81,7 +83,7 @@ function draw(){
  g.font=`11px ${cols.font}`;g.textBaseline="middle";
  // wiersze
  for(const r of rows){
-  if(r.y+r.h<RULER||r.y>H)continue;
+  if(r.y+r.h<RULER||r.y>H||r.sub)continue;
   g.fillStyle=r.tr.k==="v"?mix(cols.lcdbg,cols.bg,.55):mix(cols.lcdbg,cols.bg,.8);g.fillRect(HEAD,r.y,W-HEAD,r.h);
   g.fillStyle=cols.lo;g.fillRect(HEAD,r.y+r.h-1,W-HEAD,1);
   if(r.tr.hide||r.tr.mute){g.fillStyle="rgba(0,0,0,.28)";g.fillRect(HEAD,r.y,W-HEAD,r.h)}
@@ -111,7 +113,7 @@ function draw(){
   }
  }
  for(const r of rows){
-  if(r.y+r.h<RULER||r.y>H)continue;
+  if(r.y+r.h<RULER||r.y>H||r.sub)continue;
   for(const c of p.clips){if(c.tr!==r.tr.id)continue;if(c.s>visT1||VE.endOf(c)<visT0)continue;drawClip(c,r)}
  }
  // przejscia
@@ -123,6 +125,8 @@ function draw(){
   g.beginPath();g.moveTo(x0,r.y+3);g.lineTo(x1,r.y+3);g.lineTo(tx(b.s)+1,r.y+r.h/2);g.lineTo(x1,r.y+r.h-3);g.lineTo(x0,r.y+r.h-3);g.lineTo(tx(b.s)-1,r.y+r.h/2);g.closePath();g.fill();g.globalAlpha=1;
   g.strokeStyle=sel?cols.acc:cols.tx;g.lineWidth=1;g.stroke();
  }
+ // szuflada klatek kluczowych
+ for(const r of rows){if(r.sub&&r.y+r.h>=RULER&&r.y<=H)VE.KDR.drawLane(g,r,cols,mix)}
  // przeciąganie klipu: podświetlenie ścieżki docelowej (zielona/akcent = można, czerwona = nie można)
  if(TL.dropRow){const r=rows.find(q=>q.tr.id===TL.dropRow.tr);if(r){g.fillStyle=TL.dropRow.ok?cols.acc:"#ff4646";g.globalAlpha=.16;g.fillRect(0,r.y,W,r.h);g.globalAlpha=1;g.strokeStyle=TL.dropRow.ok?cols.acc:"#ff4646";g.lineWidth=1.5;g.setLineDash([6,4]);g.strokeRect(1,r.y+1,W-2,r.h-2);g.setLineDash([])}}
  // linia przyciagania i duch
@@ -148,6 +152,7 @@ function draw(){
  g.fillStyle=cols.pg;g.fillRect(0,RULER,HEAD,H-RULER);
  for(const r of rows){
   if(r.y+r.h<RULER||r.y>H)continue;
+  if(r.sub){VE.KDR.drawHead(g,r,cols,mix);continue}
   const sel=VE.selTrack===r.tr.id;
   g.fillStyle=sel?mix(cols.pg,cols.acc,.25):cols.pg;g.fillRect(0,r.y,HEAD-1,r.h-1);
   g.strokeStyle=cols.hi;g.strokeRect(.5,r.y+.5,HEAD-2,r.h-2);
@@ -162,6 +167,7 @@ function draw(){
  // kursor
  const phx=tx(VE.tm);
  if(phx>=HEAD-1&&phx<=W){g.fillStyle="#ff4b4b";g.fillRect(px(phx),0,2,H);g.beginPath();g.moveTo(phx-6,0);g.lineTo(phx+7,0);g.lineTo(phx+1,10);g.closePath();g.fill()}
+ if(VE.KDR)VE.KDR.drawOver(g,cols);
  // pasek przewijania poziomego (przeciagalny; klik w tor = strona w te strone)
  {const sb=TL.hsb();if(sb){g.fillStyle="rgba(255,255,255,.07)";g.fillRect(sb.x0,sb.y,sb.x1-sb.x0,sb.h);g.fillStyle=TL.drag&&TL.drag.k==="hsb"?cols.acc:"rgba(255,255,255,.32)";g.fillRect(sb.tx,sb.y+1,sb.tw,sb.h-2)}}
  // pasek przewijania pionowego
@@ -195,7 +201,9 @@ function drawClip(c,r){
  // opis klipu
  g.save();g.beginPath();g.rect(x0,y,w,h);g.clip();
  const label=(c.name||(a?a.name:"")||c.k)+((c.speed!==1&&!c.freeze)?"  "+c.speed.toFixed(2).replace(/\.?0+$/,"")+"×":"")+(c.rev?"  ◀◀":"")+(c.freeze?"  ❄":"");
- if(c.k!=="text"){g.font=`11px ${cols.font}`;const tw=Math.min(w-4,g.measureText(label).width+8);g.fillStyle="rgba(0,0,0,.55)";g.fillRect(x0,y,tw,14);g.fillStyle="#fff";g.textAlign="left";g.fillText(label,x0+4,y+7)}
+ let lw=0;if(c.k!=="text"){g.font=`11px ${cols.font}`;const tw=Math.min(w-4,g.measureText(label).width+8);lw=tw;g.fillStyle="rgba(0,0,0,.55)";g.fillRect(x0,y,tw,14);g.fillStyle="#fff";g.textAlign="left";g.fillText(label,x0+4,y+7)}
+ // linia automatyki na klipie (ve-kln.js)
+ if(VE.KLN){VE.KLN.labelW.set(c.id,lw);VE.KLN.draw(g,c,x0,x1,y,h,lw,cols,sel,TL.hover&&TL.hover.c===c)}
  // fade'y
  if(c.fi>0||c.fo>0){g.strokeStyle="#fff";g.globalAlpha=.9;g.lineWidth=1.5;g.beginPath();
   if(c.fi>0){g.moveTo(x0,y+h);g.lineTo(x0+c.fi*TL.pps,y+2)}
@@ -219,8 +227,12 @@ function drawClip(c,r){
   }
  }
  if(c.mute||(c.k==="video"&&c.aud&&false)){g.fillStyle="rgba(0,0,0,.45)";g.fillRect(x0,y,w,h)}
- // keyframes zaznaczonego klipu
- if(sel){
+ // przycisk szuflady klatek kluczowych (◆▾ / ◆▴) w prawym dolnym rogu klipu
+ const kb=kdrBtn(c,x0,x1,y,h);
+ if(kb){const op=VE.KDR.open.has(c.id);g.fillStyle=op?cols.acc:"rgba(0,0,0,.6)";g.fillRect(kb.x,kb.y,kb.w,kb.h);g.strokeStyle=op?"#000":cols.acc;g.lineWidth=1;g.strokeRect(kb.x+.5,kb.y+.5,kb.w-1,kb.h-1);
+  g.fillStyle=op?"#000":cols.acc;g.textAlign="center";g.font=`10px ${cols.font}`;g.fillText(op?"◆▴":"◆▾",kb.x+kb.w/2,kb.y+kb.h/2+1);g.font=`11px ${cols.font}`}
+ // keyframes zaznaczonego klipu (gdy szuflada zamknięta)
+ if(sel&&!(VE.KDR&&VE.KDR.open.has(c.id))){
   g.fillStyle="#ffd24a";const seen=new Set();
   for(const k in c.kf)for(const q of c.kf[k]){const key=Math.round(q.t*100);if(seen.has(key))continue;seen.add(key);const kx=tx(c.s+q.t);g.beginPath();g.moveTo(kx,y+h-9);g.lineTo(kx+4,y+h-5);g.lineTo(kx,y+h-1);g.lineTo(kx-4,y+h-5);g.closePath();g.fill()}
  }
@@ -228,6 +240,14 @@ function drawClip(c,r){
  g.strokeStyle=sel?cols.acc:kcolHi(c.k);g.lineWidth=sel?2:1;g.strokeRect(x0+.5,y+.5,w-1,h-1);
  if(sel){g.fillStyle=cols.acc;g.fillRect(x0,y,3,h);g.fillRect(x1-3,y,3,h)}
 }
+// geometria przycisku szuflady na klipie (null = brak przycisku): klip z klatkami, zaznaczony albo rozwinięty, nie audio
+function kdrBtn(c,x0,x1,y,h){
+ if(!VE.KDR||c.k==="audio"||x1-x0<64||h<22)return null;
+ const any=c.kf&&Object.keys(c.kf).some(k=>c.kf[k]&&c.kf[k].length);
+ if(!(any||VE.sel.has(c.id)||VE.KDR.open.has(c.id)))return null;
+ return{x:x1-36,y:y+h-14,w:26,h:12};
+}
+TL.kdrBtn=kdrBtn;
 function drawWave(c,a,x0,x1,y,h){
  const pk=a.an.pk,fr=a.an.fr||100,ax=Math.max(x0,HEAD),bx=Math.min(x1,TL.w),mid=y+h/2;
  g.fillStyle=cols.lcd;g.globalAlpha=.9;
@@ -250,6 +270,7 @@ function hitTest(x,y){
  if(y<RULER)return x<HEAD?{k:"corner"}:{k:"ruler"};
  {const sb=TL.hsb();if(sb&&y>=sb.y-2&&x>=sb.x0&&x<=sb.x1&&!TL.drag)return{k:"hscroll",sb};}
  const r=rowAt(y);
+ if(r&&r.sub)return VE.KDR.hit(r,x,y); // szuflada klatek kluczowych
  if(x<HEAD){
   if(!r)return{k:"none"};
   const by=r.y+Math.max(2,r.h/2-9);
@@ -263,6 +284,8 @@ function hitTest(x,y){
  // przejscia
  for(const t of p.trans){const b=VE.clipById(t.b);if(!b||b.tr!==r.tr.id)continue;const w=VE.transWindow(t);if(x>=tx(w[0])&&x<=tx(w[1])&&Math.abs(y-(r.y+r.h/2))<r.h/2-1&&(Math.abs(x-tx(b.s))<Math.max(8,(tx(w[1])-tx(w[0]))/3)))return{k:"trans",t,tr:r.tr}}
  const list=p.clips.filter(c=>c.tr===r.tr.id);
+ // linia automatyki zaznaczonego klipu (ve-kln.js): punkty, odcinki, menu parametru
+ if(VE.KLN)for(const c of list){const L=VE.KLN.hit(c,x,y);if(L)return Object.assign(L,{tr:r.tr})}
  // krawedzie najpierw (dla zaznaczonych szerzej)
  for(const c of list){
   const x0=tx(c.s),x1=tx(VE.endOf(c)),e=Math.min(8,(x1-x0)/3);
@@ -281,6 +304,7 @@ function hitTest(x,y){
   if(x>=x0-2&&x<x0+e)return{k:"edgeL",c,tr:r.tr};
   if(x>x1-e&&x<=x1+2)return{k:"edgeR",c,tr:r.tr};
  }
+ for(const c of list){const b=kdrBtn(c,tx(c.s),tx(VE.endOf(c)),r.y+2,r.h-4);if(b&&x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)return{k:"kdr",c,tr:r.tr}}
  for(const c of list){if(x>=tx(c.s)&&x<tx(VE.endOf(c)))return{k:"clip",c,tr:r.tr}}
  return{k:"empty",t:xt(x),tr:r.tr};
 }
@@ -310,6 +334,10 @@ cv.addEventListener("mousedown",e=>{
  const m=ev(e),h=hitTest(m.x,m.y);
  if(e.button===2)return;
  if(e.button===1){TL.drag={k:"pan",x:m.x,t0:TL.t0};e.preventDefault();return}
+ if(h.k==="kbtn"||h.k==="khead"||h.k==="kmark"||h.k==="lane"){VE.KDR.down(h,m,e);return}
+ if((h.k==="lchip"||h.k==="lpt"||h.k==="lseg")&&!locked(h.c)&&VE.KLN.down(h,m,e))return;
+ if(VE.KDR&&VE.KDR.sel.size){VE.KDR.sel.clear();VE.redraw()} // klik poza szufladą: Delete / Ctrl+C znów działają na klipy
+ if(h.k==="kdr"){selectClip(h.c,e);VE.KDR.toggle(h.c);return}
  if(h.k==="hscroll"){const sb=h.sb;
   if(m.x>=sb.tx&&m.x<=sb.tx+sb.tw)TL.drag={k:"hsb",x:m.x,t0:TL.t0};
   else{TL.setT0(TL.t0+(m.x<sb.tx?-1:1)*TL.span()*.9);TL.drag={k:"hsb",x:m.x,t0:TL.t0}}
@@ -346,8 +374,11 @@ addEventListener("mousemove",e=>{
   const inside=e.target===cv;
   if(inside){const h=hitTest(m.x,m.y),pc=TL.hover&&TL.hover.c;TL.hover=Object.assign({},h,{bx:TL.tool==="blade"?m.x:null});
    if(pc!==h.c)VE.redraw(); // uchwyty narastania / zanikania pokazują się nad klipem pod myszą
-   const tip=h.k==="vfadein"?"Przeciągnij: narastanie obrazu (krycie od 0 %)":h.k==="vfadeout"?"Przeciągnij: zanikanie obrazu (krycie do 0 %)":"";if(cv.title!==tip)cv.title=tip;
-   cv.style.cursor=TL.tool==="blade"?"crosshair":(h.k==="edgeL"||h.k==="edgeR")?"ew-resize":(h.k==="fadein"||h.k==="fadeout"||h.k==="vfadein"||h.k==="vfadeout")?"pointer":h.k==="clip"?"grab":h.k==="trans"?"pointer":"default";
+   if(VE.KDR)VE.KDR.hover(h,m.x,m.y);
+   if(h.k==="lpt"&&VE.KDR){const q=h.q;VE.KDR.tip={s:VE.KDR.lbl(h.c,h.key)+" "+VE.kfFmt(h.c,h.key,q.v)+" · "+VE.KDR.fmtT(h.c.s+q.t),x:m.x,y:m.y};VE.redraw()}
+   const KT={prev:"Poprzednia klatka kluczowa tego parametru",key:"Dodaj / usuń klatkę kluczową w kursorze",next:"Następna klatka kluczowa tego parametru"};
+   const tip=h.k==="vfadein"?"Przeciągnij: narastanie obrazu (krycie od 0 %)":h.k==="vfadeout"?"Przeciągnij: zanikanie obrazu (krycie do 0 %)":h.k==="kdr"?"Klatki kluczowe pod klipem: rozwiń / zwiń (U)":h.k==="kbtn"?KT[h.b]:h.k==="lane"&&h.r.sub!=="*"?"Dwuklik: nowa klatka kluczowa · przeciągnij: zaznacz ramką":h.k==="kmark"?"Przeciągnij: przesuń w czasie (Alt = kopia) · Shift+klik: dodaj do zaznaczenia":VE.KLN?VE.KLN.tipText(h):"";const tipT=tip?JI18N.t(tip):"";if(cv.title!==tipT)cv.title=tipT;
+   cv.style.cursor=TL.tool==="blade"?"crosshair":h.k==="kmark"?"ew-resize":h.k==="lpt"?"move":h.k==="lseg"?"ns-resize":h.k==="lchip"?"pointer":(h.k==="kdr"||h.k==="kbtn")?"pointer":(h.k==="edgeL"||h.k==="edgeR")?"ew-resize":(h.k==="fadein"||h.k==="fadeout"||h.k==="vfadein"||h.k==="vfadeout")?"pointer":h.k==="clip"?"grab":h.k==="trans"?"pointer":"default";
    if(TL.tool==="blade")VE.redraw();}
   return;
  }
@@ -356,6 +387,8 @@ addEventListener("mousemove",e=>{
  if(d.k==="pan"){TL.setT0(d.t0-(m.x-d.x)/TL.pps);VE.redraw();return}
  if(d.k==="hsb"){const sb=TL.hsb();if(sb){const room=sb.x1-sb.x0-sb.tw;if(room>0)TL.setT0(d.t0+(m.x-d.x)/room*sb.mx)}VE.redraw();return}
  autoScrollKick();
+ if((d.k==="kmove"||d.k==="kbox")&&VE.KDR.move(d,m))return;
+ if((d.k==="lpt"||d.k==="lseg")&&VE.KLN.move(d,m,e))return;
  if(d.k==="scrub"){VE.seek(Math.max(0,snapTo(xt(m.x),null).t));return}
  if(d.k==="move"){
   if(!d.moved&&Math.hypot(m.x-d.x,m.y-d.y)<4)return;
@@ -420,6 +453,8 @@ addEventListener("mousemove",e=>{
 });
 addEventListener("mouseup",()=>{
  const d=TL.drag;if(!d)return;TL.drag=null;TL.snapLine=null;if(TL.dropRow){TL.dropRow=null;VE.redraw()}
+ if((d.k==="kmove"||d.k==="kbox")&&VE.KDR.up(d))return;
+ if((d.k==="lpt"||d.k==="lseg")&&VE.KLN.up(d))return;
  if(d.k==="move"&&d.moved){VE.fixTrans();VE.commit("move")}
  else if((d.k==="trimL"||d.k==="trimR")&&d.moved)VE.commit("trim");
  else if((d.k==="fadein"||d.k==="fadeout")&&d.moved)VE.commit("fade");
@@ -429,6 +464,7 @@ addEventListener("mouseup",()=>{
 });
 cv.addEventListener("dblclick",e=>{
  const m=ev(e),h=hitTest(m.x,m.y);
+ if(h.k==="lane"&&VE.KDR.dbl(h,m))return;
  if(h.k==="clip"&&h.c.k==="text"){VE.focusText&&VE.focusText()}
 });
 cv.addEventListener("contextmenu",e=>{
@@ -456,12 +492,12 @@ VE.ensureVisible=()=>{const x=tx(VE.tm);if(x>TL.w-30||x<HEAD){TL.setT0(VE.tm-(TL
 // auto-przewijanie przy przeciaganiu (kursor/klip/przyciecie/fade) blisko prawej lub lewej krawedzi osi
 let asT=0;
 function autoScrollKick(){if(asT)return;asT=setInterval(()=>{
-  const d=TL.drag,lm=TL.lm;if(!d||!lm||!(d.k==="scrub"||d.k==="move"||d.k==="trimL"||d.k==="trimR"||d.k==="fadein"||d.k==="fadeout"||d.k==="vfadein"||d.k==="vfadeout")||d.k==="move"&&!d.moved){clearInterval(asT);asT=0;return}
+  const d=TL.drag,lm=TL.lm;if(!d||!lm||!(d.k==="scrub"||d.k==="move"||d.k==="kmove"||d.k==="lpt"||d.k==="trimL"||d.k==="trimR"||d.k==="fadein"||d.k==="fadeout"||d.k==="vfadein"||d.k==="vfadeout")||d.k==="move"&&!d.moved){clearInterval(asT);asT=0;return}
   const r=cv.getBoundingClientRect(),x=lm.cx-r.left,Z=48;let v=0;
   if(x>TL.w-Z)v=Math.min(1,(x-(TL.w-Z))/Z);else if(x<HEAD+Z)v=-Math.min(1,(HEAD+Z-x)/Z);
   if(!v){return}
   const old=TL.t0;TL.setT0(old+v*22/TL.pps);const dl=TL.t0-old;
-  if(!dl)return;if(d.k==="move")d.x-=dl*TL.pps;
+  if(!dl)return;if(d.k==="move"||d.k==="kmove")d.x-=dl*TL.pps;
   dispatchEvent(new MouseEvent("mousemove",{clientX:lm.cx,clientY:lm.cy,buttons:1}));VE.redraw();
  },30)}
 new ResizeObserver(()=>VE.redraw()).observe(cv);

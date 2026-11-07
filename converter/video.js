@@ -94,6 +94,13 @@ function createVideoExporter({ ffmpegPath, isMedia }) {
       if (typeof it.path !== "string" || !path.isAbsolute(it.path) || !isMedia(it.path)) throw new Error("Plik dźwiękowy nie został wczytany do edytora.");
       if (!num(it.in, 0, 360000) || !num(it.d, 0.01, 86400) || !num(it.at, 0, 86400) || !num(it.speed, 0.25, 4) || !num(it.vol, 0, 4) || !num(it.fi, 0, 86400) || !num(it.fo, 0, 86400)) throw new Error("Niepoprawne parametry klipu dźwiękowego.");
       if (typeof it.rev !== "boolean") throw new Error("Niepoprawne parametry klipu dźwiękowego.");
+      // obwiednia głośności (klatki kluczowe głośności): [[czas od początku klipu w pliku wynikowym, wzmocnienie 0-4], ...], czasy rosnąco
+      if (it.env !== undefined) {
+        const e = it.env;
+        if (!Array.isArray(e) || e.length < 2 || e.length > 4000) throw new Error("Niepoprawna automatyka głośności.");
+        let last = -1;
+        for (const q of e) { if (!Array.isArray(q) || q.length !== 2 || !num(q[0], 0, it.d + 0.05) || !num(q[1], 0, 4) || q[0] < last) throw new Error("Niepoprawna automatyka głośności."); last = q[0]; }
+      }
     });
   }
 
@@ -107,7 +114,7 @@ function createVideoExporter({ ffmpegPath, isMedia }) {
     const s = { id, o: { w: o.w, h: o.h, fps: o.fps, q: o.q, abr: o.abr, frames: o.frames, start: o.start, out: o.out },
       dir, audio: path.join(dir, "audio.bin"), audioBytes: 0, child: null, tmp: path.join(path.dirname(o.out), "." + path.basename(o.out) + ".jaybs-" + id + ".part"),
       written: 0, err: "", fail: null, closed: false, closeCode: null, cancelled: false, frameBytes: o.w * o.h * 4, waiters: [] };
-    if (o.mix) s.mix = { items: o.mix.items.map(it => ({ path: it.path, in: it.in, d: it.d, at: it.at, speed: it.speed, vol: it.vol, fi: it.fi, fo: it.fo, rev: it.rev })) };
+    if (o.mix) s.mix = { items: o.mix.items.map(it => ({ path: it.path, in: it.in, d: it.d, at: it.at, speed: it.speed, vol: it.vol, fi: it.fi, fo: it.fo, rev: it.rev, env: it.env ? it.env.map(q => [q[0], q[1]]) : null })) };
     else fs.writeFileSync(s.audio, Buffer.alloc(0));
     sessions.set(id, s);
     return { id };
@@ -160,9 +167,22 @@ function createVideoExporter({ ffmpegPath, isMedia }) {
     return f;
   }
   const n6 = x => (+x).toFixed(6);
+  // obwiednia głośności jako surowy dźwięk mono f32 (8000 próbek/s, liniowo między punktami) - plik w folderze sesji;
+  // ffmpeg mnoży przez nią dźwięk klipu (amultiply). Plik zamiast wyrażenia: długa automatyka nie mieści się w linii poleceń Windows.
+  const ENV_RATE = 8000;
+  function writeEnv(file, env, d) {
+    const n = Math.max(2, Math.ceil(d * ENV_RATE) + 1), b = Buffer.alloc(n * 4); let j = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / ENV_RATE; while (j < env.length - 2 && env[j + 1][0] <= t) j++;
+      const A = env[j], B = env[Math.min(j + 1, env.length - 1)];
+      const v = t <= A[0] ? A[1] : t >= B[0] ? B[1] : A[1] + (B[1] - A[1]) * (t - A[0]) / Math.max(1e-9, B[0] - A[0]);
+      b.writeFloatLE(v, i * 4);
+    }
+    fs.writeFileSync(file, b);
+  }
   function mixGraph(s) {
     const items = s.mix.items, dur = s.o.frames / s.o.fps, paths = [...new Set(items.map(i => i.path))];
-    const parts = [], labels = [];
+    const parts = [], labels = [], envs = [];
     items.forEach((it, k) => {
       const idx = 2 + paths.indexOf(it.path), srcLen = it.d * it.speed;
       const f = [`atrim=start=${n6(it.in)}:end=${n6(it.in + srcLen)}`, "asetpts=PTS-STARTPTS"];
@@ -170,17 +190,22 @@ function createVideoExporter({ ffmpegPath, isMedia }) {
       f.push(...tempoChain(it.speed));
       f.push("aresample=48000", "aformat=sample_fmts=fltp:channel_layouts=stereo");
       if (Math.abs(it.vol - 1) > 1e-6) f.push("volume=" + n6(it.vol));
+      if (it.env) { // automatyka głośności: [klip] × [obwiednia]
+        const file = path.join(s.dir, "env" + k + ".f32"), ei = 2 + paths.length + envs.length; writeEnv(file, it.env, it.d); envs.push(file);
+        parts.push(`[${idx}:a:0]${f.join(",")}[p${k}]`, `[${ei}:a:0]pan=stereo|c0=c0|c1=c0,aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[e${k}]`, `[p${k}][e${k}]amultiply[m${k}]`);
+        f.length = 0; f.push("anull");
+      }
       const fi = Math.min(it.fi, it.d), fo = Math.min(it.fo, it.d);
       if (fi > 0.001) f.push(`afade=t=in:st=0:d=${n6(fi)}`);
       if (fo > 0.001) f.push(`afade=t=out:st=${n6(Math.max(0, it.d - fo))}:d=${n6(fo)}`);
       const ms = Math.max(0, Math.round(it.at * 1000));
       if (ms > 0) f.push(`adelay=${ms}|${ms}`);
-      parts.push(`[${idx}:a:0]${f.join(",")}[c${k}]`); labels.push(`[c${k}]`);
+      parts.push(`${it.env ? `[m${k}]` : `[${idx}:a:0]`}${f.join(",")}[c${k}]`); labels.push(`[c${k}]`);
     });
     parts.push(`[1:a:0]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[sil]`);
     const all = ["[sil]", ...labels];
     parts.push(`${all.join("")}amix=inputs=${all.length}:normalize=0:duration=first:dropout_transition=0,alimiter=limit=0.97:level=0,atrim=0:${n6(dur)},asetpts=PTS-STARTPTS[aout]`);
-    return { graph: parts.join(";"), paths };
+    return { graph: parts.join(";"), paths, envs };
   }
 
   function buildArgs(s, enc) {
@@ -191,6 +216,7 @@ function createVideoExporter({ ffmpegPath, isMedia }) {
       const m = mixGraph(s);
       a.push("-f", "lavfi", "-t", n6(o.frames / o.fps), "-i", "anullsrc=r=48000:cl=stereo");
       for (const p of m.paths) a.push("-i", p);
+      for (const e of m.envs) a.push("-f", "f32le", "-ar", String(ENV_RATE), "-ac", "1", "-i", e);
       a.push("-filter_complex", m.graph, "-map", "0:v:0", "-map", "[aout]");
     } else a.push("-ss", o.start.toFixed(6), "-t", (o.frames / o.fps).toFixed(6), "-i", s.audio, "-map", "0:v:0", "-map", "1:a:0");
     a.push("-vf", "scale=flags=bicubic+accurate_rnd+full_chroma_int:out_color_matrix=bt709:out_range=tv,format=yuv420p");
