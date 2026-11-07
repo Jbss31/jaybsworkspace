@@ -119,6 +119,10 @@ ipcMain.handle("vid", async (e, name, args) => {
       case "compatStatus": return { ok: true, value: getMedia().compatStatus(args[0]) };
       case "compatRead": return { ok: true, value: getMedia().compatRead(args[0], args[1], args[2]) };
       case "compatFree": return { ok: true, value: getMedia().compatFree(args[0]) };
+      // eksport Video Editora: klatki źródła dekodowane po kolei przez ffmpeg (converter/media.js)
+      case "frStart": return { ok: true, value: getMedia().frStart(String(args[0]), args[1] || {}) };
+      case "frRead": return { ok: true, value: await getMedia().frRead(args[0], args[1]) };
+      case "frStop": return { ok: true, value: getMedia().frStop(args[0]) };
       case "audio": return { ok: true, value: await v.audio(args[0], args[1]) };
       case "start": return { ok: true, value: await v.start(args[0]) };
       case "frame": return { ok: true, value: await v.frame(args[0], args[1]) };

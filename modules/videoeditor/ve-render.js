@@ -9,7 +9,17 @@ const sz=FX.size;
 
 /* ---------- plan klatki: co jest widoczne w chwili tm ---------- */
 // zwraca liste sciezek wideo od dolu do gory z klipem albo przejsciem
-R.vzCover=(c,tm)=>VE.vfade(c,tm)>=.999; // Visualizer+ w trakcie narastania / zanikania nie zakrywa warstw pod nim
+R.vzCover=(c,tm)=>VE.vfade(c,tm)>=.999;
+function coversFrame(c,tm){
+ if(c.k!=="video"||(c.fx&&c.fx.length))return false;
+ const a=VE.asset(c);if(!a||!(a.w>0&&a.h>0))return false;
+ if(VE.vfade(c,tm)<.999||VE.val(c,"alpha",tm)<.999)return false;
+ const e=1e-4;if(Math.abs(VE.val(c,"x",tm)-.5)>e||Math.abs(VE.val(c,"y",tm)-.5)>e||Math.abs(VE.val(c,"rot",tm)%360)>e||VE.val(c,"sc",tm)<1-e)return false;
+ for(const k of["cl","ct","cr","cb"])if(VE.val(c,k,tm)>e)return false;
+ const fit=c.tf&&c.tf.fit||"fit";if(fit==="fill"||fit==="stretch")return true;
+ const p=VE.proj;return Math.abs(a.w/a.h-p.w/p.h)<.005; // „Wpasuj”: bez pasów tylko przy tych samych proporcjach
+}
+R.coversFrame=coversFrame; // Visualizer+ w trakcie narastania / zanikania nie zakrywa warstw pod nim
 R.plan=function(tm){
  const p=VE.proj,out=[];
  const vts=p.tracks.filter(t=>t.k==="v").reverse();
@@ -30,6 +40,10 @@ R.plan=function(tm){
  }
  // Klip Visualizer+ z kryciem 100% w trybie "Normalny" zakrywa caly obraz (klatki Visualizera sa zawsze nieprzezroczyste -
  // sprawdzone dla wszystkich 26 trybow). Warstw pod nim nie liczymy: oszczedza to silnik Visualizer+ (i dekodowanie wideo) na nizszych sciezkach.
+ // Klip WIDEO wypełniający cały kadr bez przezroczystości (krycie 100%, bez narastania/zanikania, skali < 100%, przesunięcia, obrotu,
+ // kadrowania i efektów klipu; proporcje jak projekt albo „Wypełnij” / „Rozciągnij”) zakrywa wszystko pod sobą - tych warstw nie liczymy
+ // (np. klip 1080p nad klipem 4K: 4K nie jest dekodowany ani w podglądzie, ani w eksporcie).
+ for(let i=out.length-1;i>0;i--){const it=out[i];if(it.kind==="clip"&&coversFrame(it.c,tm)){out.splice(0,i);break}}
  for(let i=out.length-1;i>0;i--){const it=out[i];if(it.kind==="clip"&&it.c.k==="viz2"&&it.c.vz&&!(it.c.vz.op<.999)&&(it.c.vz.blend||"source-over")==="source-over"&&!(R.vzCover&&!R.vzCover(it.c,tm))){out.splice(0,i);break}}
  return out;
 };
@@ -133,6 +147,7 @@ const SRC=(c,pool)=>{
  const a=VE.asset(c);if(!a)return null;
  if(a.kind==="image"){return a.img?{img:a.img,w:a.w,h:a.h}:null}
  if(a.kind!=="video")return null;
+ if(pool===R.exPool){const f=R.exFr.get(c.id);if(f&&f.ok)return{img:f.cv,w:f.w,h:f.h}} // eksport: klatka z ffmpeg (po kolei)
  const e=pool.get(c.id)||getEl(pool,c);if(!e)return null;
  const el=e.el;if(el.readyState<2||!el.videoWidth)return e.keep?{img:e.keep,w:e.keep.width,h:e.keep.height}:null;
  return{img:el,w:el.videoWidth,h:el.videoHeight};
@@ -232,6 +247,52 @@ function whenReady(el){
   el.onerror=()=>{clearTimeout(to);el.onloadeddata=el.onerror=null;rej(new Error("Nie udało się wczytać pliku wideo do eksportu."))};
  });
 }
+/* ---------- eksport: klatki źródła z ffmpeg po kolei (2026-11-07) ----------
+   Przewijanie elementu <video> na każdą klatkę było bardzo wolne przy plikach z rzadkimi klatkami kluczowymi (4K: ok. 150 ms na klatkę)
+   i czasem dawało sąsiednią klatkę. Teraz ffmpeg (proces główny, converter/media.js frStart/frRead) dekoduje klip raz, od pierwszej
+   potrzebnej chwili, kolejne klatki co (tempo / kl./s) od razu w rozmiarze potrzebnym w eksporcie. Klip odwrócony, klatka stop, plik bez
+   ścieżki albo błąd ffmpeg - dawny sposób (przewijanie <video>). */
+R.exFr=new Map();
+function frSize(c,a){
+ const W=R.exW||VE.proj.w,H=R.exH||VE.proj.h;
+ let sc=c.tf&&c.tf.sc||1;const ks=c.kf&&c.kf.sc;if(ks)for(const q of ks)sc=Math.max(sc,q.v||1);
+ const crop=Math.max(.05,Math.min(1-(c.tf.cl||0)-(c.tf.cr||0),1-(c.tf.ct||0)-(c.tf.cb||0)));
+ const s=Math.min(1,Math.max(W/a.w,H/a.h)*Math.max(1,sc)/crop);
+ return{w:Math.max(2,Math.round(a.w*s/2)*2),h:Math.max(2,Math.round(a.h*s/2)*2)};
+}
+async function frFetch(c,tm){
+ const a=VE.asset(c);
+ if(!VE.EMB||!a||!a.path||a.compat||c.rev||c.freeze||!(a.w>0&&a.h>0)||R.exNoFr)return false;
+ let f=R.exFr.get(c.id);if(f&&f.fail)return false;
+ const ts=VE.srcTime(c,tm),step=(c.speed||1)/(R.exFps||VE.proj.fps),sz=frSize(c,a);
+ let k=f&&f.id?Math.round((ts-f.t0)/f.step):-1;
+ const bad=!f||!f.id||f.w!==sz.w||f.h!==sz.h||Math.abs(f.step-step)>1e-9||k<f.next||k-f.next>900||Math.abs(f.t0+k*f.step-ts)>step*.25;
+ try{
+  if(bad){
+   if(f&&f.id){if(f.pre)await f.pre.p.catch(()=>{});VE.rpc("frStop",[f.id]).catch(()=>{})}
+   const r=await VE.rpc("frStart",[a.path,{t0:Math.max(0,ts),step,w:sz.w,h:sz.h}]);
+   const cv=f&&f.cv&&f.cv.width===sz.w&&f.cv.height===sz.h?f.cv:Object.assign(document.createElement("canvas"),{width:sz.w,height:sz.h});
+   f={id:r.id,t0:Math.max(0,ts),step,w:sz.w,h:sz.h,next:0,cv,ok:false};R.exFr.set(c.id,f);k=0;
+  }
+  if(k>=f.next||!f.ok){
+   const want=Math.max(k,f.next);
+   // następna klatka zamówiona z wyprzedzeniem (przesyłanie 8 MB równolegle z rysowaniem i kodowaniem poprzedniej)
+   let r;if(f.pre&&f.pre.k===want){r=await f.pre.p}else{if(f.pre)await f.pre.p.catch(()=>{});r=await VE.rpc("frRead",[f.id,want])}
+   f.pre=null;
+   if(r&&r.end){if(!f.ok)throw new Error("brak klatek");return true} // koniec pliku: zostaje ostatnia klatka
+   const u8=r.data instanceof Uint8Array?r.data:new Uint8Array(r.data);
+   f.cv.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(u8.buffer,u8.byteOffset,u8.byteLength),r.w,r.h),0,0);
+   f.next=r.k+1;f.ok=true;
+   const nk=Math.round((ts+step-f.t0)/f.step); // klatka potrzebna przy następnej klatce eksportu (zwykle k+1; przy wolnym tempie ta sama)
+   if(nk>=f.next){const id=f.id;f.pre={k:nk,p:VE.rpc("frRead",[id,nk])};f.pre.p.catch(()=>{})}
+  }
+  return true;
+ }catch(e){ // dawny sposób dla tego klipu do końca eksportu
+  if(f&&f.id)VE.rpc("frStop",[f.id]).catch(()=>{});
+  R.exFr.set(c.id,{fail:true,err:String(e&&e.message||e)});console.warn("Eksport: dekodowanie ffmpeg niedostępne dla klipu - przewijanie wideo.",e);return false;
+ }
+}
+R.exFrEnd=function(){R.exFrLast=[...R.exFr.values()].map(f=>f.fail?"dawny ("+f.err+")":"ffmpeg");for(const f of R.exFr.values())if(f.id)VE.rpc("frStop",[f.id]).catch(()=>{});R.exFr.clear()}; // exFrLast: sposób pobierania klatek w ostatnim eksporcie (diagnostyka, testy)
 R.seekPlan=async function(tm){
  const fps=VE.proj.fps,jobs=[];
  if(VE.VZ&&VE.VZ.planClips){const W=R.exW||VE.proj.w,H=R.exH||VE.proj.h;for(const c of VE.VZ.planClips(tm))jobs.push(VE.VZ.exFrame(c,tm,W,H))}
@@ -240,8 +301,9 @@ R.seekPlan=async function(tm){
   for(const c of cs){
    if(c.k!=="video")continue;
    const a=VE.asset(c);if(!a||a.offline)throw new Error("Brakuje pliku: "+(a?a.name:"?"));
-   const e=getEl(R.exPool,c);
    jobs.push((async()=>{
+    if(await frFetch(c,tm))return; // klatka z ffmpeg (po kolei); klipy pobierane równolegle
+    const e=getEl(R.exPool,c);
     await whenReady(e.el);
     const ts=VE.srcTime(c,tm);
     if(Math.abs(e.el.currentTime-ts)>.25/fps||e.el.seeking||!e.fresh){await seekExact(e.el,ts);e.fresh=true}

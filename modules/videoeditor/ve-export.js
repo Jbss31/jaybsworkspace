@@ -105,7 +105,7 @@ async function runExport(o){
   const oc=OC.getContext("2d",{willReadFrequently:true});
   const pvc=$("pv").getContext("2d");
   R.exW=o.w;R.exH=o.h;R.exFps=o.fps;if(VE.VZ){VE.VZ.pauseAll();VE.VZ.exCur.clear()}
-  const t0=performance.now();let lastUi=0,inflight=Promise.resolve();const TM={seek:0,render:0,read:0,wait:0};
+  const t0=performance.now();let lastUi=0;const fly=[];const INFLY=3;const TM={seek:0,render:0,read:0,wait:0}; // fly: do 3 klatek w drodze do kodera (przesyłanie równolegle z kodowaniem; kolejność zachowana)
   const tmTxt=k=>{const f=Math.max(1,k),m=x=>Math.round(TM[x]/f);tmEl.textContent=`Średnio na klatkę: wczytanie klatek źródła ${m("seek")} ms · render ${m("render")} ms · odczyt obrazu ${m("read")} ms · czekanie na koder ${m("wait")} ms`};
   for(let i=0;i<frames;i++){
    if(cancel)break;
@@ -117,9 +117,9 @@ async function runExport(o){
    TM.render+=performance.now()-a;a=performance.now();
    const img=oc.getImageData(0,0,o.w,o.h),buf=img.data.buffer;
    TM.read+=performance.now()-a;a=performance.now();
-   await inflight;
+   while(fly.length>=INFLY)await fly.shift();
    TM.wait+=performance.now()-a;
-   inflight=VE.rpc("frame",[sess,buf],[buf]);
+   const pr=VE.rpc("frame",[sess,buf],[buf]);pr.catch(()=>{});fly.push(pr);
    const n=performance.now();
    if(n-lastUi>250||i===frames-1){
     lastUi=n;const el=(n-t0)/1000,sent=i+1,fps=sent/Math.max(.001,el),eta=(frames-sent)/Math.max(.01,fps);
@@ -128,7 +128,7 @@ async function runExport(o){
     try{const c=$("pv");pvc.drawImage(OC,0,0,c.width,c.height)}catch{}
    }
   }
-  await inflight;
+  while(fly.length)await fly.shift();
   if(cancel){await VE.rpc("cancel",[sess]).catch(()=>{});sess=null;finalMsg="Eksport anulowany. Plik nie został zapisany."}
   else{
    say(gif?"Tworzenie palety kolorów i zapis GIF…":"Kończenie pliku…");
@@ -141,7 +141,7 @@ async function runExport(o){
   if(sess)await VE.rpc("cancel",[sess]).catch(()=>{});sess=null;
   finalMsg="⚠ Eksport nie powiódł się: "+(e&&e.message||e);console.error(e);
  }finally{
-  R.clearPool(R.exPool);R.exW=R.exH=R.exFps=0;if(VE.VZ)VE.VZ.endExport();
+  R.clearPool(R.exPool);if(R.exFrEnd)R.exFrEnd();R.exW=R.exH=R.exFps=0;if(VE.VZ)VE.VZ.endExport();
   VE.exporting=false;document.body.classList.remove("exporting");VE.rerender();
  }
  ui.done(finalMsg,ok);
