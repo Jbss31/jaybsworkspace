@@ -48,7 +48,7 @@ const SZYBKO = process.env.SZYBKO === "1";
   for (let i = 0; i < 12; i++) {
     const t = +R.real(0, dur - .1).toFixed(2);
     await N.ustaw(ve, t, 4000);
-    const st = await ve.evaluate(t => ({ tm: VE.tm, tc: document.getElementById("tc").textContent, seeking: [...VE.R.pvPool.values()].some(e => e.el.seeking) }), t);
+    const st = await ve.evaluate(t => ({ tm: VE.tm, tc: document.getElementById("tc").textContent, seeking: [...VE.R.pvPool.values()].some(e => e.el.seeking), ktore: [...VE.R.pvPool.entries()].filter(([, e]) => e.el.seeking).map(([id, e]) => { const c = VE.clipById(id); return (c ? c.k + ":" + (c.name || "") : "?") + " ct=" + e.el.currentTime.toFixed(2) + " rs=" + e.el.readyState + " ns=" + e.el.networkState + (e.el.error ? " err=" + e.el.error.code : ""); }) }), t);
     if (Math.abs(st.tm - t) > 1e-6 || st.seeking) bad.push({ t, ...st });
   }
   c.ok(!bad.length, "S1: 12 przewinięć - czas i klatka ustawione", bad);

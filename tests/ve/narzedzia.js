@@ -222,7 +222,7 @@ async function eksport(ve, o) {
   const msg = await ve.evaluate(() => (document.querySelector(".ovl .mbox") || {}).textContent || "");
   const files = fs.readdirSync(H.OUT).filter(f => f.endsWith(ext)).map(f => path.join(H.OUT, f));
   await ve.locator(".ovl .mbox button", { hasText: /Zamknij|Close/ }).click().catch(() => { });
-  return { ok: /zakończony|finished/i.test(msg) && files.length === 1, msg: msg.replace(/\s+/g, " ").slice(0, 200), file: files[0] || null, sek: +((Date.now() - t0) / 1000).toFixed(1) };
+  return { ok: /zakończony|finished/i.test(msg) && files.length === 1, msg: msg.replace(/\s+/g, " ").slice(0, 400), file: files[0] || null, sek: +((Date.now() - t0) / 1000).toFixed(1) };
 }
 // opis pliku wynikowego + klatki bez zmian (zamrożenia) w szarości 64x36
 function analizaPliku(file) {

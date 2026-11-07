@@ -28,6 +28,7 @@ function backend() {
   vmed = require(path.join(ROOT, "converter/media")).createMedia({ ffmpegPath: ff });
   vexp = require(path.join(ROOT, "converter/video")).createVideoExporter({ ffmpegPath: ff, isMedia: vmed.isRegistered });
 }
+const encOut = v => Buffer.isBuffer(v) ? { __b64: v.toString("base64") } : v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, encOut(x)])) : v;
 const dec = a => Array.isArray(a) ? a.map(dec) : a && a.__b64 !== undefined ? Buffer.from(a.__b64, "base64") : a;
 async function vid(name, args) {
   backend(); args = dec(args);
@@ -42,12 +43,24 @@ async function vid(name, args) {
       case "cancel": return { ok: true, value: await vexp.cancel(args[0]) };
       case "audio": return { ok: true, value: await vexp.audio(args[0], args[1]) };
       case "reveal": return { ok: true, value: false };
+      // tryb „sciezki” (launch({sciezki:true})): jak w programie - pliki ze ścieżką, ffmpeg w procesie Node (converter/media.js)
+      case "register": return { ok: true, value: vmed.register(args[0]) };
+      case "probe": return { ok: true, value: await vmed.probe(String(args[0])) };
+      case "peaks": return { ok: true, value: encOut(await vmed.peaks(String(args[0]))) };
+      case "compatStart": return { ok: true, value: await vmed.compatStart(String(args[0])) };
+      case "compatStatus": return { ok: true, value: vmed.compatStatus(args[0]) };
+      case "compatRead": return { ok: true, value: encOut(vmed.compatRead(args[0], args[1], args[2])) };
+      case "compatFree": return { ok: true, value: vmed.compatFree(args[0]) };
+      case "frStart": return { ok: true, value: vmed.frStart(String(args[0]), args[1] || {}) };
+      case "frRead": return { ok: true, value: encOut(await vmed.frRead(args[0], args[1])) };
+      case "frStop": return { ok: true, value: vmed.frStop(args[0]) };
       default: return { ok: false, err: "harness: nieobsługiwane " + name };
     }
   } catch (e) { return { ok: false, err: String(e && e.message || e) }; }
 }
 const INIT = `(()=>{const enc=a=>{if(a instanceof ArrayBuffer||ArrayBuffer.isView(a)){const u=a instanceof ArrayBuffer?new Uint8Array(a):new Uint8Array(a.buffer,a.byteOffset,a.byteLength);let s="";for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return{__b64:btoa(s)}}return Array.isArray(a)?a.map(enc):a};
- if(window===window.top)window.jaybs={vid:(n,a)=>window.__vid(n,enc(a)),conv:async()=>({ok:false,err:"harness"}),host:async()=>({ok:false,err:"harness"}),pathsFor:f=>[...f].map(()=>""),onConv(){},onFullscreen(){}};})();`;
+ const dec=v=>{if(v&&typeof v==="object"){if(typeof v.__b64==="string"){const s=atob(v.__b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}if(!Array.isArray(v))for(const k in v)v[k]=dec(v[k])}return v};
+ if(window===window.top)window.jaybs={vid:async(n,a)=>dec(await window.__vid(n,enc(a))),conv:async()=>({ok:false,err:"harness"}),host:async()=>({ok:false,err:"harness"}),pathsFor:f=>[...f].map(x=>window.__jpOn&&window.__jp&&window.__jp[x.name]||""),onConv(){},onFullscreen(){}};})();`;
 
 async function launch(o = {}) {
   // o.profile: folder profilu przeglądarki (localStorage przetrwa "ponowne uruchomienie programu"; sessionStorage nie)
@@ -57,6 +70,7 @@ async function launch(o = {}) {
   const errors = [];
   await ctx.exposeFunction("__vid", vid);
   await ctx.addInitScript(INIT);
+  if (o.sciezki) await ctx.addInitScript(`window.__jpOn=true;window.__jp={};`);
   await ctx.addInitScript(`try{localStorage.setItem("jaybs_ws_lang",${JSON.stringify(o.lang || "pl")})}catch{}`);
   const page = o.profile && ctx.pages().length ? ctx.pages()[0] : await ctx.newPage();
   page.on("pageerror", e => errors.push("PAGEERR " + e.message + " @ " + String(e.stack || "").split("\n").slice(1, 4).map(x => x.trim().replace(/^.*\/(modules|shared|hub)\//, "$1/")).join(" < ")));
@@ -93,6 +107,8 @@ function plikiDoPola(names) {
 async function importMedia(ve, names) {
   // nazwa = media sztuczne, pełna ścieżka = plik użytkownika; dane (plikiDoPola) w porcjach < 45 MB (limit Playwrighta 50 MB)
   const fl = plikiDoPola(names);
+  // tryb ścieżek: program dostaje prawdziwe ścieżki plików (jak webUtils.getPathForFile w programie)
+  try { await ve.page().evaluate(m => { if (window.__jpOn) Object.assign(window.__jp, m); }, Object.fromEntries(names.map(n => { const p = path.isAbsolute(n) ? n : path.join(MEDIA, n); return [path.basename(p), p]; }))); } catch { }
   if (typeof fl[0] === "string") await ve.setInputFiles("#fin", fl);
   else { let part = [], sz = 0; for (const f of fl) { if (part.length && sz + f.buffer.length > 45e6) { await ve.setInputFiles("#fin", part); part = []; sz = 0; } part.push(f); sz += f.buffer.length; } if (part.length) await ve.setInputFiles("#fin", part); }
   await ve.waitForFunction(n => { const a = [...VE.assets.values()]; return a.length >= n && a.every(x => x.state === "ready" || x.state === "err"); }, names.length, { timeout: +process.env.JIMPORT_MS || 180000 }); // długie bity: analiza tempa trwa
