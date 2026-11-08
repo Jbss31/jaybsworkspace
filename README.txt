@@ -150,3 +150,12 @@ Automatyzacja (Video Editor, klatki kluczowe):
   Przeciąganie tła = zaznaczanie ramką, Alt+przeciągnij = przesuwanie widoku.
 - Prawy przycisk na suwaku z ◆ w panelu po prawej: menu automatyki, w nim "Automatyka z rytmu" - program wstawia klatki na beatach bitu
   z osi (puls, fala, schody, piła, losowo; co pół beatu ... co 2 takty).
+
+Nowy układ okna (Video Editor):
+- Pasek u góry w grupach: PLIK, DODAJ, EDYCJA, WIDOK. Przyciski bez napisu mają podpowiedź po najechaniu myszą. ▤ = duża oś czasu,
+  ▣ = duży podgląd. Wysokość osi zmienisz też, przeciągając kropkowany uchwyt nad nią (dwuklik = wysokość domyślna).
+- Nad osią czasu: Snap, Beaty (obok wybór: tylko na linijce albo przez wszystkie ścieżki), wysokość ścieżek A / S / M / L, suwak powiększenia.
+- Na dole pasek stanu: co jest zaznaczone, przyciąganie, tempo bitu i podpowiedź do tego, co jest pod myszą.
+- Klik w środek filmu: od razu widać przybliżony obraz (znaczek ⏳), po chwili dokładną klatkę.
+- Klip z efektami ma znaczek "fx" - kliknij go, a panel po prawej pokaże efekty. Każdy efekt można tam wyłączyć bez usuwania i zmienić kolejność.
+- Sekcje panelu po prawej zwijasz klikiem w nagłówek; przycisk ⊟ zwija wszystkie naraz.

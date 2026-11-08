@@ -47,7 +47,7 @@ const H = require("./harness"), N = require("./narzedzia"), path = require("path
         const lum = c => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(c.r) + .7152 * f(c.g) + .0722 * f(c.b); };
         const bgOf = e => { let acc = null; for (let x = e; x; x = x.parentElement) { if (getComputedStyle(x).backgroundImage !== "none") return null; /* gradient: nie da się policzyć - pomijamy */ const b = rgb(getComputedStyle(x).backgroundColor); if (b && b.a > 0) { if (!acc) acc = b; else acc = { r: acc.r * acc.a + b.r * (1 - acc.a), g: acc.g * acc.a + b.g * (1 - acc.a), b: acc.b * acc.a + b.b * (1 - acc.a), a: Math.min(1, acc.a + b.a * (1 - acc.a)) }; if (acc.a >= .99) return acc; } } return acc || { r: 0, g: 0, b: 0, a: 1 }; };
         const kontrast = [];
-        for (const e of document.querySelectorAll("#diag pre, #diag b, #tcbox, #bar button, .ph, .ih")) {
+        for (const e of document.querySelectorAll("#diag pre, #diag b, #tcbox, #bar button, .ph, .ih, #tlbar button, #status span, .ih .sum, .gl")) { // seria UI: pasek osi, pasek stanu, podsumowania sekcji, podpisy grup
           if (!vis(e)) continue; const fg = rgb(getComputedStyle(e).color), bg = bgOf(e); if (!fg || !bg) continue;
           const L1 = lum(fg), L2 = lum(bg), k = (Math.max(L1, L2) + .05) / (Math.min(L1, L2) + .05);
           if (k < 3) kontrast.push((e.id || e.className || e.tagName) + ": " + k.toFixed(2));

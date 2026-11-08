@@ -33,10 +33,20 @@ function section(par,title,open){
  const body=E("div","ib");d.append(body);par.append(d);
  const key="sec:"+title;let o=VE.secOpen[key];if(o==null)o=open!==false;
  const apply=()=>{body.hidden=!o;h.classList.toggle("shut",!o)};apply();
- h.onclick=()=>{o=!o;VE.secOpen[key]=o;apply()};
- return body;
+ h.onclick=()=>{o=!o;VE.secOpen[key]=o;apply();secBtn()};
+ secs.push({key,set:v=>{o=v;VE.secOpen[key]=v;apply()},get:()=>o,h,title});
+ body._h=h;return body;
 }
 VE.secOpen={};
+// podsumowanie w nagłówku sekcji (widoczne też po zwinięciu), np. „1×”, „◆ Skala”, „100 %” - seria UI, etap 4
+function sum(body,txt){const h=body&&body._h;if(!h)return;let s=h.querySelector(".sum");if(!txt){if(s)s.remove();return}if(!s){s=E("span","sum");h.append(s)}s.textContent=txt}
+const animated=(c,keys)=>keys.filter(k=>c.kf&&c.kf[k]&&c.kf[k].length).map(k=>{const d=VE.kfDefs(c).find(q=>q[0]===k);return d?JI18N.t(d[1]):k});
+// zwiń / rozwiń wszystkie sekcje Inspektora (seria UI, etap 1)
+let secs=[],secB=null;
+function secBtn(){if(!secB)return;const any=secs.some(s=>s.get());secB.textContent=any?"⊟":"⊞";secB.title=JI18N.t(any?"Zwiń wszystkie sekcje":"Rozwiń wszystkie sekcje")}
+function addSecBtn(top){secB=E("button","secall");secB.onclick=()=>{const any=secs.some(s=>s.get());secs.forEach(s=>s.set(!any));secBtn()};top.append(secB);setTimeout(secBtn,0)}
+// pokaż sekcję (otwórz i przewiń do niej) - np. klik w znaczek „fx” na klipie
+VE.showInspSec=title=>{const s=secs.find(q=>q.title===title);if(!s)return false;s.set(true);secBtn();s.h.scrollIntoView({block:"start",behavior:"smooth"});s.h.classList.add("flash");setTimeout(()=>s.h.classList.remove("flash"),900);return true};
 function after(key){VE.commit("~"+key);VE.rerender();VE.redraw()}
 // suwak z polem liczbowym i (opcjonalnie) keyframes
 const SL_DEF={x:.5,y:.5,sc:1,rot:0,al:1,spd:1,tx:.5,ty:.5,trot:0,tal:1,size:.14,famt:1,vfi:0,vfo:0};
@@ -101,9 +111,9 @@ const tcParse=v=>{v=String(v).trim().replace(",",".");if(/^\d+(\.\d+)?$/.test(v)
 
 /* ---------- glowny budowniczy ---------- */
 VE.inspect=function(){
- const root=$("insp");root.textContent="";ups=[];kfUps=[];
+ const root=$("insp");root.textContent="";ups=[];kfUps=[];secs=[];secB=null;
  const p=P();if(!p)return;
- const top=E("div","ihead");root.append(top);
+ const top=E("div","ihead");root.append(top);addSecBtn(top);
  if(VE.selTrans){return transPanel(root,top)}
  if(VE.selTrack&&!VE.sel.size){return trackPanel(root,top)}
  const cs=VE.selClips();
@@ -176,7 +186,7 @@ function multiPanel(root,top,cs){
 function clipPanel(root,top,c){
  const a=VE.asset(c);
  const kn={video:"WIDEO",audio:"AUDIO",image:"OBRAZ",text:"TEKST",fx:"EFEKT",solid:"KOLOR",viz:"VISUALIZER",viz2:"VISUALIZER+"}[c.k]||c.k;
- top.append(E("b",null,kn),E("span","sub"," "+(c.name||(a?a.name:"")).slice(0,26)));
+ {const chip=E("b","kchip",kn);const bg=VE.TL.kcol?VE.TL.kcol(c.k):"";if(bg){chip.style.background=bg;chip.style.color="#fff";chip.style.textShadow="0 1px 1px #0008"}top.append(chip,E("span","sub"," "+(c.name||(a?a.name:"")).slice(0,26)))}
  const b0=section(root,"Klip");
  text(b0,"Nazwa",()=>c.name,v=>{c.name=v.slice(0,60)},60);
  const tinp=(label,get,set)=>{
@@ -198,7 +208,7 @@ function clipPanel(root,top,c){
  });
  if(a&&(c.k==="video"||c.k==="audio"))b0.append(E("div","irow note",`Źródło: ${a.name} · ${VE.fmtT(a.dur,P().fps)}${a.w?" · "+a.w+"×"+a.h:""}${a.compat?" · kopia podglądu (VP9)":""}`));
  if(c.k==="video"||c.k==="audio"){
-  const b=section(root,"Tempo");
+  const b=section(root,"Tempo");sum(b,(c.freeze?"❄ ":"")+(+(+c.speed||1).toFixed(2))+"×"+(c.rev?" ◀◀":""));
   if(!c.freeze){
    slider(b,"Prędkość",{min:.25,max:4,step:.05,get:()=>c.speed,set:()=>{},unit:"×",key:"spd",onset:()=>{},show:v=>num(v,2)});
    // suwak tempa przelicza dlugosc dopiero po puszczeniu / zatwierdzeniu
@@ -215,7 +225,7 @@ function clipPanel(root,top,c){
  if(c.k==="viz"&&VE.vizPanel)VE.vizPanel(root,c,{section,slider,select,color,checkbox,text,buttons});
  if(c.k==="viz2"&&VE.vizPanel2)VE.vizPanel2(root,c,{section,slider,select,color,checkbox,text,buttons});
  if(c.k==="video"||c.k==="image"||c.k==="solid"||c.k==="viz"){
-  const b=section(root,"Transformacja");
+  const b=section(root,"Transformacja");{const an=animated(c,["x","y","sc","rot","alpha"]);sum(b,an.length?"◆ "+an.join(", "):"")}
   if(c.k!=="solid"){
    slider(b,"Pozycja X",{min:-1,max:2,step:.002,get:()=>VE.val(c,"x",VE.tm),set:v=>VE.setParam(c,"x",v,VE.tm),kf:"x",clip:c,key:"x"});
    slider(b,"Pozycja Y",{min:-1,max:2,step:.002,get:()=>VE.val(c,"y",VE.tm),set:v=>VE.setParam(c,"y",v,VE.tm),kf:"y",clip:c,key:"y"});
@@ -225,13 +235,13 @@ function clipPanel(root,top,c){
   slider(b,"Krycie",{min:0,max:1,step:.01,get:()=>VE.val(c,"alpha",VE.tm),set:v=>VE.setParam(c,"alpha",v,VE.tm),kf:"alpha",clip:c,key:"al",show:v=>Math.round(v*100),unit:" %",parse:v=>v/100});
   if(c.k!=="solid"){
    select(b,"Dopasowanie",[["fit","Wpasuj (pasy)"],["fill","Wypełnij (przytnij)"],["stretch","Rozciągnij"]],()=>c.tf.fit,v=>{c.tf.fit=v});
-   const k=section(root,"Kadrowanie",false);
+   const k=section(root,"Kadrowanie",false);sum(k,["cl","ct","cr","cb"].some(q=>VE.baseVal(c,q)>0||(c.kf[q]&&c.kf[q].length))?"✓":"");
    for(const [key,lb] of[["cl","Lewo"],["ct","Góra"],["cr","Prawo"],["cb","Dół"]])slider(k,lb,{min:0,max:.9,step:.005,get:()=>VE.val(c,key,VE.tm),set:v=>VE.setParam(c,key,v,VE.tm),kf:key,clip:c,show:v=>Math.round(v*100),unit:" %",parse:v=>v/100,key:"crop"+key});
   }
   buttons(b,[{label:"Resetuj transformację",fn:()=>{Object.assign(c.tf,{x:.5,y:.5,sc:1,rot:0,alpha:1});for(const k of["x","y","sc","rot","alpha"])delete c.kf[k];VE.commit("tf");VE.inspect();VE.rerender();VE.redraw()}}]);
  }
  if(c.k==="video"||c.k==="image"){
-  const b=section(root,"Kolor",false);
+  const b=section(root,"Kolor",false);{const n=Object.values(c.cc||{}).filter(v=>+v).length;sum(b,n?"● "+n:"")}
   const cc=c.cc;
   for(const [key,lb,mn,mx] of[["bri","Jasność",-100,100],["con","Kontrast",-100,100],["sat","Nasycenie",-100,100],["hue","Odcień",-180,180],["tmp","Temperatura",-100,100]])
    slider(b,lb,{min:mn,max:mx,step:1,get:()=>VE.val(c,key,VE.tm),set:v=>VE.setParam(c,key,v,VE.tm),kf:key,clip:c,key:"cc"+key});
@@ -239,7 +249,7 @@ function clipPanel(root,top,c){
   fxList(root,c);
  }
  if(c.k==="audio"||(c.k==="video"&&a&&a.hasA)){
-  const b=section(root,"Dźwięk");
+  const b=section(root,"Dźwięk");sum(b,(c.mute?"✕ ":"")+Math.round(VE.val(c,"vol",VE.tm)*100)+" %"+(c.kf.vol&&c.kf.vol.length?" ◆":""));
   if(c.k==="video")checkbox(b,"Dźwięk z tego klipu",()=>c.aud,v=>{c.aud=v;VE.rebuildBeats()},"Gdy włączone, klip gra własny dźwięk (bez osobnego klipu audio)");
   // głośność z klatkami kluczowymi (seria C2): z klatkami - klucz w kursorze tego klipu; bez - wartość stała, też dla połączonego klipu audio (jak dotąd)
   slider(b,"Głośność",{min:0,max:4,step:.01,get:()=>VE.val(c,"vol",VE.tm),set:v=>{if(c.kf.vol&&c.kf.vol.length){VE.setParam(c,"vol",v,VE.tm);return}c.vol=v;const s=VE.expand(new Set([c.id]));for(const id of s){const q=VE.clipById(id);if(q!==c&&q.k==="audio"&&!(q.kf.vol&&q.kf.vol.length))q.vol=v}},show:v=>Math.round(v*100),unit:" %",parse:v=>v/100,key:"vol",kf:"vol",clip:c});
@@ -252,7 +262,7 @@ function clipPanel(root,top,c){
  if(c.k==="fx")fxClipPanel(root,c);
  if(c.k==="solid"){const b=section(root,"Kolor tła");color(b,"Kolor",()=>c.col,v=>{c.col=v})}
  if(c.k!=="audio"){ // narastanie / zanikanie obrazu (krycie całej warstwy; też przenikanie między ścieżkami - przycisk „Przejście”)
-  const b=section(root,"Narastanie i zanikanie obrazu");
+  const b=section(root,"Narastanie i zanikanie obrazu");sum(b,(c.vfi||c.vfo)?(+(c.vfi||0).toFixed(2))+" s / "+(+(c.vfo||0).toFixed(2))+" s":"");
   const mx=Math.max(.1,Math.min(30,c.d));
   slider(b,"Narastanie obrazu",{min:0,max:mx,step:.05,get:()=>c.vfi||0,set:v=>{c.vfi=clamp(v,0,c.d-(c.vfo||0))},unit:" s",key:"vfi"});
   slider(b,"Zanikanie obrazu",{min:0,max:mx,step:.05,get:()=>c.vfo||0,set:v=>{c.vfo=clamp(v,0,c.d-(c.vfi||0))},unit:" s",key:"vfo"});
@@ -271,15 +281,23 @@ function clipPanel(root,top,c){
  }
 }
 function fxList(root,c){
- const b=section(root,"Efekty klipu",false);
+ let b=section(root,"Efekty klipu",false);
+ sum(b,c.fx.length?String(c.fx.filter(f=>!f.off).length)+(c.fx.some(f=>f.off)?" / "+c.fx.length:""):"");
  c.fx.forEach((f,i)=>{
   const D=FX.FXD[f.type];
-  const h=E("div","irow fxh");h.append(E("b",null,D.l));
-  const rm=E("button",null,"✕");rm.title="Usuń efekt";rm.onclick=()=>{c.fx.splice(i,1);VE.fxKfShift(c,i);VE.commit("fx");VE.inspect();VE.rerender()};h.append(rm);b.append(h);
+  // karta efektu: włącznik, nazwa, kolejność, usuń (seria UI, etap 4)
+  const card=E("div","fxcard inset"+(f.off?" off":""));b.append(card);const pb=b;b=card;
+  const h=E("div","irow fxh"),on=E("input");on.type="checkbox";on.checked=!f.off;on.title=JI18N.t("Włącz / wyłącz efekt (bez usuwania ustawień)");
+  on.onchange=()=>{if(on.checked)delete f.off;else f.off=true;VE.commit("fx");VE.inspect();VE.rerender();VE.redraw()};
+  h.append(on,E("b",null,"✦ "+D.l));
+  const up=E("button","kb","▴");up.title=JI18N.t("Wyżej (efekt działa wcześniej)");up.disabled=i===0;up.onclick=()=>{VE.fxSwap(c,i,i-1);VE.commit("fx");VE.inspect();VE.rerender()};
+  const dn=E("button","kb","▾");dn.title=JI18N.t("Niżej (efekt działa później)");dn.disabled=i===c.fx.length-1;dn.onclick=()=>{VE.fxSwap(c,i,i+1);VE.commit("fx");VE.inspect();VE.rerender()};
+  const rm=E("button",null,"✕");rm.title="Usuń efekt";rm.onclick=()=>{c.fx.splice(i,1);VE.fxKfShift(c,i);VE.commit("fx");VE.inspect();VE.rerender()};h.append(up,dn,rm);b.append(h);
   slider(b,"Siła",Object.assign({min:0,max:1,step:.01,get:()=>f.amt,set:v=>{f.amt=v},key:"fxa"+i,show:v=>Math.round(v*100),unit:" %",parse:v=>v/100},i<8?{get:()=>VE.val(c,"fa"+i,VE.tm),set:v=>VE.setParam(c,"fa"+i,v,VE.tm),kf:"fa"+i,clip:c}:{}));
   if(D.col)color(b,"Kolor",()=>f.col,v=>{f.col=v});
   (D.ps||[]).forEach(q=>slider(b,q[1],{min:q[2],max:q[3],step:q[4],get:()=>f.p[q[0]],set:v=>{f.p[q[0]]=v},key:"fxp"+i+q[0]}));
   if(D.sel)select(b,D.sel[1],D.sel[2].map((n,j)=>[String(j),n]),()=>String(f.p[D.sel[0]]|0),v=>{f.p[D.sel[0]]=+v});
+  b=pb;
  });
  const sel=E("select");const o0=E("option",null,"+ Dodaj efekt…");o0.value="";sel.append(o0);
  for(const k of Object.keys(FX.FXD)){if(k==="fade")continue;const o=E("option",null,FX.FXD[k].l);o.value=k;sel.append(o)}

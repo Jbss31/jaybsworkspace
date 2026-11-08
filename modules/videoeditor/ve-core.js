@@ -97,6 +97,8 @@ function kfRange(c,key){const g=kindGroup(c),m=KFR[g]||(KFR[g]=Object.fromEntrie
 VE.val=(c,key,tm)=>{const a=c.kf&&c.kf[key];const v=FX.iv(c,key,baseVal(c,key),tm);if(a&&a.length){const r=kfRange(c,key);if(r)return v<r[0]?r[0]:v>r[1]?r[1]:v}return v};
 // klip-warstwa korekcyjna: parametry p z automatyzacja (p_*) policzone dla czasu tm; bez automatyzacji zwraca sam klip
 // po usunieciu efektu o indeksie i: jego klucze fa<i> znikaja, wyzsze przesuwaja sie o jeden w dol
+// zamiana kolejności dwóch efektów klipu razem z klatkami ich siły (fa0..fa7)
+VE.fxSwap=(c,i,j)=>{if(!c.fx[i]||!c.fx[j])return;[c.fx[i],c.fx[j]]=[c.fx[j],c.fx[i]];const a="fa"+i,b="fa"+j,ka=c.kf[a],kb=c.kf[b];delete c.kf[a];delete c.kf[b];if(kb&&i<8)c.kf[a]=kb;if(ka&&j<8)c.kf[b]=ka};
 VE.fxKfShift=(c,i)=>{for(let k=i;k<8;k++){const nk="fa"+(k+1),ck="fa"+k;if(c.kf[nk])c.kf[ck]=c.kf[nk];else delete c.kf[ck]}};
 VE.fxEval=(c,tm)=>{if(!c.kf)return c;let p=null;for(const k in c.kf){if(k.startsWith("p_")&&c.kf[k].length){p=p||{...c.p};p[k.slice(2)]=VE.val(c,k,tm)}}return p?{type:c.type,col:c.col,s:c.s,d:c.d,p}:c};
 function kfIndexAt(c,key,rel){const a=c.kf[key];if(!a)return -1;return a.findIndex(q=>Math.abs(q.t-rel)<1/(P().fps*2))}
@@ -310,8 +312,16 @@ VE.rebuildBeats=()=>{
  out.sort((x,y)=>x-y);VE.beats=out;FX.beats=out;
  // siatka tempa (BPM) z klipów z dźwiękiem: linie beatów i taktów na osi (bar = pierwszy beat taktu)
  const gr=[];
- for(const c of P().clips){if(c.mute||(c.k!=="audio"&&!(c.k==="video"&&c.aud)))continue;const tr=VE.trk&&VE.trk(c.tr);if(tr&&tr.mute)continue;for(const q of VE.gridTimes(c))if(q.t>=c.s-1e-6&&q.t<=c.s+c.d+1e-6)gr.push({t:q.t,bar:q.bar,p:(asset(c).an.gridP||.5)/(c.speed||1)})}
+ // seria UI, etap 3: gdy na osi jest plik audio z tempem (bit), siatka tylko z plików audio - dźwięk filmów (mowa, szum) dawał drugą, przypadkową siatkę
+ const audible=c=>{if(c.mute)return false;const tr=VE.trk&&VE.trk(c.tr);return!(tr&&tr.mute)};
+ const isBit=c=>c.k==="audio"&&asset(c)&&asset(c).kind==="audio"; // plik audio (nie dźwięk odłączony od filmu)
+ const onlyA=P().clips.some(c=>isBit(c)&&audible(c)&&asset(c).an&&asset(c).an.gridP);
+ const use=c=>onlyA?isBit(c):(c.k==="audio"||(c.k==="video"&&c.aud));
+ for(const c of P().clips){if(c.mute||!use(c))continue;const tr=VE.trk&&VE.trk(c.tr);if(tr&&tr.mute)continue;for(const q of VE.gridTimes(c))if(q.t>=c.s-1e-6&&q.t<=c.s+c.d+1e-6)gr.push({t:q.t,bar:q.bar,p:(asset(c).an.gridP||.5)/(c.speed||1)})}
  gr.sort((x,y)=>x.t-y.t);VE.grid=gr;
+ // tempo do paska stanu: najdłuższy klip z siatką
+ let best=null;for(const c of P().clips){if(!audible(c)||!use(c))continue;const a=asset(c);if(a&&a.an&&a.an.gridP&&(!best||c.d>best.c.d))best={c,a}}
+ VE.gridInfo=best?{bpm:60/best.a.an.gridP*(best.c.speed||1),name:best.c.name||best.a.name}:null;
 };
 // siatka bitu (BPM) dla klipu
 VE.gridTimes=(c)=>{
@@ -429,7 +439,7 @@ VE.sanitize=function(o){
   if(Array.isArray(c.fx))for(const f of c.fx.slice(0,12)){
    if(!f||typeof f.type!=="string"||!Object.prototype.hasOwnProperty.call(FX.FXD,f.type)||f.type==="fade")continue;
    const D=FX.FXD[f.type],pp={};(D.ps||[]).forEach(a=>{pp[a[0]]=numIn(f.p&&f.p[a[0]],a[5],a[2],a[3])});if(D.sel)pp[D.sel[0]]=Math.round(numIn(f.p&&f.p[D.sel[0]],0,0,D.sel[2].length-1));
-   n.fx.push({type:f.type,amt:numIn(f.amt,D.amt,0,1),col:isHex(f.col)?f.col:(D.col||"#ffffff"),p:pp});
+   n.fx.push(Object.assign({type:f.type,amt:numIn(f.amt,D.amt,0,1),col:isHex(f.col)?f.col:(D.col||"#ffffff"),p:pp},f.off===true?{off:true}:{})); // off: efekt wyłączony (seria UI, etap 4)
   }
   if(c.k==="text"){
    Object.assign(n,{txt:String(c.txt||"").slice(0,300),font:String(c.font||"Impact").replace(/["\\;{}<>]/g,"").slice(0,60)||"Impact",size:numIn(c.size,.12,.02,.6),x:numIn(c.x,.5,0,1),y:numIn(c.y,.5,0,1),rot:numIn(c.rot,0,-180,180),alpha:numIn(c.alpha,1,0,1),col:isHex(c.col)?c.col:"#ffffff",col2:isHex(c.col2)?c.col2:"#00ffc8",style:STYLES.includes(c.style)?c.style:"plain",anim:ANIMS.includes(c.anim)?c.anim:"none",pulse:numIn(c.pulse,0,0,1)});

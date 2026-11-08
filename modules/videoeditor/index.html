@@ -5,7 +5,7 @@
 :root{--bg:#17181c;--pg:#26282f;--hi:#4a4e5a;--lo:#0c0d10;--lcd:#9dff5e;--lcdbg:#0a1608;--acc:#ff9d2e;--tx:#c9ccd6;--tlh:300px}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:calc(12px*var(--fs,1)) var(--font);overflow:hidden}
-body{display:grid;grid-template-rows:auto auto minmax(0,1fr) 6px var(--tlh);height:100vh}
+body{display:grid;grid-template-rows:auto auto minmax(0,1fr) 10px var(--tlh) auto;height:100vh}
 .bevel{background:var(--pg);border-radius:var(--r);border:2px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
 .inset{border:2px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
 #title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:4px 10px;background:var(--tbar);color:var(--tbt);letter-spacing:3px;font-weight:bold}
@@ -46,7 +46,8 @@ input[type=color]{width:46px;height:22px;padding:0;border:2px solid var(--hi);ba
 #insp{overflow-y:auto;min-height:0;padding:6px;display:flex;flex-direction:column;gap:6px}
 .ihead{display:flex;align-items:baseline;gap:6px;color:var(--acc);letter-spacing:2px;padding-bottom:2px}.ihead .sub{color:var(--tx);letter-spacing:0;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .isec{border:2px groove var(--hi);padding:0}
-.ih{background:var(--pg);color:var(--acc);padding:3px 8px;cursor:pointer;font-weight:bold;user-select:none}.ih::before{content:"▾ "}.ih.shut::before{content:"▸ "}
+.ib[hidden]{display:none}.ih .sum{float:right;font-weight:normal;opacity:.8;margin-left:8px;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ihead .kchip{padding:0 5px;letter-spacing:1px}.fxcard{margin:2px 0 4px;padding:2px 4px;display:flex;flex-direction:column;gap:4px}.fxcard.off{opacity:.55}.fxcard .fxh{gap:4px}.fxcard .fxh b{flex:1}.fxcard .kb{padding:0 4px;min-width:0}.ihead .secall{margin-left:auto;padding:0 6px;order:9}.ih.flash{outline:2px solid var(--acc)}
+.ih{background:var(--pg);color:var(--pacc,var(--acc));padding:3px 8px;cursor:pointer;font-weight:bold;user-select:none}.ih::before{content:"▾ "}.ih.shut::before{content:"▸ "}
 .ib{padding:6px;display:flex;flex-direction:column;gap:5px}
 .irow{display:flex;gap:5px;align-items:center;min-width:0}
 .irow .il{width:92px;flex:none;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -63,8 +64,17 @@ input[type=color]{width:46px;height:22px;padding:0;border:2px solid var(--hi);ba
 .irow.fxh{border-top:1px dashed var(--hi);padding-top:4px;justify-content:space-between;color:var(--acc)}
 textarea{resize:vertical}
 .kfb{padding:0 4px;line-height:1.3;font-size:calc(11px*var(--fs,1))}.kfb.has{color:var(--acc)}.kfb.on{background:var(--acc);color:var(--lcdbg)}
-#split{cursor:row-resize;background:var(--hi);margin:0 6px;opacity:.5}#split:hover{opacity:1}
-#tlwrap{margin:0 6px 6px;position:relative;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+#split{cursor:row-resize;margin:2px 6px;display:flex;align-items:center;justify-content:center;border-radius:var(--r,0)}#split::after{content:"";width:60px;height:4px;background:radial-gradient(circle,var(--hi) 1.5px,transparent 2px) 0 0/10px 4px repeat-x}#split:hover{background:var(--pg)}#split:hover::after{background-image:radial-gradient(circle,var(--acc) 1.5px,transparent 2px)}
+/* seria UI, etap 3: grupy na pasku, pasek osi czasu, pasek stanu */
+#bar .grp{display:flex;align-items:center;gap:3px;padding-left:6px;border-left:2px groove var(--hi)}#bar .grp:first-child{border-left:0;padding-left:0}
+#bar .gl{font-size:9px;letter-spacing:1px;color:var(--pacc,var(--acc));opacity:.85;writing-mode:vertical-rl;transform:rotate(180deg);line-height:1;margin-right:1px;user-select:none}
+#bfx{max-width:118px}#bar button{white-space:nowrap}
+#tlbar{display:flex;align-items:center;gap:4px;padding:3px 6px;border-bottom:2px groove var(--hi);flex:none;flex-wrap:wrap}
+#tlbar .lab{opacity:.8;margin-left:6px}#tlbar input[type=range]{width:150px}
+#tlbar button.on,#bar button.on{color:var(--pacc,var(--acc))}
+#status{display:flex;gap:18px;align-items:center;margin:0 6px 4px;padding:2px 8px;font-size:calc(11px*var(--fs,1));white-space:nowrap;overflow:hidden}
+#status #st4{margin-left:auto;opacity:.75;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#tlwrap{margin:0 6px 2px;position:relative;min-height:0;overflow:hidden;display:flex;flex-direction:column}
 #tl{width:100%;flex:1 1 0;height:0;min-height:0;display:block;outline:none}
 #crv{flex:none;height:210px;display:none;flex-direction:column;border-top:1px solid var(--hi)}#crv.on{display:flex}
 #crvh{display:flex;gap:6px;align-items:center;padding:2px 6px;background:var(--pg);font-size:calc(11px*var(--fs,1));color:var(--tx);flex:none}
@@ -94,29 +104,28 @@ body[data-theme="10"]{text-shadow:0 0 5px #ff9a0055}
 </style></head><body>
 <div id="title"><button id="back" hidden title="Wróć do huba (F2)" aria-label="Wróć do huba" style="padding:0 7px;margin-right:8px;letter-spacing:0">◀</button>JAYBS VIDEO EDITOR &nbsp;<small id="pname"></small> <small id="hint" style="opacity:.7"></small></div>
 <div id="bar" class="bevel">
- <button data-ico="plus" id="bnew" title="Nowy projekt (Ctrl+N)">Nowy</button><button data-ico="folder" id="bopen" title="Otwórz projekt (Ctrl+O)">Otwórz</button><button data-ico="save" id="bsave" title="Zapisz projekt (Ctrl+S)">Zapisz</button>
- <span class="sep"></span>
- <button id="bundo" title="Cofnij (Ctrl+Z)">↶</button><button id="bredo" title="Ponów (Ctrl+Y)">↷</button>
- <span class="sep"></span>
- <button data-ico="import" id="bimp" title="Importuj pliki wideo, audio i obrazy">Importuj media</button>
+ <div class="grp"><span class="gl">PLIK</span>
+ <button data-ico="plus" id="bnew" title="Nowy projekt (Ctrl+N)">Nowy</button><button data-ico="folder" id="bopen" title="Otwórz projekt (Ctrl+O)" aria-label="Otwórz"></button><button data-ico="save" id="bsave" title="Zapisz projekt (Ctrl+S)" aria-label="Zapisz"></button>
+ <button id="bundo" title="Cofnij (Ctrl+Z)">↶</button><button id="bredo" title="Ponów (Ctrl+Y)">↷</button></div>
+ <div class="grp"><span class="gl">DODAJ</span>
+ <button data-ico="import" id="bimp" title="Importuj pliki wideo, audio i obrazy">Importuj</button>
  <button data-ico="text" id="btext" title="Dodaj napis">Tekst</button><button data-ico="square" id="bsolid" title="Dodaj kolorowe tło">Kolor</button>
  <select id="bfx" title="Dodaj efekt jako warstwę korekcyjną"><option value="">✦ Efekt…</option></select>
  <button data-ico="music" id="bviz" title="Dodaj warstwę Visualizera">Visualizer</button>
- <button data-ico="music" id="bviz2" title="Dodaj pełny Visualizer (wszystkie tryby i ustawienia Jaybs Audio Visualizera)">Visualizer+</button>
- <span class="sep"></span>
+ <button data-ico="music" id="bviz2" title="Dodaj pełny Visualizer (wszystkie tryby i ustawienia Jaybs Audio Visualizera)">Visualizer+</button></div>
+ <div class="grp"><span class="gl">EDYCJA</span>
  <button data-ico="scissors" id="bsplit" title="Podziel w kursorze (B)">Podziel</button>
  <button data-ico="transition" id="btrans" title="Dodaj przejście (T): na styku dwóch klipów, między zachodzącymi klipami na różnych ścieżkach (przenikanie) albo narastanie i zanikanie zaznaczonego klipu">Przejście</button>
- <button data-ico="trash" id="bdel" title="Usuń (Delete)">Usuń</button><button data-ico="ripple" id="brip" title="Usuń i zamknij lukę (Shift+Delete)">Usuń + luka</button>
- <button data-ico="copy" id="bdup" title="Duplikuj (Ctrl+D)">Duplikuj</button>
- <button data-ico="razor" id="bblade" title="Narzędzie żyletka (C): klik na klipie dzieli go">Żyletka</button>
- <span class="sep"></span>
- <button id="bcrv" title="Edytor krzywych automatyzacji (pod osią czasu)">Krzywe</button>
- <button data-ico="magnet" id="bsnap" class="on" title="Przyciąganie (N)">Snap</button>
- <button data-ico="beats" id="bbeat" class="on" title="Pokaż beaty na osi">Beaty</button>
- <button data-ico="zoomout" id="bzout" title="Pomniejsz (-)"></button><button data-ico="zoomin" id="bzin" title="Powiększ (+)"></button><button data-ico="fit" id="bzfit" title="Dopasuj do projektu (0)"></button>
+ <button data-ico="trash" id="bdel" title="Usuń (Delete)">Usuń</button><button data-ico="ripple" id="brip" title="Usuń i zamknij lukę (Shift+Delete)" aria-label="Usuń + luka"></button>
+ <button data-ico="copy" id="bdup" title="Duplikuj (Ctrl+D)" aria-label="Duplikuj"></button>
+ <button data-ico="razor" id="bblade" title="Narzędzie żyletka (C): klik na klipie dzieli go" aria-label="Żyletka"></button></div>
  <span class="sp"></span>
+ <div class="grp"><span class="gl">WIDOK</span>
+ <button id="blay1" title="Układ: duża oś czasu">▤</button><button id="blay2" title="Układ: duży podgląd">▣</button>
+ <button id="bcrv" title="Edytor krzywych automatyzacji (pod osią czasu)">Krzywe</button></div>
+ <div class="grp">
  <button data-ico="help" id="bhelp" title="Skróty klawiszowe"></button>
- <button data-ico="film" id="bexp" class="pri" title="Eksport MP4 / GIF (Ctrl+E)">Eksport</button>
+ <button data-ico="film" id="bexp" class="pri" title="Eksport MP4 / GIF (Ctrl+E)">Eksport</button></div>
 </div>
 <div id="main">
  <div id="pool" class="bevel">
@@ -140,8 +149,15 @@ body[data-theme="10"]{text-shadow:0 0 5px #ff9a0055}
  <div id="insp" class="bevel"></div>
 </div>
 <div id="split" title="Przeciągnij, aby zmienić wysokość osi czasu"></div>
-<div id="tlwrap" class="bevel inset"><canvas id="tl"></canvas>
+<div id="tlwrap" class="bevel inset"><div id="tlbar">
+ <button data-ico="magnet" id="bsnap" class="on" title="Przyciąganie (N)">Snap</button>
+ <button data-ico="beats" id="bbeat" class="on" title="Pokaż beaty na osi">Beaty</button><button id="bbeatm" title="Gdzie pokazywać beaty: tylko na linijce (czytelniej) albo przez wszystkie ścieżki">linijka ▾</button>
+ <span class="lab">Ścieżki</span><button id="bhA" title="Wysokość ścieżek: dopasuj do okna">A</button><button id="bhS" title="Wysokość ścieżek: niskie">S</button><button id="bhM" title="Wysokość ścieżek: średnie">M</button><button id="bhL" title="Wysokość ścieżek: wysokie">L</button>
+ <span style="flex:1"></span>
+ <button data-ico="zoomout" id="bzout" title="Pomniejsz (-)"></button><input type="range" id="bzsl" min="0" max="1000" value="500" title="Powiększenie osi czasu"><button data-ico="zoomin" id="bzin" title="Powiększ (+)"></button><button data-ico="fit" id="bzfit" title="Dopasuj do projektu (0)">Całość</button>
+</div><canvas id="tl"></canvas>
  <div id="crv"><div id="crvh"><b>Krzywe</b><select id="crvp" title="Parametr, którego krzywą edytujesz"></select><span>czas</span><input id="crvt" type="text" title="Czas wybranego punktu w klipie (s)"><span>wartość</span><input id="crvv" type="text" title="Wartość wybranego punktu"><button id="crvfit" title="Dopasuj skalę wartości do zakresu parametru">Dopasuj</button><span style="flex:1"></span><span class="note" style="opacity:.7">dwuklik = punkt · ramka = zaznacz · Alt+przeciągnij = przesuń widok · kółko = zoom</span><button id="crvx" title="Zamknij edytor krzywych">✕</button></div><canvas id="crvc"></canvas></div></div>
+<div id="status" class="bevel"><span id="st1"></span><span id="st2"></span><span id="st3"></span><span id="st4"></span></div>
 <div id="ctx" class="bevel" hidden></div>
 <div id="toast"></div>
 <div id="drop">Upuść pliki wideo, audio lub obrazy</div>

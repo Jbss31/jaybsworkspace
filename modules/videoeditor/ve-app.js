@@ -148,6 +148,33 @@ $("bsnap").onclick=()=>{VE.snap=!VE.snap;$("bsnap").classList.toggle("on",VE.sna
 $("bbeat").onclick=()=>{VE.TL.showBeats=!VE.TL.showBeats;$("bbeat").classList.toggle("on",VE.TL.showBeats);VE.redraw();
  if(VE.TL.showBeats&&!(VE.grid&&VE.grid.length)&&!VE.beats.length)VE.toast("Beaty pojawią się, gdy na osi będzie plik z dźwiękiem (analiza tempa trwa chwilę po imporcie).",4000)};
 $("bzin").onclick=()=>VE.zoomBy(1.4);$("bzout").onclick=()=>VE.zoomBy(1/1.4);$("bzfit").onclick=()=>VE.zoomFit();
+/* ---------- pasek osi czasu i pasek stanu (seria UI, etap 3) ---------- */
+{
+ const TL=VE.TL,LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{}};
+ TL.beatMode=LS("ve.beatmode")==="tracks"?"tracks":"ruler";
+ const BM={ruler:"linijka",tracks:"pod klipami"};
+ const updBar=()=>{$("bbeatm").textContent=JI18N.t(BM[TL.beatMode])+" ▾";for(const m of["A","S","M","L"])$("bh"+m).classList.toggle("on",(TL.hMode==="auto"?"A":TL.hMode)===m);
+  const sl=$("bzsl");if(document.activeElement!==sl)sl.value=String(Math.round(Math.log(TL.pps/.5)/Math.log(2400)*1000))};
+ VE.onTlBar=updBar;
+ $("bbeatm").onclick=()=>{TL.beatMode=TL.beatMode==="ruler"?"tracks":"ruler";LS("ve.beatmode",TL.beatMode);if(!TL.showBeats){TL.showBeats=true;$("bbeat").classList.add("on")}updBar();VE.redraw()};
+ for(const m of["A","S","M","L"])$("bh"+m).onclick=()=>TL.setHMode(m==="A"?"auto":m);
+ $("bzsl").addEventListener("input",e=>{const pps=.5*Math.pow(2400,+e.target.value/1000);VE.zoomBy(pps/TL.pps)});
+ // układy okna: duża oś czasu / duży podgląd (wysokość osi zapamiętana)
+ VE.setTlH=h=>{h=clamp(Math.round(h),120,Math.max(160,innerHeight-330));document.documentElement.style.setProperty("--tlh",h+"px");LS("ve.tlh",String(h));VE.redraw()};
+ $("blay1").onclick=()=>VE.setTlH(innerHeight*.55);$("blay2").onclick=()=>VE.setTlH(230);
+ {const h=+LS("ve.tlh");if(h>=120)document.documentElement.style.setProperty("--tlh",Math.min(h,Math.max(160,innerHeight-330))+"px")}
+ // pasek stanu: zaznaczenie, przyciąganie / beaty, tempo, podpowiedź pod myszą
+ const st=(id,t)=>{const e=$(id);if(e.textContent!==t)e.textContent=t};
+ const fmtD=t=>{const m=Math.floor(t/60),s=t-m*60;return m+":"+(s<10?"0":"")+s.toFixed(2)};
+ VE.updStatus=()=>{
+  const p=VE.proj;if(!p)return;const cs=VE.selClips();
+  st("st1",cs.length?JI18N.t(cs.length===1?"1 klip zaznaczony · {0}":"{1} klipów zaznaczonych · {0}",fmtD(Math.max(...cs.map(VE.endOf))-Math.min(...cs.map(c=>c.s))),cs.length):JI18N.t("Projekt · {0}",fmtD(VE.projDur())));
+  st("st2",JI18N.t("Snap: {0}",JI18N.t(VE.snap?"włączony":"wyłączony"))+" · "+JI18N.t("Beaty: {0}",JI18N.t(TL.showBeats?BM[TL.beatMode]:"wyłączone")));
+  const gi=VE.gridInfo;st("st3",gi?"♪ "+JI18N.t("{0} BPM",Math.round(gi.bpm*10)/10)+" ("+gi.name+")":"");
+ };
+ setInterval(()=>{const tl=$("tl"),cv=$("crvc"),h=(tl.matches(":hover")&&tl.title)||(cv&&cv.matches(":hover")&&cv.title)||"";st("st4",h);VE.updStatus();updBar()},300);
+ updBar();
+}
 $("bexp").onclick=()=>VE.openExport();
 $("bhelp").onclick=()=>helpDialog();
 $("tplay").onclick=()=>VE.toggle();
@@ -247,7 +274,8 @@ addEventListener("keydown",e=>{
  const sp=$("split");let drag=null;
  sp.addEventListener("mousedown",e=>{drag={y:e.clientY,h:$("tlwrap").getBoundingClientRect().height+0};e.preventDefault()});
  addEventListener("mousemove",e=>{if(!drag)return;const h=clamp(drag.h-(e.clientY-drag.y),120,innerHeight-330);document.documentElement.style.setProperty("--tlh",Math.round(h+6)+"px");VE.redraw()});
- addEventListener("mouseup",()=>{drag=null});
+ addEventListener("mouseup",()=>{if(drag){try{localStorage.setItem("ve.tlh",String(Math.round($("tlwrap").getBoundingClientRect().height)))}catch{}}drag=null}); // wysokość osi zapamiętana (seria UI, etap 3)
+ sp.addEventListener("dblclick",()=>VE.setTlH&&VE.setTlH(innerHeight*.42)); // dwuklik w uchwyt: wysokość domyślna
 }
 
 /* ---------- hub: mini-odtwarzacz ---------- */

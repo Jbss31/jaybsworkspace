@@ -315,6 +315,7 @@ async function analyzeAsset(a){
 VE.analyzeAsset=analyzeAsset;
 
 /* ---------- miniatury (kolejka, po jednym pliku naraz) ---------- */
+function lumaOf(cv){try{const d=cv.getContext("2d").getImageData(0,0,cv.width,cv.height).data;let s=0,k=0;for(let i=0;i<d.length;i+=16){s+=d[i]*.2126+d[i+1]*.7152+d[i+2]*.0722;k++}return k?s/k:0}catch{return 255}}
 function thumbOf(src,w,h){const th=48,tw=Math.max(8,Math.round(th*(w||16)/Math.max(1,h||9)));const c=document.createElement("canvas");c.width=tw;c.height=th;c.getContext("2d").drawImage(src,0,0,tw,th);return c}
 let tq=Promise.resolve();
 function queueThumbs(a){tq=tq.then(()=>genThumbs(a)).catch(()=>{})}
@@ -335,7 +336,8 @@ async function genThumbs(a){
   if(!VE.assets.has(a.id))break;
   await seekTo(el,Math.min(a.dur-.05,(i+.5)*step));
   try{th.c[i]=thumbOf(el,a.w,a.h)}catch{}
-  if(i===0)a.poster=th.c[0];
+  // miniatura w panelu mediów: pierwsza nie-czarna klatka (wiele filmów zaczyna się od czerni) - seria UI, etap 1
+  if(th.c[i]&&(!a.poster||(a.posterDark&&i<=Math.max(2,Math.ceil(n*.3))))){const dk=lumaOf(th.c[i])<22;if(!a.poster||!dk){a.poster=th.c[i];a.posterDark=dk;VE.onAssets&&VE.onAssets()}}
   if(i%3===2||i===n-1){VE.redraw&&VE.redraw();VE.onAssets&&VE.onAssets()}
  }
  el.removeAttribute("src");el.load();

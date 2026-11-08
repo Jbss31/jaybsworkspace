@@ -2,11 +2,24 @@
 
 > Plik roboczy dla kolejnych sesji z Claude. **Na początku każdej sesji przeczytaj go najpierw.**
 > Źródłem prawdy jest KOD w tym folderze, nie opisy z rozmów.
-> Ostatnia aktualizacja: 2026-11-07 (noc) — etap 32b: beaty idą za przesuniętym klipem; etap 32: szybszy eksport (klatki źródła z ffmpeg po kolei); wcześniej seria B (etap 31) i etap 30/30c; gałąź `video-editor` w `F:\JAYBS-WORKSPACE\jaybsworkspace-video`.
+> Ostatnia aktualizacja: 2026-11-07 (wieczór) — seria UI (etap 34: czytelność interfejsu, 4 kroki); wcześniej seria C (etap 33: C1–C4, nowa automatyzacja) + poprawka podglądu po przewinięciu; wcześniej etap 32b: beaty idą za przesuniętym klipem; etap 32: szybszy eksport (klatki źródła z ffmpeg po kolei); wcześniej seria B (etap 31) i etap 30/30c; gałąź `video-editor` w `F:\JAYBS-WORKSPACE\jaybsworkspace-video`.
 > Praca nad Video Editorem wznowiona 2026-11-06 (etap 27: eksport GIF). Zacznij od sekcji 0 i sekcji 7 („Foldery i gałęzie”).
 > Sekcje 0–10: Video Editor (gałąź `video-editor`); sekcja 11: MIDI Extractor; sekcja 12: Image Converter (obie z `main`).
 
 ## 0. Stan bieżący (2026-11-06)
+
+**Etap 34 = seria UI (2026-11-07 wieczór; zgłoszenie użytkownika: klik w środek filmu nie pokazuje klatki, zwijanie sekcji po prawej nie działa,
+efekt dodany w panelu niewidoczny na osi, „po chwili używania program jest nieczytelny”; plan ze szkicami w 5 motywach zaakceptowany: „leć po kolei wszystko”).**
+Kroki: (1) naprawy, (2) czytelna oś czasu, (3) układ okna, (4) Inspektor — szczegóły w sekcji 4 („Etap 34”). Czeka na test i commit użytkownika.
+Potem: **A3 — eksport „profesjonalny”** (plan do akceptacji).
+
+**Etap 33 = seria C (2026-11-07; użytkownik zaakceptował projekt ze szkicami: „akceptuje wszystko po kolei, leć rób swoje”):** nowa automatyzacja
+w 4 krokach — C1 szuflada klatek kluczowych pod klipem (`ve-kdr.js`, skrót **U**), C2 linia automatyki na klipie + klatki kluczowe GŁOŚNOŚCI
+(`ve-kln.js`; podgląd i eksport), C3 edytor krzywych 2.0 (`ve-crv.js`: kilka krzywych, skala do klatek, przyciski kształtu, **F9** = łagodnie,
+wygięcie odcinka), C4 menu prawego przycisku na suwaku + „Automatyka z rytmu” (`ve-rytm.js`). Szczegóły w sekcji 4 („Etap 33”).
+Przy okazji (znalezione przez test): **błąd podglądu** — po pauzie i szybkim przeskoku podgląd czasem pokazywał klatkę ok. 0,5 s obok
+(`ve-render.js`: ponowna synchronizacja po zakończeniu przewijania); wzorzec zrzutu `scen_S2_warstwy_3s` był zapisany z tym błędem — odnowiony.
+Czeka na test i commit użytkownika. Potem (życzenie użytkownika): **A3 — eksport „profesjonalny”** (plan do akceptacji, sekcja 4 „Do zrobienia”).
 
 **Etap 32 (2026-11-07 noc, zgłoszenie użytkownika: „eksport ~12 s klipu trwa bardzo długo, 1,6 kl./s”, log diagnostyczny):** szybszy eksport —
 klatki źródła dekodowane przez ffmpeg po kolei zamiast przewijania `<video>` na każdą klatkę; zakrywanie warstw przez wideo na cały kadr.
@@ -299,7 +312,74 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
   - Testy: `t_eksport_klatki.js` (8 kontroli: klatki co do jednej w 4 przypadkach, klip odwrócony dawnym sposobem, zakrywanie),
     `t_eksport_szybkosc.js` (Electron: nowy ≥ 2× szybszy). Harness: tryb `sciezki` (pliki ze ścieżką, ffmpeg w Node jak w programie).
 
+- Etap 33 = seria C (2026-11-07): **nowa automatyzacja** (projekt ze szkicami zaakceptowany: „akceptuje wszystko po kolei”).
+  - C1 szuflada (`ve-kdr.js` nowy; zaczepienia w `ve-tl.js`: układ wierszy, rysowanie, trafienie, mysz): przycisk ◆▾ w prawym dolnym rogu klipu
+    (klip z klatkami / zaznaczony) albo **U** (jak w After Effects; Shift+K niemożliwe — `shared/keys.js` nie odróżnia Shift przy literach, a K = pauza).
+    Pod ścieżką: wiersz „Wszystkie” + wiersz na parametr (◂ ◆ ▸ w nagłówku, mała krzywa we własnej skali). Romby: przeciąganie w czasie
+    (przyciąganie jak na osi; upuszczony na inny tego samego parametru zastępuje go), ramka, Shift+klik, Alt+przeciągnij = kopia, dwuklik = nowa
+    klatka bez zmiany kształtu, Delete / Ctrl+C / Ctrl+V (wklejenie od kursora do zaznaczonego / rozwiniętego klipu), Esc. Zaznaczenie klatek
+    (`VE.KDR.sel`, obiekty klatek) wspólne dla szuflady, linii na klipie i edytora krzywych; klik w klip je czyści (Delete znów usuwa klip).
+    Stan szuflady nie jest zapisywany w projekcie.
+  - C2 linia na klipie (`ve-kln.js` nowy): linia jednego parametru (audio: Głośność, efekt: Siła, reszta: Krycie; wybór w menu ◆▾ przy nazwie).
+    Edycja tylko na ZAZNACZONYM klipie (zwykłe przeciąganie klipu nie łapie linii): punkt = wartość + czas (Shift = tylko wartość), Ctrl+klik = punkt,
+    odcinek = oba sąsiednie punkty w górę/dół (bez klatek: wartość całego klipu). Zakres wysokości: Głośność i Skala 0–200 %, reszta pełny zakres.
+  - Głośność z klatkami (nowy klucz `vol` w `KFD.media` i `KFD.audio`; `VE.kfDefs(c)` — `vol` tylko dla audio/wideo, „Siła efektu N” tylko dla
+    istniejących efektów): podgląd `R.gainAt` = `VE.val(c,"vol",t)`; eksport: `VE.audioItems` dodaje `env` (punkty [czas, wzmocnienie],
+    liniowe dokładnie, skok jako schodek, gładkie/Bézier co ≤ 40 ms), `converter/video.js` zapisuje obwiednię jako surowy plik f32 8000 próbek/s
+    w folderze sesji i mnoży (`amultiply`) — plik zamiast wyrażenia, bo długa automatyka nie zmieściłaby się w linii poleceń Windows (32 767 znaków).
+    Zmierzone w pliku wynikowym (ton 440 Hz, 1→0 liniowo 0–2 s, 0 skokiem 2–4 s, 1): 85 % / 50 % / 15 % / 0 % / 100 % (oczekiwane 85/50/15/0/100).
+  - C3 edytor krzywych 2.0 (`ve-crv.js` przebudowany, stare funkcje bez zmian: dwuklik, uchwyty Béziera, pola, prawy = płynność, kółko):
+    lewa kolumna = lista parametrów z klatkami (pole = pokaż/ukryj, nazwa = edytuj; „wszystkie parametry”), inne krzywe cienko we własnej skali;
+    „Dopasuj” i otwarcie = skala do KLATEK (`CRV.fitRange`; dawniej pełny zakres, np. Skala 2–800 %); po przeciągnięciu punktu poza widok — samo.
+    Przyciski: Liniowa, Gładka, Łag. wejście, Łag. wyjście, Łagodnie (**F9**, jak Easy Ease: Bézier 1/3,0 / 2/3,1), Skok, Bézier — działają na
+    zaznaczonych klatkach (też z szuflady i linii, przy zamkniętym edytorze). Kółko w połowie odcinka = wygięcie (FL Studio; Bézier 1/3,y,2/3,y,
+    wartość w połowie = mysz). Tło: ramka zaznaczenia (dawniej przesuwanie widoku — teraz Alt+przeciągnij / środkowy przycisk). Kilka zaznaczonych
+    punktów przesuwa się razem.
+  - C4 (`ve-rytm.js` nowy): prawy przycisk na suwaku z ◆ w Inspektorze = menu (dodaj/usuń w kursorze, pokaż w szufladzie, otwórz krzywą,
+    automatyka z rytmu, kopiuj / wklej klatki parametru, usuń wszystkie; prawy na ◆ zostaje: płynność). „Automatyka z rytmu”: puls (szczyt widoczny
+    przez pierwsze klatki, opadanie szybkie/średnie/wolne), fala, schody (4 poziomy), piła, losowo; co ½ / 1 / 2 beaty / takt / 2 takty;
+    zakres: cały klip / od kursora; zastąpienie klatek w zakresie; beaty z siatki tempa (`VE.grid`), bez siatki — pole BPM; podgląd kształtu
+    (pierwsze 16 s); limit 480 klatek (projekt trzyma 500 na parametr); po wstawieniu szuflada klipu otwarta. Wynik = zwykłe klatki (jeden krok cofania).
+  - Poprawka podglądu (`ve-render.js`, `resyncAfterSeek`): element w trakcie przewijania pomijał nowy czas i nikt go potem nie poprawiał.
+  - Testy (nowe): `t_szuflada` 17, `t_linia` 13 (w tym poziom dźwięku w eksporcie), `t_krzywe2` 13, `t_rytm` 12; `t_crv` dostosowany (15 parametrów
+    zamiast 22, „Dopasuj” = skala do klatek); `t_scen` nowa kontrola „podgląd w 3 s pokazuje właściwą klatkę źródła”.
+  - Nie zrobione (świadomie): automatyka całej ścieżki (track keyframes) — klatki są na klipach; głośność w dB (skala liniowa jak suwak).
+
+- Etap 34 = seria UI (2026-11-07): **czytelność interfejsu** (plan + szkice: stan obecny z 9 opisanymi problemami, okno w 4 motywach, oś czasu w 4 motywach,
+  Inspektor, kolejne stany podglądu).
+  - Przyczyny zgłoszonych błędów: (a) klik w środek filmu — `<video>` przewija duży plik (4K, rzadkie klatki kluczowe) kilka sekund, a podgląd
+    był w tym czasie czarny (zmierzone: 2,5–5 s w środowisku testowym; ffmpeg też potrzebuje 2,7 s na klatkę 6 s filmu 4K przy 2 rdzeniach);
+    (b) zwijanie sekcji — `.ib{display:flex}` było silniejsze niż `[hidden]`; (c) efekt dodany w Inspektorze (`c.fx`) nie zmieniał wyglądu klipu.
+  - Krok 1 (`ve-render.js`, `ve-insp.js`, `ve-tl.js`, `ve-media.js`): podgląd w pauzie (`pvSrc`): właściwa klatka `<video>` → dokładna klatka
+    z ffmpeg (`frStart/frRead`, rozmiar podglądu, zamówienie po 90 ms bez zmiany miejsca, pamięć 12 klatek) → poprzednia klatka, jeśli ≤ 1 s →
+    miniatura z paska klipu; przy zastępczej klatce znaczek ⏳ w rogu podglądu (nie w eksporcie). Błąd po drodze: źródła zastępcze trzeba rysować
+    z ich własnym rozmiarem (wycinanie prostokąta w pikselach 4K dawało czerń). Strażnik: przewijanie dłuższe niż 1,5 s jest ponawiane.
+    Zwijanie sekcji naprawione + przycisk ⊟/⊞ „zwiń / rozwiń wszystko” + `VE.showInspSec`. Znaczek „fx N” na klipie (podpowiedź z nazwami;
+    klik = sekcja efektów w Inspektorze), warstwa korekcyjna w ukośne paski + zasięg na ścieżkach pod nią (gdy zaznaczona). Miniatura w panelu
+    mediów: pierwsza nie-czarna klatka.
+  - Krok 2 (`ve-tl.js`, `ve-core.js`): beaty domyślnie „na linijce” (w ścieżkach tylko takty, co ≥ 28 px), tryb „pod klipami” jak dawniej;
+    siatka tempa tylko z PLIKÓW audio, gdy są (dźwięk filmów dawał drugą, przypadkową siatkę), `VE.gridInfo` = tempo do paska stanu;
+    kolory klipów: w motywach jednobarwnych (akcent ≈ kolor wyświetlacza: Terminal, Game Boy, Amber CRT) odcienie motywu; pasek typu u góry klipu,
+    ikona typu i nazwa z „…”; nagłówki ścieżek z paskiem typu i większymi przyciskami (`TL.headBtns`); wysokość ścieżek A (dopasuj, min. 34/28 px —
+    dawniej 22/18) / S / M / L (zapamiętana); pionowy pasek przewijania 9 px, przeciągalny; paski przewijania w kolorach motywu (dawniej białe —
+    niewidoczne w jasnych motywach).
+  - Krok 3 (`index.html`, `ve-app.js`): pasek w grupach PLIK / DODAJ / EDYCJA / WIDOK (te same identyfikatory przycisków; rzadsze bez napisu,
+    z podpowiedzią), Eksport wyróżniony; pasek osi czasu (Snap, Beaty + tryb, ścieżki A/S/M/L, suwak powiększenia, Całość); układy okna
+    „duża oś czasu” / „duży podgląd”, wyraźny uchwyt (dwuklik = domyślna wysokość, wysokość zapamiętana); pasek stanu (zaznaczenie, Snap / Beaty,
+    tempo z nazwą bitu, podpowiedź spod myszy).
+  - Krok 4 (`ve-insp.js`, `ve-core.js`, `ve-render.js`): etykieta typu klipu w jego kolorze; podsumowania w nagłówkach sekcji (Tempo „1×”,
+    Transformacja „◆ Skala”, Dźwięk „100 %”, Kolor „● n”, Kadrowanie „✓”, Narastanie „x s / y s”, Efekty „aktywne / wszystkie”);
+    karty efektów: włącznik (nowe pole `off` w efekcie, zapisywane; wyłączony efekt nie jest rysowany), ▴▾ kolejność razem z klatkami siły
+    (`VE.fxSwap`), ✕; nagłówki sekcji w `--pacc` (akcent z kontrastem na panelach).
+  - Testy (nowe): `t_ui1` (8: klatka po 0,3 s, dokładna klatka zgodna z ffmpeg, zwijanie, ⊟, fx, miniatura), `t_ui2` (14); `t_motywy` sprawdza
+    też pasek osi, pasek stanu, podsumowania i podpisy grup.
+
 ### Czeka na test użytkownika (w prawdziwym programie)
+- Etap 34 (seria UI): klik w środek długiego filmu 4K (od razu obraz, po chwili ostry), zwijanie sekcji i ⊟, efekt z panelu → „fx 1” na klipie,
+  pasek w grupach, pasek osi czasu (beaty linijka / pod klipami, A/S/M/L, suwak), układy ▤ / ▣, pasek stanu, karty efektów; motywy F8.
+- Etap 33 (seria C): szuflada (◆▾ / U), przeciąganie rombów, ramka, Delete, Ctrl+C/V; linia na klipie (zaznacz klip, Ctrl+klik, przeciąganie,
+  menu ◆▾); głośność z klatkami — odsłuch w podglądzie i w eksporcie MP4; edytor krzywych (lista, F9, przyciski, kółko wygięcia, ramka,
+  Alt+przeciągnij); prawy przycisk na suwaku + „Automatyka z rytmu” z bitem na osi (puls na Skali / Kryciu).
 - Etapy 16–18: użytkownik sprawdził 2026-11-05 — działają. Visualizer+ „działa średnio” (dwa błędy poniżej).
 - Etapy 22, 23 i 24 — użytkownik potwierdził 2026-11-06, że działają.
 - Etap 27 (eksport GIF) — czeka na test użytkownika.
@@ -340,7 +420,7 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
 - Narzędzie testowe (nie program): Playwright nie przekazuje plików, których ścieżka ma znaki spoza ASCII (cudzysłowy „ ” w nazwach bitów) —
   testy podają je jako dane z tą samą nazwą. Dlatego nazw bitów z „ ” nie da się sprawdzić w teście aplikacji Electron ze ścieżką (kopiowane pod
   prostą nazwą); na Windows ścieżki z takimi znakami trzeba sprawdzić ręcznie (import bitu „@jaybs … “trap…”” + eksport MP4 z dźwiękiem).
-- (2026-11-07, środowisko testowe) `t_scen` S1: ok. 1 na 9 przebiegów element `<video>` podglądu (prawdopodobnie 4K, Chromium bez GPU)
+- [PRAWDOPODOBNIE NAPRAWIONE w etapie 33 — błąd synchronizacji podglądu po przewinięciu, patrz sekcja 4] (2026-11-07, środowisko testowe) `t_scen` S1: ok. 1 na 9 przebiegów element `<video>` podglądu (prawdopodobnie 4K, Chromium bez GPU)
   zostaje w stanie „przewijanie” — kolejne przewinięcia i zrzut przejścia wychodzą źle. Nie powtórzyło się w 7 kolejnych przebiegach;
   nie dotyczy eksportu (osobny sposób). Test wypisuje teraz, który element się zawiesił (pole „ktore”) — przy następnym wystąpieniu sprawdzić.
 - (obserwacja 2026-11-06, Visualizer, nie VE) Tryb „808 Wheel” (`bass808`) stoi zupełnie nieruchomo, gdy nie rozpozna nuty basu 808
@@ -562,6 +642,8 @@ Cel: Claude testuje sam, użytkownik sprawdza tylko na końcu serii zmian.
 | 2026-11-07 | 31 | `modules/videoeditor/ve-core.js`, `ve-render.js`, `ve-vz.js`, `ve-tl.js`, `ve-insp.js`, `ve-ops.js`, `ve-app.js`, `index.html`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_przejscia_sciezki.js` (nowy), `tests/ve/run.sh`, `PROJEKT.md` | Seria B: narastanie / zanikanie obrazu, przenikanie między ścieżkami, przycisk „Przejście” (T). |
 | 2026-11-07 | 32 | `converter/media.js`, `main.js`, `hub/index.html`, `modules/videoeditor/ve-render.js`, `ve-export.js`, `tests/ve/harness.js`, `narzedzia.js`, `t_eksport_klatki.js` (nowy), `t_eksport_szybkosc.js` (nowy), `run.sh`, `PROJEKT.md` | Szybszy eksport: klatki źródła z ffmpeg po kolei, 3 klatki w drodze do kodera, zakrywanie przez wideo na cały kadr. |
 | 2026-11-07 | 32b | `modules/videoeditor/ve-app.js`, `tests/ve/t_app.js`, `PROJEKT.md` | Beaty i siatka odświeżane po każdej zmianie projektu (przesunięcie/przycięcie klipu). |
+| 2026-11-07 | 34 | `modules/videoeditor/ve-render.js`, `ve-tl.js`, `ve-insp.js`, `ve-app.js`, `ve-core.js`, `ve-media.js`, `index.html`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_ui1.js`, `t_ui2.js` (nowe), `t_motywy.js`, `run.sh`, `PROJEKT.md` | Seria UI: klatka od razu w podglądzie, zwijanie sekcji, fx na klipie, czytelna oś czasu, pasek w grupach, pasek osi i stanu, karty efektów. |
+| 2026-11-07 | 33 | `modules/videoeditor/ve-kdr.js`, `ve-kln.js`, `ve-rytm.js` (nowe), `ve-crv.js`, `ve-tl.js`, `ve-core.js`, `ve-app.js`, `ve-insp.js`, `ve-render.js`, `index.html`, `converter/video.js`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_szuflada.js`, `t_linia.js`, `t_krzywe2.js`, `t_rytm.js` (nowe), `t_crv.js`, `t_scen.js`, `run.sh`, `PROJEKT.md` | Seria C: szuflada, linia na klipie, głośność z klatkami, edytor krzywych 2.0, automatyka z rytmu; poprawka podglądu po przewinięciu. |
 
 ## 10. Zmiany we wspólnych plikach
 
@@ -588,6 +670,11 @@ konfiguracja repozytorium) — plik, co zmieniono i po co. Ułatwia łączenie z
 | 2026-11-07 | `README.txt` | Etap 31: akapit na końcu (przejścia, przenikanie, uchwyty). | Instrukcja dla użytkownika. |
 | 2026-11-07 | `main.js` | Etap 32: w kanale `vid` trzy nowe polecenia `frStart`, `frRead`, `frStop` (przekazanie do `converter/media.js`; pliki tylko zarejestrowane jak przy `probe`/`peaks`). | Szybki eksport VE (klatki źródła z ffmpeg). |
 | 2026-11-07 | `hub/index.html` | Etap 32: na liście dozwolonych poleceń Video Editora (`OKE`) dopisane `frStart`, `frRead`, `frStop` (jedna linia). | Hub przekazuje te polecenia z VE do programu. |
+| 2026-11-07 | `converter/video.js` | Etap 33: element miksu może mieć `env` (obwiednia głośności, sprawdzana liczba po liczbie: 2–4000 punktów, czasy rosnąco, 0–4); plik f32 w folderze sesji + `amultiply`. Bez `env` — jak dotąd (Visualizer nie wysyła `env`). | Klatki kluczowe głośności w eksporcie VE. |
+| 2026-11-07 | `shared/lang/en.videoeditor.js` | Etap 34: ok. 35 tłumaczeń na końcu (pasek w grupach, pasek osi czasu, pasek stanu, karty efektów, podpowiedzi). | Interfejs po angielsku. |
+| 2026-11-07 | `README.txt` | Etap 34: akapit na końcu (nowy układ okna). | Instrukcja dla użytkownika. |
+| 2026-11-07 | `shared/lang/en.videoeditor.js` | Etap 33: ok. 90 tłumaczeń na końcu (szuflada, linia, edytor krzywych, menu suwaka, automatyka z rytmu). | Interfejs po angielsku. |
+| 2026-11-07 | `README.txt` | Etap 33: akapit na końcu (nowa automatyzacja). | Instrukcja dla użytkownika. |
 | 2026-11-07 | `converter/media.js` | Etap 32: funkcje `frStart` / `frRead` / `frStop` (odczyt klatek przez ffmpeg), `dispose` zamyka też te procesy. Plik używany tylko przez Video Editor. | Szybki eksport VE. |
 
 Pliki wspólne programu (hub, `shared/*`, `main.js`, `preload.js`, `host.js`, `package.json`, `.github/`) — od przejęcia zmieniony

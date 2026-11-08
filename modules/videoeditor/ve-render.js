@@ -107,6 +107,7 @@ R.gainAt=gainAt;
 // element w trakcie przewijania nie przyjmuje nowego czasu - po zakończeniu przewijania synchronizacja jeszcze raz (tylko w pauzie)
 function resyncAfterSeek(e){
  if(e.resync)return;e.resync=true;
+ // (bez ponawiania przewijania: ponowienie zaczyna je od nowa i potrafiło je wydłużać - sprawdzone testem t_scen)
  e.el.addEventListener("seeked",()=>{e.resync=false;if(VE.isPlaying&&VE.isPlaying())return;R.sync(VE.tm,false,0);VE.rerender&&VE.rerender()},{once:true});
 }
 R.sync=function(tm,playing,rate){
@@ -155,9 +156,51 @@ const SRC=(c,pool)=>{
  if(a.kind!=="video")return null;
  if(pool===R.exPool){const f=R.exFr.get(c.id);if(f&&f.ok)return{img:f.cv,w:f.w,h:f.h}} // eksport: klatka z ffmpeg (po kolei)
  const e=pool.get(c.id)||getEl(pool,c);if(!e)return null;
- const el=e.el;if(el.readyState<2||!el.videoWidth)return e.keep?{img:e.keep,w:e.keep.width,h:e.keep.height}:null;
+ const el=e.el;
+ if(pool!==R.exPool&&!(VE.isPlaying&&VE.isPlaying()))return pvSrc(c,a,e); // podgląd w pauzie: klatka od razu (seria UI, etap 1)
+ if(el.readyState<2||!el.videoWidth)return e.keep?{img:e.keep,w:e.keep.width,h:e.keep.height}:null;
  return{img:el,w:el.videoWidth,h:el.videoHeight};
 };
+/* ---------- podgląd w pauzie: klatka od razu po kliknięciu (seria UI, etap 1) ----------
+   Odtwarzacz <video> potrzebuje czasem kilku sekund, żeby przewinąć się do środka dużego pliku (4K, rzadkie klatki kluczowe) -
+   do tej pory podgląd był wtedy czarny albo pokazywał starą klatkę. Kolejność: (1) właściwa klatka odtwarzacza, (2) dokładna klatka
+   z ffmpeg (frStart/frRead - jak w eksporcie, w rozmiarze podglądu, ok. 0,2-0,5 s), (3) poprzednia klatka, jeśli blisko (≤ 1 s),
+   (4) miniatura z paska klipu (od razu). Przy (3)/(4) w rogu podglądu „⏳”. */
+R.qf=new Map();R.qfN=0;R.pvWait=false;
+const KA=Object.assign(document.createElement("canvas"),{width:1,height:1}).getContext("2d");
+let qfBusy=false,qfWant=null,qfT=0;
+function qfSize(a){const pv=document.getElementById("pv"),W=Math.max(320,Math.min(1920,(pv&&pv.width)||960)),sc=Math.min(1,W/a.w);return{w:Math.max(2,Math.round(a.w*sc/2)*2),h:Math.max(2,Math.round(a.h*sc/2)*2)}}
+function qfRequest(c,a,ts){
+ if(!VE.EMB||!a.path||a.compat||!(a.w>0&&a.h>0))return;
+ const fe=.5/(VE.proj?VE.proj.fps:30);if(qfWant&&qfWant.id===c.id&&Math.abs(qfWant.ts-ts)<fe&&(qfT||qfBusy))return; // to samo miejsce już zamówione (podgląd rysuje się często)
+ if(qfDone&&qfDone.id===c.id&&Math.abs(qfDone.ts-ts)<fe)return;
+ qfWant={id:c.id,a,ts};if(qfT)clearTimeout(qfT);qfT=setTimeout(qfRun,90); // 90 ms: przy przewijaniu myszą tylko ostatnie miejsce
+}
+let qfDone=null;
+async function qfRun(){
+ qfT=0;if(qfBusy||!qfWant)return;const{id,a,ts}=qfWant;qfWant=null;
+ const have=R.qf.get(id),fe=.5/(VE.proj?VE.proj.fps:30);if(have&&Math.abs(have.ts-ts)<fe)return;
+ qfBusy=true;qfDone={id,ts};
+ try{const sz=qfSize(a),r=await VE.rpc("frStart",[a.path,{t0:Math.max(0,ts),step:1/30,w:sz.w,h:sz.h}]);let fr;try{fr=await VE.rpc("frRead",[r.id,0])}finally{VE.rpc("frStop",[r.id]).catch(()=>{})}
+  if(fr&&!fr.end){const cv=document.createElement("canvas");cv.width=fr.w;cv.height=fr.h;const u8=fr.data instanceof Uint8Array?fr.data:new Uint8Array(fr.data);
+   cv.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(u8.buffer,u8.byteOffset,u8.byteLength),fr.w,fr.h),0,0);
+   R.qf.set(id,{ts,cv});R.qfN++;if(R.qf.size>12)R.qf.delete(R.qf.keys().next().value);VE.rerender&&VE.rerender()}}
+ catch(e){R.qfErr=String(e&&e.message||e)}finally{qfBusy=false;if(qfWant)qfRun()}
+}
+function thumbAt(a,ts){const th=a.th;if(!th||!th.c)return null;const i=clamp(Math.floor(ts/th.step),0,th.n-1);for(let d=0;d<th.n;d++){const q=th.c[i-d]||th.c[i+d];if(q)return q}return null}
+function pvSrc(c,a,e){
+ const el=e.el,ts=VE.srcTime(c,R._tm!=null?R._tm:VE.tm),fe=.6/(VE.proj?VE.proj.fps:30),okEl=el.readyState>=2&&el.videoWidth>0;
+ if(okEl&&!el.seeking&&Math.abs(el.currentTime-ts)<=fe)return{img:el,w:el.videoWidth,h:el.videoHeight};
+ // odtwarzacz w trakcie przewijania nadal „rysowany” (do płótna 1×1): Chromium spowalnia / wstrzymuje przewijanie elementów, z których nic nie rysuje
+ if(okEl){try{KA.drawImage(el,0,0,1,1)}catch{}}
+ const q=R.qf.get(c.id);if(q&&Math.abs(q.ts-ts)<=fe)return{img:q.cv,w:q.cv.width,h:q.cv.height}; // rozmiar własny źródła (rysowanie wycina prostokąt w jego pikselach)
+ qfRequest(c,a,ts);R.pvWait=true;
+ if(okEl&&Math.abs(el.currentTime-ts)<1)return{img:el,w:el.videoWidth,h:el.videoHeight};
+ if(q&&Math.abs(q.ts-ts)<1)return{img:q.cv,w:q.cv.width,h:q.cv.height};
+ const t=thumbAt(a,ts);if(t)return{img:t,w:t.width,h:t.height};
+ return e.keep?{img:e.keep,w:e.keep.width,h:e.keep.height}:null;
+}
+R.pvSrcInfo=c=>{const e=R.pvPool.get(c.id);return e?{el:+e.el.currentTime.toFixed(3),ready:e.el.readyState,seeking:e.el.seeking}:null}; // (diagnostyka, testy)
 function ccFilter(cc){
  const f=[];
  if(cc.bri)f.push(`brightness(${(1+cc.bri/100).toFixed(3)})`);
@@ -179,7 +222,7 @@ function drawMedia(g,c,tm,W,H,pool){
  else{const s=t.fit==="fill"?Math.max(W/sw,H/sh):Math.min(W/sw,H/sh);dw=sw*s;dh=sh*s}
  const x=VE.val(c,"x",tm)*W,y=VE.val(c,"y",tm)*H,sc=VE.val(c,"sc",tm),rot=VE.val(c,"rot",tm),al=clamp(VE.val(c,"alpha",tm),0,1);
  if(al<=.002)return;
- const fx=c.fx&&c.fx.length;
+ const fx=c.fx&&c.fx.some(f=>!f.off); // wyłączone efekty pomijane (seria UI, etap 4)
  g.save();g.globalAlpha=al;g.translate(x,y);g.rotate(rot*Math.PI/180);g.scale(sc,sc);
  if(!hasCC(cc)&&!fx){g.drawImage(src.img,sx,sy,sw,sh,-dw/2,-dh/2,dw,dh)}
  else{
@@ -188,7 +231,7 @@ function drawMedia(g,c,tm,W,H,pool){
   s.setTransform(1,0,0,1,0,0);s.globalAlpha=1;s.globalCompositeOperation="copy";s.filter="none";s.fillStyle="rgba(0,0,0,0)";s.fillRect(0,0,bw,bh);s.globalCompositeOperation="source-over";
   s.filter=ccFilter(cc);s.drawImage(src.img,sx,sy,sw,sh,0,0,bw,bh);s.filter="none";
   if(cc.tmp){const k=Math.abs(cc.tmp)/100*.32;s.globalCompositeOperation="source-atop";s.globalAlpha=1;s.fillStyle=cc.tmp>0?`rgba(255,150,40,${k})`:`rgba(60,140,255,${k})`;s.fillRect(0,0,bw,bh);s.globalCompositeOperation="source-over"}
-  c.fx.forEach((f,i)=>{FX.fxApply(s,{type:f.type,col:f.col,p:f.p,s:c.s,d:c.d},i<8?VE.val(c,"fa"+i,tm):f.amt,tm,bw,bh)});
+  c.fx.forEach((f,i)=>{if(f.off)return;FX.fxApply(s,{type:f.type,col:f.col,p:f.p,s:c.s,d:c.d},i<8?VE.val(c,"fa"+i,tm):f.amt,tm,bw,bh)});
   g.drawImage(SC,0,0,bw,bh,-dw/2,-dh/2,dw,dh);
  }
  g.restore();
@@ -206,6 +249,7 @@ function drawLayer(g,c,tm,W,H,pool){
 R.drawLayer=drawLayer;
 
 R.render=function(ctx,tm,W,H,pool){
+ R._tm=tm;if(pool!==R.exPool)R.pvWait=false;
  pool=pool||R.pvPool;
  const p=VE.proj,plan=R.plan(tm);
  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";ctx.filter="none";
@@ -233,6 +277,8 @@ R.render=function(ctx,tm,W,H,pool){
   }
  }
  ctx.restore();
+ // podgląd w pauzie czeka na dokładną klatkę: mały znaczek w rogu (nie trafia do eksportu)
+ if(pool!==R.exPool&&R.pvWait){const s=Math.max(14,Math.round(H*.035));ctx.save();ctx.font=`${s}px sans-serif`;ctx.textAlign="right";ctx.textBaseline="bottom";ctx.fillStyle="rgba(0,0,0,.6)";ctx.fillRect(W-s*1.9,H-s*1.6,s*1.7,s*1.4);ctx.fillStyle="#fff";ctx.fillText("⏳",W-s*.45,H-s*.35);ctx.restore()}
 };
 
 /* ---------- eksport: dokladne ustawienie klatek zrodel ---------- */
