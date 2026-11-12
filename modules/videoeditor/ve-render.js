@@ -9,7 +9,10 @@ const sz=FX.size;
 
 /* ---------- plan klatki: co jest widoczne w chwili tm ---------- */
 // zwraca liste sciezek wideo od dolu do gory z klipem albo przejsciem
-R.vzCover=(c,tm)=>VE.vfade(c,tm)>=.999;
+R.vzCover=(c,tm)=>{
+ if(VE.vfade(c,tm)<.999||VE.val(c,"alpha",tm)<.999)return false;
+ const e=1e-4;return !(Math.abs(VE.val(c,"x",tm)-.5)>e||Math.abs(VE.val(c,"y",tm)-.5)>e||Math.abs(VE.val(c,"rot",tm)%360)>e||VE.val(c,"sc",tm)<1-e);
+};
 function coversFrame(c,tm){
  if(c.k!=="video"||(c.fx&&c.fx.length))return false;
  const a=VE.asset(c);if(!a||!(a.w>0&&a.h>0))return false;
@@ -241,7 +244,6 @@ function drawLayer(g,c,tm,W,H,pool){
  try{
   if(c.k==="text")FX.drawTextItem(g,c,tm,W,H);
   else if(c.k==="solid"){const al=clamp(VE.val(c,"alpha",tm),0,1);g.globalAlpha=al;g.fillStyle=c.col;g.fillRect(0,0,W,H)}
-  else if(c.k==="viz"){if(R.drawViz)R.drawViz(g,c,tm,W,H)}
   else if(c.k==="viz2"){if(R.drawViz2)R.drawViz2(g,c,tm,W,H,pool)}
   else drawMedia(g,c,tm,W,H,pool);
  }finally{g.restore()}

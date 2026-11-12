@@ -394,8 +394,12 @@ R.drawViz2=function(g,c,tm,W,H,pool){
  }
  if(CV.width!==f.width||CV.height!==f.height){CV.width=f.width;CV.height=f.height}
  CV.getContext("2d").putImageData(f,0,0);
- g.globalAlpha=clamp(v.op,0,1);g.globalCompositeOperation=v.blend||"source-over";
- g.drawImage(CV,0,0,W,H);
+ const al=clamp(v.op,0,1)*clamp(VE.val(c,"alpha",tm),0,1);if(al<=0)return;
+ g.globalAlpha=al;g.globalCompositeOperation=v.blend||"source-over";
+ // pozycja / skala / obrót klipu (Inspektor → Transformacja); bez zmian = cały kadr
+ const x=VE.val(c,"x",tm),y=VE.val(c,"y",tm),sc=VE.val(c,"sc",tm),rot=VE.val(c,"rot",tm);
+ if(Math.abs(x-.5)>1e-4||Math.abs(y-.5)>1e-4||Math.abs(sc-1)>1e-4||Math.abs(rot%360)>1e-4){g.translate(x*W,y*H);g.rotate(rot*Math.PI/180);g.scale(sc,sc);g.drawImage(CV,-W/2,-H/2,W,H)}
+ else g.drawImage(CV,0,0,W,H);
 };
 
 /* ---------- dodawanie klipu ---------- */

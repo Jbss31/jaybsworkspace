@@ -222,9 +222,8 @@ function clipPanel(root,top,c){
   if(c.k==="video"&&a&&a.hasA)bt.push({label:(c.grp&&P().clips.some(x=>x.grp===c.grp&&x!==c&&x.k==="audio"))?"Rozłącz audio":"Odłącz audio",fn:()=>VE.opDetach()});
   buttons(b,bt);
  }
- if(c.k==="viz"&&VE.vizPanel)VE.vizPanel(root,c,{section,slider,select,color,checkbox,text,buttons});
  if(c.k==="viz2"&&VE.vizPanel2)VE.vizPanel2(root,c,{section,slider,select,color,checkbox,text,buttons});
- if(c.k==="video"||c.k==="image"||c.k==="solid"||c.k==="viz"){
+ if(c.k==="video"||c.k==="image"||c.k==="solid"||c.k==="viz2"){
   const b=section(root,"Transformacja");{const an=animated(c,["x","y","sc","rot","alpha"]);sum(b,an.length?"◆ "+an.join(", "):"")}
   if(c.k!=="solid"){
    slider(b,"Pozycja X",{min:-1,max:2,step:.002,get:()=>VE.val(c,"x",VE.tm),set:v=>VE.setParam(c,"x",v,VE.tm),kf:"x",clip:c,key:"x"});
@@ -232,8 +231,8 @@ function clipPanel(root,top,c){
    slider(b,"Skala",{min:.02,max:8,step:.005,get:()=>VE.val(c,"sc",VE.tm),set:v=>VE.setParam(c,"sc",v,VE.tm),kf:"sc",clip:c,key:"sc",show:v=>Math.round(v*100),unit:" %",parse:v=>v/100});
    slider(b,"Obrót",{min:-720,max:720,step:.5,get:()=>VE.val(c,"rot",VE.tm),set:v=>VE.setParam(c,"rot",v,VE.tm),kf:"rot",clip:c,key:"rot",unit:"°"});
   }
-  slider(b,"Krycie",{min:0,max:1,step:.01,get:()=>VE.val(c,"alpha",VE.tm),set:v=>VE.setParam(c,"alpha",v,VE.tm),kf:"alpha",clip:c,key:"al",show:v=>Math.round(v*100),unit:" %",parse:v=>v/100});
-  if(c.k!=="solid"){
+  if(c.k!=="viz2")slider(b,"Krycie",{min:0,max:1,step:.01,get:()=>VE.val(c,"alpha",VE.tm),set:v=>VE.setParam(c,"alpha",v,VE.tm),kf:"alpha",clip:c,key:"al",show:v=>Math.round(v*100),unit:" %",parse:v=>v/100});
+  if(c.k!=="solid"&&c.k!=="viz2"){
    select(b,"Dopasowanie",[["fit","Wpasuj (pasy)"],["fill","Wypełnij (przytnij)"],["stretch","Rozciągnij"]],()=>c.tf.fit,v=>{c.tf.fit=v});
    const k=section(root,"Kadrowanie",false);sum(k,["cl","ct","cr","cb"].some(q=>VE.baseVal(c,q)>0||(c.kf[q]&&c.kf[q].length))?"✓":"");
    for(const [key,lb] of[["cl","Lewo"],["ct","Góra"],["cr","Prawo"],["cb","Dół"]])slider(k,lb,{min:0,max:.9,step:.005,get:()=>VE.val(c,key,VE.tm),set:v=>VE.setParam(c,key,v,VE.tm),kf:key,clip:c,show:v=>Math.round(v*100),unit:" %",parse:v=>v/100,key:"crop"+key});

@@ -419,8 +419,9 @@ VE.sanitize=function(o){
   out.assets.push({id:a.id,name:String(a.name||"plik").slice(0,200),kind:["video","audio","image"].includes(a.kind)?a.kind:"video",dur:numIn(a.dur,0,0,360000),w:numIn(a.w,0,0,20000)|0,h:numIn(a.h,0,0,20000)|0,fps:numIn(a.fps,0,0,1000),hasA:!!a.hasA,hasV:!!a.hasV,size:numIn(a.size,0,0,1e13),path:typeof a.path==="string"?a.path.slice(0,1000):""});
  }
  const cids=new Map(),gmap=new Map();
- if(Array.isArray(p.clips))for(const c of p.clips.slice(0,5000)){
+ if(Array.isArray(p.clips))for(let c of p.clips.slice(0,5000)){
   if(!c||!KINDS.includes(c.k)||!tmap.has(c.tr)&&!out.tracks.some(t=>t.id===c.tr))continue;
+  if(c.k==="viz")c=vizToViz2(c); // prosty Visualizer usunięty (2026-11-12): stare projekty dostają Visualizer+ o podobnym wyglądzie
   const trId=tmap.get(c.tr)||c.tr,tr=out.tracks.find(t=>t.id===trId);if(!tr)continue;
   if((c.k==="audio")!==(tr.k==="a"))continue;
   if((c.k==="video"||c.k==="audio"||c.k==="image")&&!aids.has(c.a))continue;
@@ -448,7 +449,6 @@ VE.sanitize=function(o){
    (D.ps||[]).forEach(a=>{pp[a[0]]=numIn(c.p&&c.p[a[0]],a[5],a[2],a[3])});if(D.sel)pp[D.sel[0]]=Math.round(numIn(c.p&&c.p[D.sel[0]],0,0,D.sel[2].length-1));
    Object.assign(n,{type:ty,amt:numIn(c.amt,D.amt,0,1),col:isHex(c.col)?c.col:(D.col||"#ffffff"),p:pp});
   }else if(c.k==="solid"){n.col=isHex(c.col)?c.col:"#202020"}
-  else if(c.k==="viz"){n.viz=cleanViz(c.viz)}
   else if(c.k==="viz2"){n.vz=VE.cleanVz?VE.cleanVz(c.vz):{op:1,blend:"source-over",set:{}};if(c.vsrc==="mix")n.vsrc="mix"}
   n.kf=cleanKf(c.kf,kindGroup(n));
   if(typeof c.grp==="string"&&c.grp){if(!gmap.has(c.grp))gmap.set(c.grp,uid());n.grp=gmap.get(c.grp)}
@@ -477,6 +477,16 @@ function cleanViz(v){
  return o;
 }
 VE.cleanViz=cleanViz;
+// prosty klip "Visualizer" (usunięty 2026-11-12) -> klip Visualizer+ (silnik Jaybs Audio Visualizera): ten sam plik dźwięku,
+// początek źródła, transformacja, krycie i klatki kluczowe; tryb: Słupki/Słupki lustrzane -> Spectrum, Fala -> Oscilloscope,
+// Koło -> Radial Spectrum, Kropki -> LED Bars; kolory 1/2 i intensywność przenoszone do ustawień Visualizera
+const VIZ_TO_VZ={bars:"spectrum",mirror:"spectrum",wave:"scope",circle:"radial",dots:"led"};
+function vizToViz2(c){
+ const v=cleanViz(c.viz),n=Object.assign({},c,{k:"viz2",a:v.a,vz:{op:1,blend:v.blend,set:{mode:VIZ_TO_VZ[v.mode]||"spectrum",c1:v.c1,c2:v.c2,c3:v.c2,inten:v.inten}}});
+ delete n.viz;delete n.vsrc;if(!c.name||c.name==="Visualizer")n.name="Visualizer+";
+ return n;
+}
+VE.vizToViz2=vizToViz2;
 
 VE.wrap=()=>({type:"jaybs-video-editor",v:1,project:Object.assign({},P(),{assets:[...VE.assets.values()].filter(a=>P().clips.some(c=>c.a===a.id||(c.viz&&c.viz.a===a.id))).map(a=>({id:a.id,name:a.name,kind:a.kind,dur:a.dur,w:a.w,h:a.h,fps:a.fps,hasA:!!a.hasA,hasV:!!a.hasV,size:a.size||0,path:a.path||""}))})});
 })();
