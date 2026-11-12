@@ -372,6 +372,13 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
   na procesorze (do tego samego pliku). Test `t_koder` (7 kontroli): w środowisku Claude karta zastąpiona koderem programowym przeglądarki
   (`VE.encHwPref="no-preference"`) — sprawdza drogę danych i plik (H.264, 60 klatek, 30 kl./s, AAC, 2 s; klatka ≈ podgląd: różnica 0,4/255);
   u użytkownika — prawdziwy koder sprzętowy i porównanie czasu z procesorem. Poprawiony też test `t_ui2` (sekcja „Dźwięk” tylko dla filmu z dźwiękiem).
+  **Pierwszy pomiar u użytkownika (2026-11-12 11:22, szybki zestaw: 202 OK, 0 BŁĄD):** karta działa (WebCodecs sprzętowo: tak), ale fragment
+  720p / 2 s jest za krótki na porównanie (karta 2,6 s, procesor 2,1 s — start kodera; na klatkę: wczytanie klatek źródła 13 vs 21 ms,
+  kodowanie 0 vs odczyt 3 ms). Klatka z karty różniła się od podglądu o 8,4/255 (procesor 0,7) → podejrzenie: brak znaczników przestrzeni barw
+  (odtwarzacz / ffmpeg zgadują BT.601 vs BT.709 albo zakres). **Etap 36b:** przed eksportem jedna próbna klatka odczytuje z kodera karty
+  `decoderConfig.colorSpace` (`VE.gpuEncColor`), `converter/video.js` dopisuje je do strumienia (`h264_metadata` / `hevc_metadata`: colour_primaries,
+  transfer_characteristics, matrix_coefficients, video_full_range_flag; nieznane wartości odrzucane). `t_koder`: diagnostyka kolorów (co podał koder,
+  znaczniki w pliku, przesunięcie R/G/B względem podglądu) i — w programie — dłuższy eksport 1080p / 5 s obiema drogami (prawdziwe porównanie szybkości).
 - Etap 35 (2026-11-12): **(a) testy na komputerze użytkownika** (seria A3, krok 0) i **(b) usunięty prosty Visualizer**.
   (a) `npm run test:ve` (skrypt w `package.json`) → `tests/ve/run.js` (Node, Windows i Linux; zestawy jak w `run.sh`: szybki, `-- pelny`,
   `-- losowe 5`, `-- seed=12345`, `-- t_app t_scen`). Na Windows tryb „electron”: `harness.js` uruchamia PRAWDZIWY program z `node_modules/electron`
@@ -731,6 +738,7 @@ konfiguracja repozytorium) — plik, co zmieniono i po co. Ułatwia łączenie z
 | 2026-11-12 | `package.json` | Etap 35: skrypt `"test:ve": "node tests/ve/run.js"`. Użytkownik dodaje sam (`npm install --save-dev playwright-core@1.63.0`) bibliotekę testową do `devDependencies` (zmienia też `package-lock.json`; nie trafia do .exe). | Testy jedną komendą na komputerze użytkownika. |
 | 2026-11-12 | `README.txt` | Etap 35: zdania o prostym klipie „Visualizer” zastąpione informacją o zamianie na Visualizer+; akapit na końcu (testy, Visualizer+ transformacja). | Instrukcja dla użytkownika. |
 | 2026-11-12 | `converter/video.js` | Etap 36: tryb `venc` (`h264`/`hevc`): wejście z gotowym strumieniem z okna programu (porcje: 4 bajty liczby klatek + dane, maks. 64 MB, liczba klatek sprawdzana), `-c:v copy` + `setts`, `-tag:v hvc1` dla H.265. Bez `venc` działa jak dotąd. | Eksport przez kartę graficzną. |
+| 2026-11-12 | `converter/video.js` | Etap 36b: opcja `vcolor` (przestrzeń barw z kodera karty → `h264_metadata`/`hevc_metadata` w łańcuchu `-bsf:v`), sprawdzana listą dozwolonych wartości. | Prawidłowe kolory w pliku z karty graficznej. |
 | 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 36: 11 tłumaczeń na końcu (pole „Koder” i komunikaty). | Interfejs po angielsku. |
 | 2026-11-07 | `shared/lang/en.videoeditor.js` | Etap 33: ok. 90 tłumaczeń na końcu (szuflada, linia, edytor krzywych, menu suwaka, automatyka z rytmu). | Interfejs po angielsku. |
 | 2026-11-07 | `README.txt` | Etap 33: akapit na końcu (nowa automatyzacja). | Instrukcja dla użytkownika. |

@@ -42,6 +42,21 @@ function encConfig(o,hw){return{codec:avcCodec(o.w,o.h,o.fps),width:o.w,height:o
 const encMemo=new Map();
 const HWP=()=>VE.encHwPref||"prefer-hardware"; // (testy w środowisku bez karty graficznej: VE.encHwPref="no-preference")
 // czy karta graficzna zakoduje taki obraz (wynik pamiętany); false = brak WebCodecs albo sprzętowego H.264
+// przestrzeń barw, w której koder karty zapisuje obraz (decoderConfig.colorSpace z jednej próbnej klatki) - przekazywana do ffmpeg
+// jako znaczniki w pliku; bez nich odtwarzacze zgadują (BT.601/BT.709, zakres) i kolory mogą się przesunąć
+const colorMemo=new Map(),VC_OK={primaries:["bt709","bt470bg","smpte170m","bt2020","smpte432"],transfer:["bt709","smpte170m","iec61966-2-1","linear","pq","hlg"],matrix:["rgb","bt709","bt470bg","smpte170m","bt2020-ncl"]};
+VE.gpuEncColor=async function(o){
+ const k=o.w+"x"+o.h+"@"+o.fps+HWP();if(colorMemo.has(k))return colorMemo.get(k);
+ let cs=null;
+ try{
+  const cv=document.createElement("canvas");cv.width=o.w;cv.height=o.h;const g=cv.getContext("2d");g.fillStyle="#808080";g.fillRect(0,0,o.w,o.h);
+  const e=new VideoEncoder({output:(ch,meta)=>{const c=meta&&meta.decoderConfig&&meta.decoderConfig.colorSpace;if(c&&!cs)cs=c},error:()=>{}});
+  e.configure(encConfig({...o,q:"high"},HWP()));const f=new VideoFrame(cv,{timestamp:0});e.encode(f,{keyFrame:true});f.close();await e.flush();e.close();
+ }catch{}
+ let out=null;
+ if(cs){out={};for(const key of ["primaries","transfer","matrix"])if(VC_OK[key].includes(cs[key]))out[key]=cs[key];if(typeof cs.fullRange==="boolean")out.fullRange=cs.fullRange;if(!Object.keys(out).length)out=null}
+ colorMemo.set(k,out);VE.lastEncColor=out;return out;
+};
 VE.gpuEncOk=async function(o){
  const k=o.w+"x"+o.h+"@"+o.fps+HWP();if(encMemo.has(k))return encMemo.get(k);
  let ok=false;try{ok=!!(window.VideoEncoder&&(await VideoEncoder.isConfigSupported(encConfig({...o,q:"high"},HWP()))).supported)}catch{ok=false}
@@ -126,7 +141,7 @@ async function runExport(o){
   say("Przygotowanie…");
   if(!gif)encEl.textContent=gpu?"Koder: karta graficzna (H.264)":"Koder: procesor (x264)";
   const b=gif?await VE.rpc("begin",[{fmt:"gif",out,w:o.w,h:o.h,fps:o.fps,frames}])
-   :await VE.rpc("begin",[Object.assign({out,w:o.w,h:o.h,fps:o.fps,q:o.q,abr:o.abr,frames,start:0,mix:{items:VE.audioItems(o.r0,o.r1)}},gpu?{venc:"h264"}:{})]);
+   :await VE.rpc("begin",[Object.assign({out,w:o.w,h:o.h,fps:o.fps,q:o.q,abr:o.abr,frames,start:0,mix:{items:VE.audioItems(o.r0,o.r1)}},gpu?{venc:"h264",vcolor:await VE.gpuEncColor(o)}:{})]);
   sess=b.id;
   await VE.rpc("start",[sess]);
   const OC=document.createElement("canvas");OC.width=o.w;OC.height=o.h;

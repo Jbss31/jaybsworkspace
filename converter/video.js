@@ -11,6 +11,22 @@ const QUALITY = { std: { crf: 20, preset: "medium", bpp: 0.07 }, high: { crf: 17
 const ABR_OK = [128, 192, 256, 320];
 const MAX_PIXELS = 3840 * 2160;
 const VENC = ["h264", "hevc"];
+// przestrzeń barw podana przez koder w oknie programu (WebCodecs decoderConfig.colorSpace) -> znaczniki w strumieniu (h264/hevc_metadata),
+// żeby odtwarzacze odczytały kolory tak, jak je zakodowano (bez znaczników zgadują - np. BT.601 zamiast BT.709 i kolory się przesuwają)
+const VC_PRIM = { bt709: 1, bt470bg: 5, smpte170m: 6, bt2020: 9, smpte432: 12 };
+const VC_TRC = { bt709: 1, smpte170m: 6, "iec61966-2-1": 13, linear: 8, pq: 16, hlg: 18 };
+const VC_MAT = { rgb: 0, bt709: 1, bt470bg: 5, smpte170m: 6, "bt2020-ncl": 9 };
+function vcolorArgs(c) {
+  if (!c || typeof c !== "object") throw new Error("Niepoprawna przestrzeń barw.");
+  const out = [];
+  for (const [k, map, name] of [["primaries", VC_PRIM, "colour_primaries"], ["transfer", VC_TRC, "transfer_characteristics"], ["matrix", VC_MAT, "matrix_coefficients"]]) {
+    if (c[k] == null) continue;
+    if (!(c[k] in map)) throw new Error("Niepoprawna przestrzeń barw.");
+    out.push(name + "=" + map[c[k]]);
+  }
+  if (c.fullRange != null) { if (typeof c.fullRange !== "boolean") throw new Error("Niepoprawna przestrzeń barw."); out.push("video_full_range_flag=" + (c.fullRange ? 1 : 0)); }
+  return out;
+}
 const VENC_MAX = 64 * 1048576; // jedna porcja zakodowanych klatek (z nagłówkiem: 4 bajty = liczba klatek)
 const MAX_AUDIO_BYTES = 2 * 1024 * 1024 * 1024;
 // GIF (Video Editor): klatki zapisywane bezstratnie (FFV1) do pliku tymczasowego, potem paleta 256 kolorow z calego fragmentu
@@ -81,6 +97,7 @@ function createVideoExporter({ ffmpegPath, isMedia }) {
     if (o.mix != null) validateMix(o);
     // venc: obraz zakodowany już w oknie programu (WebCodecs, karta graficzna) - strumień H.264 / H.265 (Annex B); ffmpeg tylko łączy go z dźwiękiem
     if (o.venc !== undefined && !VENC.includes(o.venc)) throw new Error("Niepoprawny koder obrazu.");
+    if (o.vcolor !== undefined && o.vcolor !== null) vcolorArgs(o.vcolor); // rzuca błąd przy złych danych
     if (typeof o.out !== "string" || !path.isAbsolute(o.out) || !/\.mp4$/i.test(o.out)) throw new Error("Niepoprawna ścieżka pliku wyjściowego.");
     const dir = path.dirname(o.out);
     let st; try { st = fs.statSync(dir); } catch { throw new Error("Folder docelowy nie istnieje."); }
@@ -115,7 +132,7 @@ function createVideoExporter({ ffmpegPath, isMedia }) {
     validate(o);
     const id = "v" + (++seq);
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jaybs-vid-"));
-    const s = { id, venc: o.venc || null, o: { w: o.w, h: o.h, fps: o.fps, q: o.q, abr: o.abr, frames: o.frames, start: o.start, out: o.out },
+    const s = { id, venc: o.venc || null, vcolor: o.vcolor || null, o: { w: o.w, h: o.h, fps: o.fps, q: o.q, abr: o.abr, frames: o.frames, start: o.start, out: o.out },
       dir, audio: path.join(dir, "audio.bin"), audioBytes: 0, child: null, tmp: path.join(path.dirname(o.out), "." + path.basename(o.out) + ".jaybs-" + id + ".part"),
       written: 0, err: "", fail: null, closed: false, closeCode: null, cancelled: false, frameBytes: o.w * o.h * 4, waiters: [] };
     if (o.mix) s.mix = { items: o.mix.items.map(it => ({ path: it.path, in: it.in, d: it.d, at: it.at, speed: it.speed, vol: it.vol, fi: it.fi, fo: it.fo, rev: it.rev, env: it.env ? it.env.map(q => [q[0], q[1]]) : null })) };
@@ -227,7 +244,8 @@ function createVideoExporter({ ffmpegPath, isMedia }) {
     if (s.venc) {
       // obraz bez ponownego kodowania; znacznik hvc1 - H.265 odtwarzany też na Apple / w przeglądarkach
       // surowy strumień nie ma znaczników czasu: klatka N = N / kl./s (bez nich ffmpeg gubi dźwięk i skraca obraz)
-      a.push("-c:v", "copy", "-bsf:v", `setts=ts=N/(${o.fps}*TB)`);
+      const vc = s.vcolor ? vcolorArgs(s.vcolor) : [];
+      a.push("-c:v", "copy", "-bsf:v", `setts=ts=N/(${o.fps}*TB)` + (vc.length ? `,${s.venc === "hevc" ? "hevc" : "h264"}_metadata=${vc.join(":")}` : ""));
       if (s.venc === "hevc") a.push("-tag:v", "hvc1");
       a.push("-c:a", "aac", "-b:a", o.abr + "k", "-ar", "48000", "-ac", "2",
         "-frames:v", String(o.frames), "-t", (o.frames / o.fps).toFixed(6), "-movflags", "+faststart", "-f", "mp4", s.tmp);
