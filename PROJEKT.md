@@ -2,11 +2,25 @@
 
 > Plik roboczy dla kolejnych sesji z Claude. **Na początku każdej sesji przeczytaj go najpierw.**
 > Źródłem prawdy jest KOD w tym folderze, nie opisy z rozmów.
-> Ostatnia aktualizacja: 2026-11-07 (wieczór) — seria UI (etap 34: czytelność interfejsu, 4 kroki); wcześniej seria C (etap 33: C1–C4, nowa automatyzacja) + poprawka podglądu po przewinięciu; wcześniej etap 32b: beaty idą za przesuniętym klipem; etap 32: szybszy eksport (klatki źródła z ffmpeg po kolei); wcześniej seria B (etap 31) i etap 30/30c; gałąź `video-editor` w `F:\JAYBS-WORKSPACE\jaybsworkspace-video`.
+> Ostatnia aktualizacja: 2026-11-12 — seria A3 (eksport profesjonalny), krok 0: testy na komputerze użytkownika (`npm run test:ve`) + usunięty prosty Visualizer (etap 35); wcześniej 2026-11-07 (wieczór) — seria UI (etap 34: czytelność interfejsu, 4 kroki); wcześniej seria C (etap 33: C1–C4, nowa automatyzacja) + poprawka podglądu po przewinięciu; wcześniej etap 32b: beaty idą za przesuniętym klipem; etap 32: szybszy eksport (klatki źródła z ffmpeg po kolei); wcześniej seria B (etap 31) i etap 30/30c; gałąź `video-editor` w `F:\JAYBS-WORKSPACE\jaybsworkspace-video`.
 > Praca nad Video Editorem wznowiona 2026-11-06 (etap 27: eksport GIF). Zacznij od sekcji 0 i sekcji 7 („Foldery i gałęzie”).
 > Sekcje 0–10: Video Editor (gałąź `video-editor`); sekcja 11: MIDI Extractor; sekcja 12: Image Converter (obie z `main`).
 
-## 0. Stan bieżący (2026-11-06)
+## 0. Stan bieżący (2026-11-12)
+
+**Seria A3 = eksport „profesjonalny” (plan ZAAKCEPTOWANY 2026-11-09: „Akceptuje”; powtórzone 2026-11-12).** Kroki:
+- **0 — testy na komputerze użytkownika** (Windows, prawdziwy Electron, jego karta graficzna; decyzja z 2026-11-06 19:52, wcześniej niewdrożona) —
+  ZROBIONE w etapie 35 (sekcja 4 „Etap 35”, sekcja 7 „System testów”). Czeka: użytkownik instaluje `npm install --save-dev playwright-core@1.63.0`
+  i uruchamia `npm run test:ve`; Claude czyta `tests\dane-lokalne\raporty\ostatni\` i poprawia.
+- **1 — kodowanie obrazu na karcie graficznej** (WebCodecs `VideoEncoder` w oknie programu, do ffmpeg tylko gotowy strumień H.264 + dźwięk;
+  wybór „Koder: Automatycznie / Karta graficzna / Procesor”; awaryjnie obecna droga x264). `system.json` z pierwszego uruchomienia testów pokaże,
+  czy Electron na komputerze użytkownika ma sprzętowe H.264/H.265 (`webcodecs`).
+- **2 — gotowe ustawienia pod platformy** (YouTube 1080p/4K, Shorts/TikTok/Reels 1080×1920, Instagram 1080×1350 i 1080×1080) + **H.265**.
+- **3 — wyrównanie głośności** (bez zmian / −14 LUFS / −16 LUFS, szczyty −1 dB, dwa przebiegi loudnorm; po eksporcie zmierzona głośność). Domyślnie WYŁĄCZONE.
+- Pomysł na później (czeka na odpowiedź użytkownika): eksport wielu bitów z jednego szablonu (obraz + Visualizer+ + napis „prod. …”).
+**Etap 35 (2026-11-12, życzenie użytkownika: „możesz usunąć zwykły visualizer, albo jego opcje przerzucić do jaybs audio visualizer”):**
+prosty klip „Visualizer” usunięty; stare projekty dostają Visualizer+ o podobnym wyglądzie; Visualizer+ dostał pozycję/skalę/obrót. Sekcja 4 „Etap 35”.
+
 
 **Etap 34 = seria UI (2026-11-07 wieczór; zgłoszenie użytkownika: klik w środek filmu nie pokazuje klatki, zwijanie sekcji po prawej nie działa,
 efekt dodany w panelu niewidoczny na osi, „po chwili używania program jest nieczytelny”; plan ze szkicami w 5 motywach zaakceptowany: „leć po kolei wszystko”).**
@@ -345,6 +359,23 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
     zamiast 22, „Dopasuj” = skala do klatek); `t_scen` nowa kontrola „podgląd w 3 s pokazuje właściwą klatkę źródła”.
   - Nie zrobione (świadomie): automatyka całej ścieżki (track keyframes) — klatki są na klipach; głośność w dB (skala liniowa jak suwak).
 
+- Etap 35 (2026-11-12): **(a) testy na komputerze użytkownika** (seria A3, krok 0) i **(b) usunięty prosty Visualizer**.
+  (a) `npm run test:ve` (skrypt w `package.json`) → `tests/ve/run.js` (Node, Windows i Linux; zestawy jak w `run.sh`: szybki, `-- pelny`,
+  `-- losowe 5`, `-- seed=12345`, `-- t_app t_scen`). Na Windows tryb „electron”: `harness.js` uruchamia PRAWDZIWY program z `node_modules/electron`
+  (Playwright `_electron`, biblioteka `playwright-core` — bez przeglądarek), osobny pusty profil (`--user-data-dir` w folderze tymczasowym —
+  ustawienia użytkownika nietknięte), okna zapisu podmienione (eksport do folderu wyników); KAŻDY test z `H.launch()` działa wtedy w programie.
+  ffmpeg z `ffmpeg-static`; `ffprobe` (którego `ffmpeg-static` nie ma) zastąpiony pomocnikiem `H.ffprobe()` czytającym to samo z ffmpeg
+  (sprawdzone na MP4 i GIF: kodek, rozmiar, kl./s, liczba klatek, czas = jak z ffprobe). Wyniki: `tests/dane-lokalne/raporty/<data_godzina>_test-ve/`
+  + kopia `raporty/ostatni/`: `raport.txt`/`raport.json` (wyniki, błędy, seedy, czasy), `logi/`, `zrzuty/<test>/`, `pomiary.txt`, `konsola.txt`,
+  `system.json` (Windows, CPU, RAM, wersje Electrona, stan karty graficznej, czy WebCodecs koduje H.264/H.265 sprzętowo — do kroku 1).
+  W środowisku Claude (Chromium) `node tests/ve/run.js` działa tak samo (sprawdzone); trybu „electron” na Windows Claude NIE mógł uruchomić
+  (brak Electrona w jego środowisku) — pierwsze uruchomienie u użytkownika to zarazem test samego mechanizmu.
+  (b) Przycisk „Visualizer”, `ve-viz.js`, panel i rysowanie prostego Visualizera usunięte. Przy wczytaniu projektu (`VE.sanitize`) stary klip
+  zamieniany na Visualizer+ (`VE.vizToViz2`): ten sam plik dźwięku i początek źródła, transformacja, krycie, klatki kluczowe, nazwa; tryby:
+  Słupki / Słupki lustrzane → Spectrum, Fala → Oscilloscope, Koło → Radial Spectrum, Kropki → LED Bars; kolor 1/2 → c1/c2(/c3), intensywność,
+  mieszanie. Lustrzanych słupków i kropek Jaybs Audio Visualizer nie ma 1:1 — wybrane najbliższe tryby (do dodania w Visualizerze, jeśli użytkownik zechce).
+  Visualizer+ dostał Inspektor → Transformacja (pozycja X/Y, skala, obrót z klatkami; krycie zostaje w panelu Visualizer+); zmniejszony / przesunięty
+  / przezroczysty Visualizer+ nie zakrywa warstw pod spodem (`R.vzCover`). Test `t_viz_stary` (8 kontroli).
 - Etap 34 = seria UI (2026-11-07): **czytelność interfejsu** (plan + szkice: stan obecny z 9 opisanymi problemami, okno w 4 motywach, oś czasu w 4 motywach,
   Inspektor, kolejne stany podglądu).
   - Przyczyny zgłoszonych błędów: (a) klik w środek filmu — `<video>` przewija duży plik (4K, rzadkie klatki kluczowe) kilka sekund, a podgląd
@@ -405,7 +436,7 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
 
 ### Do zrobienia
 - **A2** szybkość renderu VE — [ZROBIONE w etapie 32 na zgłoszenie użytkownika 2026-11-07: ffmpeg po kolei]. Dawny opis: Gdy wrócimy: potrzebne liczby z linii „Średnio na klatkę”. Kandydaci: enkoder GPU (NVENC/QSV/AMF z awaryjnym x264), szybsza korekcja kolorów.
-- **A3 — eksport „profesjonalny”** (życzenie użytkownika 2026-11-07: „jak najlepiej zoptymalizowany i zrobiony profesjonalnie”; robić PO zadaniu C). Obecny limit: przesył 8 MB na klatkę 1080p w obie strony między procesami. Do planu (wymaga akceptacji): dekodowanie i składanie klatek bez kopiowania (WebCodecs / VideoFrame albo składanie w procesie ffmpeg), enkoder sprzętowy (NVENC/QSV/AMF z awaryjnym x264), pomiar na komputerze użytkownika.
+- **A3 — eksport „profesjonalny”** — PLAN ZAAKCEPTOWANY 2026-11-09, kroki w sekcji 0 (krok 0 zrobiony w etapie 35). Pierwotny opis: (życzenie użytkownika 2026-11-07: „jak najlepiej zoptymalizowany i zrobiony profesjonalnie”; robić PO zadaniu C). Obecny limit: przesył 8 MB na klatkę 1080p w obie strony między procesami. Do planu (wymaga akceptacji): dekodowanie i składanie klatek bez kopiowania (WebCodecs / VideoFrame albo składanie w procesie ffmpeg), enkoder sprzętowy (NVENC/QSV/AMF z awaryjnym x264), pomiar na komputerze użytkownika.
 - **A4**: drobne bezpieczne dodatki (propozycje: eksport GIF / H.265, napisy SRT) — każdy do akceptacji. Poza zakresem na razie: proxy, mikser/EQ, maski, tracking, multicam, zagnieżdżone klipy.
 - Po testach użytkownika: Visualizer+ (obrazy/maskotka, szybszy podgląd), skok do następnego klipu, minimapa osi czasu, skrót do edytora krzywych.
 - Tłumaczenie natywnych tytułów okien dialogowych (proces główny).
@@ -516,6 +547,15 @@ Gałęzie trafiają do `main` przez Pull Request na GitHubie; aktualizacja gał�
 ### System testów (plan zaakceptowany przez użytkownika 2026-11-06)
 
 Cel: Claude testuje sam, użytkownik sprawdza tylko na końcu serii zmian.
+
+**Testy na komputerze użytkownika (decyzja 2026-11-06 19:52, wdrożone w etapie 35, 2026-11-12) — te są wiarygodne:**
+- Instalacja raz: `npm install --save-dev playwright-core@1.63.0` (ok. 14 MB, Apache-2.0, bez przeglądarek; użytkownik instaluje sam).
+- Uruchomienie: `npm run test:ve` (szybki), `npm run test:ve -- pelny`, `-- losowe 5`, `-- seed=12345`, `-- t_app t_scen`.
+  Na Windows testy działają w PRAWDZIWYM programie (Electron z `node_modules`, karta graficzna użytkownika), na czystym profilu.
+  W trakcie otwiera się okno programu — użytkownik nie rusza myszki ani klawiatury.
+- Wyniki: `tests\dane-lokalne\raporty\<data_godzina>_test-ve\` + `raporty\ostatni\` (raport.txt/json, logi, zrzuty, pomiary, konsola, system.json).
+  Claude czyta `ostatni` przez połączenie z komputerem (device_list_dir / device_stage_files), analizuje i poprawia kod.
+- Testy w środowisku Claude (Chromium, `bash tests/ve/run.sh` albo `node tests/ve/run.js`) = szybkie sprawdzenie przed przekazaniem komendy.
 - **Podstawa:** rozbudowa `tests/ve` (Playwright + Chromium w środowisku Claude, prawdziwy `converter/video.js` i ffmpeg). Opcjonalnie
   dodatkowy test prawdziwej aplikacji przez Playwright `_electron` — wymaga Electrona w środowisku Claude, czyli włączonej instalacji
   pakietów (ustawienie użytkownika, działa od nowego czatu). Bez nowych bibliotek w `package.json`.
@@ -643,6 +683,7 @@ Cel: Claude testuje sam, użytkownik sprawdza tylko na końcu serii zmian.
 | 2026-11-07 | 32 | `converter/media.js`, `main.js`, `hub/index.html`, `modules/videoeditor/ve-render.js`, `ve-export.js`, `tests/ve/harness.js`, `narzedzia.js`, `t_eksport_klatki.js` (nowy), `t_eksport_szybkosc.js` (nowy), `run.sh`, `PROJEKT.md` | Szybszy eksport: klatki źródła z ffmpeg po kolei, 3 klatki w drodze do kodera, zakrywanie przez wideo na cały kadr. |
 | 2026-11-07 | 32b | `modules/videoeditor/ve-app.js`, `tests/ve/t_app.js`, `PROJEKT.md` | Beaty i siatka odświeżane po każdej zmianie projektu (przesunięcie/przycięcie klipu). |
 | 2026-11-07 | 34 | `modules/videoeditor/ve-render.js`, `ve-tl.js`, `ve-insp.js`, `ve-app.js`, `ve-core.js`, `ve-media.js`, `index.html`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_ui1.js`, `t_ui2.js` (nowe), `t_motywy.js`, `run.sh`, `PROJEKT.md` | Seria UI: klatka od razu w podglądzie, zwijanie sekcji, fx na klipie, czytelna oś czasu, pasek w grupach, pasek osi i stanu, karty efektów. |
+| 2026-11-12 | 35 | `package.json`, `tests/ve/run.js` (nowy), `tests/ve/harness.js`, `tests/ve/narzedzia.js`, `tests/ve/t_gif.js`, `t_vz.js`, `t_vz_miks.js`, `t_viz_stary.js` (nowy), `run.sh`, `modules/videoeditor/ve-core.js`, `ve-vz.js`, `ve-render.js`, `ve-insp.js`, `ve-app.js`, `index.html`, `ve-viz.js` (usunięty), `README.txt`, `PROJEKT.md` | Testy na Windows w prawdziwym programie (`npm run test:ve`); prosty Visualizer usunięty (stare projekty → Visualizer+), Visualizer+ z pozycją/skalą/obrotem. |
 | 2026-11-07 | 33 | `modules/videoeditor/ve-kdr.js`, `ve-kln.js`, `ve-rytm.js` (nowe), `ve-crv.js`, `ve-tl.js`, `ve-core.js`, `ve-app.js`, `ve-insp.js`, `ve-render.js`, `index.html`, `converter/video.js`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_szuflada.js`, `t_linia.js`, `t_krzywe2.js`, `t_rytm.js` (nowe), `t_crv.js`, `t_scen.js`, `run.sh`, `PROJEKT.md` | Seria C: szuflada, linia na klipie, głośność z klatkami, edytor krzywych 2.0, automatyka z rytmu; poprawka podglądu po przewinięciu. |
 
 ## 10. Zmiany we wspólnych plikach
@@ -673,6 +714,8 @@ konfiguracja repozytorium) — plik, co zmieniono i po co. Ułatwia łączenie z
 | 2026-11-07 | `converter/video.js` | Etap 33: element miksu może mieć `env` (obwiednia głośności, sprawdzana liczba po liczbie: 2–4000 punktów, czasy rosnąco, 0–4); plik f32 w folderze sesji + `amultiply`. Bez `env` — jak dotąd (Visualizer nie wysyła `env`). | Klatki kluczowe głośności w eksporcie VE. |
 | 2026-11-07 | `shared/lang/en.videoeditor.js` | Etap 34: ok. 35 tłumaczeń na końcu (pasek w grupach, pasek osi czasu, pasek stanu, karty efektów, podpowiedzi). | Interfejs po angielsku. |
 | 2026-11-07 | `README.txt` | Etap 34: akapit na końcu (nowy układ okna). | Instrukcja dla użytkownika. |
+| 2026-11-12 | `package.json` | Etap 35: skrypt `"test:ve": "node tests/ve/run.js"`. Użytkownik dodaje sam (`npm install --save-dev playwright-core@1.63.0`) bibliotekę testową do `devDependencies` (zmienia też `package-lock.json`; nie trafia do .exe). | Testy jedną komendą na komputerze użytkownika. |
+| 2026-11-12 | `README.txt` | Etap 35: zdania o prostym klipie „Visualizer” zastąpione informacją o zamianie na Visualizer+; akapit na końcu (testy, Visualizer+ transformacja). | Instrukcja dla użytkownika. |
 | 2026-11-07 | `shared/lang/en.videoeditor.js` | Etap 33: ok. 90 tłumaczeń na końcu (szuflada, linia, edytor krzywych, menu suwaka, automatyka z rytmu). | Interfejs po angielsku. |
 | 2026-11-07 | `README.txt` | Etap 33: akapit na końcu (nowa automatyzacja). | Instrukcja dla użytkownika. |
 | 2026-11-07 | `converter/media.js` | Etap 32: funkcje `frStart` / `frRead` / `frStop` (odczyt klatek przez ffmpeg), `dispose` zamyka też te procesy. Plik używany tylko przez Video Editor. | Szybki eksport VE. |

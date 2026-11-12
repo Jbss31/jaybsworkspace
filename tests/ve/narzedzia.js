@@ -52,7 +52,7 @@ function probe(f) {
   if (probeMemo.has(f)) return probeMemo.get(f);
   let o = { ok: false };
   try {
-    const j = JSON.parse(cp.execFileSync("ffprobe", ["-v", "error", "-show_entries", "stream=codec_type,width,height,r_frame_rate:format=duration", "-of", "json", f]).toString());
+    const j = JSON.parse(H.ffprobe(["-v", "error", "-show_entries", "stream=codec_type,width,height,r_frame_rate:format=duration", "-of", "json", f]).toString());
     const v = (j.streams || []).find(s => s.codec_type === "video"), a = (j.streams || []).find(s => s.codec_type === "audio");
     o = { ok: true, dur: +(j.format || {}).duration || 0, w: v ? v.width : 0, h: v ? v.height : 0, hasA: !!a, hasV: !!v };
   } catch { }
@@ -142,7 +142,7 @@ function renamerEngine() {
 }
 // jak w Beat Renamerze: 22050 Hz mono, środkowe 120 s, tempo złożone do zakresu Auto (78-156)
 async function bpmRenamer(file, lo = 78) {
-  const raw = cp.execFileSync("ffmpeg", ["-v", "error", "-i", file, "-ac", "1", "-ar", "22050", "-f", "f32le", "-"], { maxBuffer: 1 << 30 });
+  const raw = cp.execFileSync(H.FF, ["-v", "error", "-i", file, "-ac", "1", "-ar", "22050", "-f", "f32le", "-"], { maxBuffer: 1 << 30 });
   let x = new Float32Array(raw.buffer, raw.byteOffset, raw.byteLength / 4);
   const take = Math.min(x.length, 120 * 22050), st = Math.max(0, Math.floor((x.length - take) / 2));
   x = x.slice(st, st + take);
@@ -153,31 +153,9 @@ async function bpmRenamer(file, lo = 78) {
 const zgodneTempo = (a, b, tol = 2) => { if (!a || !b) return false; for (const k of [1, 2, .5]) if (Math.abs(a * k - b) <= tol * Math.max(1, k)) return true; return false; };
 
 /* ---------- prawdziwa aplikacja (Electron 33 w środowisku Claude) ---------- */
-const ELECTRON = process.env.JELECTRON || "/home/claude/el/node_modules/electron/dist/electron";
+const ELECTRON = H.ELECTRON;
 const maElectron = () => fs.existsSync(ELECTRON);
-async function launchApp(o = {}) {
-  const { _electron } = require("playwright");
-  const userData = fs.mkdtempSync(path.join(os.tmpdir(), "jaybs-el-"));
-  const app = await _electron.launch({ executablePath: ELECTRON, args: ["--no-sandbox", "--user-data-dir=" + userData, ROOT], env: { ...process.env, LANG: "C.UTF-8", LC_ALL: "C.UTF-8", ELECTRON_DISABLE_SECURITY_WARNINGS: "1", ELECTRON_ENABLE_LOGGING: "0" } /* UTF-8: inaczej nazwy z polskimi literami przy pobieraniu zamieniają się w „download” (tylko Linux) */, timeout: 60000 });
-  const errors = [], main = [];
-  // błędy procesu głównego (JS); wewnętrzne komunikaty Chromium „[pid:…:ERROR:plik.cc]” (GPU, dbus, dekoder) pomijane
-  app.process().stderr.on("data", d => { for (const t of String(d).split(/\r?\n/)) if (/Error|Uncaught/.test(t) && !/^\[\d+:\d+\/\d+\.\d+:(ERROR|WARNING|INFO)/.test(t) && !/dbus|Fontconfig|libva|ALSA|pulse/i.test(t)) main.push(t.trim().slice(0, 300)); });
-  // okna zapisu / otwarcia / pobierania podmienione: zapis do katalogu wyników testów (bez okien systemowych)
-  await app.evaluate(({ dialog, session }, out) => {
-    const base = p => String(p || "plik").split(/[\\/]/).pop(), join = (d, f) => d.replace(/[\\/]+$/, "") + "/" + f; // (bez require w tym kontekście)
-    globalThis.__dlg = [];
-    dialog.showSaveDialog = async (w, o) => { o = (o && typeof o === "object") ? o : (w || {}); const p = join(out, base(o.defaultPath)); globalThis.__dlg.push(["save", p]); return { canceled: false, filePath: p }; };
-    dialog.showOpenDialog = async () => { globalThis.__dlg.push(["open"]); return { canceled: true, filePaths: [] }; };
-    session.defaultSession.on("will-download", (e, item) => { const p = join(out, item.getFilename()); globalThis.__dlg.push(["download", p]); item.setSavePath(p); });
-  }, H.OUT);
-  const page = await app.firstWindow();
-  await page.setViewportSize({ width: o.w || 1500, height: o.h || 900 }).catch(() => { });
-  page.on("pageerror", e => errors.push("PAGEERR " + e.message + " @ " + String(e.stack || "").split("\n").slice(1, 4).map(x => x.trim().replace(/^.*\/(modules|shared|hub)\//, "$1/")).join(" < ")));
-  page.on("console", m => { if (m.type() === "error") errors.push("CONSOLE " + m.text().slice(0, 200)); });
-  await page.waitForLoadState("domcontentloaded");
-  if (o.lang) await page.evaluate(l => JI18N.hub(l), o.lang);
-  return { app, page, errors, main, userData, close: async () => { try { await app.close(); } catch { } try { fs.rmSync(userData, { recursive: true, force: true }); } catch { } } };
-}
+const launchApp = H.launchApp; // (przeniesione do harness.js - wspólne z trybem „electron” testów)
 async function veFrame(page) {
   for (let i = 0; i < 150; i++) { const f = page.frames().find(x => /modules\/videoeditor\/index\.html/.test(x.url())); if (f) return f; await page.waitForTimeout(100); }
   throw new Error("brak ramki Video Editora");
@@ -226,9 +204,9 @@ async function eksport(ve, o) {
 }
 // opis pliku wynikowego + klatki bez zmian (zamrożenia) w szarości 64x36
 function analizaPliku(file) {
-  const j = JSON.parse(cp.execFileSync("ffprobe", ["-v", "error", "-count_frames", "-show_entries", "stream=codec_type,codec_name,width,height,nb_read_frames,r_frame_rate:format=duration", "-of", "json", file]).toString());
+  const j = JSON.parse(H.ffprobe(["-v", "error", "-count_frames", "-show_entries", "stream=codec_type,codec_name,width,height,nb_read_frames,r_frame_rate:format=duration", "-of", "json", file]).toString());
   const v = j.streams.find(s => s.codec_type === "video") || {}, a = j.streams.find(s => s.codec_type === "audio");
-  const raw = cp.execFileSync("ffmpeg", ["-v", "error", "-i", file, "-vf", "scale=64:36,format=gray", "-f", "rawvideo", "-"], { maxBuffer: 1 << 28 });
+  const raw = cp.execFileSync(H.FF, ["-v", "error", "-i", file, "-vf", "scale=64:36,format=gray", "-f", "rawvideo", "-"], { maxBuffer: 1 << 28 });
   const fsz = 64 * 36, n = Math.floor(raw.length / fsz), d = [];
   for (let i = 1; i < n; i++) { let x = 0; for (let k = 0; k < fsz; k++) x += Math.abs(raw[i * fsz + k] - raw[(i - 1) * fsz + k]); d.push(x / fsz); }
   let maxRun = 0, run = 0; for (const x of d) { if (x < .05) { run++; maxRun = Math.max(maxRun, run); } else run = 0; }
@@ -236,7 +214,7 @@ function analizaPliku(file) {
   return { codec: v.codec_name, w: v.width, h: v.height, frames: +v.nb_read_frames || n, fps: v.r_frame_rate, dur: +(j.format || {}).duration || 0, audio: a ? a.codec_name : null, diffs: d, frozenRun: maxRun, czarne: mean.filter(x => x < 2).length };
 }
 // klatka pliku (PNG) do porównań i arkuszy
-function klatka(file, n, out) { cp.execFileSync("ffmpeg", ["-v", "error", "-y", "-i", file, "-vf", `select=eq(n\\,${n})`, "-frames:v", "1", out]); return out; }
+function klatka(file, n, out) { cp.execFileSync(H.FF, ["-v", "error", "-y", "-i", file, "-vf", `select=eq(n\\,${n})`, "-frames:v", "1", out]); return out; }
 // zrzut samego podglądu (canvas #pv) do pliku PNG
 async function zrzutPodgladu(ve, out) {
   const b64 = await ve.evaluate(() => document.getElementById("pv").toDataURL("image/png").split(",")[1]);

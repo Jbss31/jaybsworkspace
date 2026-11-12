@@ -88,7 +88,7 @@ const H = require("./harness"), fs = require("fs"), cp = require("child_process"
   const out = fs.readdirSync(H.OUT).filter(f => f.endsWith(".mp4"))[0];
   c.ok(/zakończony/.test(msg) && out, "eksport 5-8 s (przez granicę klipów) z miksem kończy się poprawnie", msg.replace(/\s+/g, " ").slice(0, 120));
   if (out) {
-    const pr = JSON.parse(cp.execFileSync(process.env.FFPROBE || "ffprobe", ["-v", "error", "-count_frames", "-select_streams", "v:0", "-show_entries", "stream=nb_read_frames", "-of", "json", H.OUT + "/" + out]).toString()).streams[0];
+    const pr = JSON.parse(H.ffprobe(["-v", "error", "-count_frames", "-select_streams", "v:0", "-show_entries", "stream=nb_read_frames", "-of", "json", H.OUT + "/" + out]).toString()).streams[0];
     c.ok(+pr.nb_read_frames === 90, "MP4: 90 klatek (3 s × 30)", pr);
   }
   c.done(s.errors); await s.close();

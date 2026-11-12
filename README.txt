@@ -30,8 +30,8 @@ MODULY
   Nowy projekt z presetem (16:9, 9:16, 1:1, 4:5... i 24/30/60 kl./s, zmienne później). Wiele ścieżek wideo i audio, swobodne układanie klipów.
   Klip: przycinanie, podział (nożyk "B"), tempo 0,25-4x, odwrócenie, klatka stop, odłączanie audio, głośność/wyciszenie/fade'y,
   transformacje (pozycja, skala, obrót, krycie, kadrowanie) z keyframes, korekcja koloru, efekty klipu, napisy, kolory, klipy efektów,
-  przejścia (kilkanaście rodzajów), znaczniki, I/O, Snap. Klip "Visualizer" (przycisk "Visualizer"): wbudowane widmo audio
-  (słupki, lustrzane, fala, koło, kropki) liczone z wybranego pliku audio - to samo w podglądzie i w eksporcie.
+  przejścia (kilkanaście rodzajów), znaczniki, I/O, Snap. Klip "Visualizer+" (przycisk "Visualizer+"): prawdziwy Jaybs Audio Visualizer
+  liczony z wybranego pliku audio albo z całej osi - to samo w podglądzie i w eksporcie.
   Eksport MP4 (H.264 + AAC): rozdzielczość, fps, jakość - albo GIF (patrz niżej). Projekt zapisuje się jako plik .jaybsv (bez mediów) - po otwarciu
   przeciągnij te same pliki, a zostaną dopasowane po nazwie. Autozapis co 15 s. Formaty, których przeglądarka nie odtwarza,
   są automatycznie konwertowane do kopii roboczej (VP9, maks. 1920 px) - eksport też bierze wtedy tę kopię.
@@ -55,7 +55,7 @@ W dolnym lewym rogu huba widać, co aktualnie gra i w którym module. Start muzy
 
 UWAGI
 - Visualizer działa w tle, gdy wrócisz do huba (muzyka gra dalej).
-- Video Editor: głośność z keyframes nie jest uwzględniana w eksportowanym dźwięku (stała głośność + fade'y). Warstwa Visualizer to prostszy, wbudowany wizualizer, nie pełny moduł Audio Visualizer.
+- Video Editor: głośność z keyframes nie jest uwzględniana w eksportowanym dźwięku (stała głośność + fade'y).
 - Czcionki pobiera krok "Download free fonts" (Google Fonts, licencja OFL). Gdy się nie uda, program
   działa z czcionkami systemowymi.
 
@@ -105,7 +105,7 @@ Napis "Upuść pliki..." znika zawsze po upuszczeniu (także na oś czasu), po E
 
 VISUALIZER+ W VIDEO EDITORZE (etap 17)
 Przycisk "Visualizer+" dodaje klip, który używa prawdziwego Jaybs Audio Visualizera (wszystkie tryby, presety i ustawienia) jako silnika klatek.
-Obok zostaje stary, prosty klip "Visualizer" (szybki, wbudowany). Źródło dźwięku to plik audio z projektu (domyślnie ten pod kursorem).
+Dawny prosty klip "Visualizer" został usunięty (2026-11-12) - w starych projektach zamienia się sam w Visualizer+ o podobnym wyglądzie. Źródło dźwięku to plik audio z projektu (domyślnie ten pod kursorem).
 Przycisk "Zmień wygląd…" w panelu klipu otwiera okno z prawdziwym interfejsem Visualizera (presety, tryb, kolory, suwaki) - po "Zastosuj" ustawienia
 zapisują się w klipie (i w projekcie). Obrazy i maskotka z Visualizera nie są przenoszone do klipu. Krycie i mieszanie ustawia się w panelu.
 Technicznie: Visualizer działa w ukrytej ramce (modules/visualizer/vzhost.js) i oddaje klatki RGBA przez postMessage. Visualizer ma stan (cząsteczki itp.),
@@ -159,3 +159,10 @@ Nowy układ okna (Video Editor):
 - Klik w środek filmu: od razu widać przybliżony obraz (znaczek ⏳), po chwili dokładną klatkę.
 - Klip z efektami ma znaczek "fx" - kliknij go, a panel po prawej pokaże efekty. Każdy efekt można tam wyłączyć bez usuwania i zmienić kolejność.
 - Sekcje panelu po prawej zwijasz klikiem w nagłówek; przycisk ⊟ zwija wszystkie naraz.
+
+VISUALIZER+ I TESTY (2026-11-12)
+- Visualizer+ ma w panelu po prawej sekcję "Transformacja": pozycja, skala i obrót (także z klatkami kluczowymi) - np. mały Visualizer w rogu kadru.
+- Stare projekty z prostym klipem "Visualizer": tryb Słupki / Słupki lustrzane → Spectrum, Fala → Oscilloscope, Koło → Radial Spectrum,
+  Kropki → LED Bars; kolory, intensywność, mieszanie i położenie zostają.
+- Testy Video Editora na tym komputerze (dla Claude): raz "npm install --save-dev playwright-core@1.63.0", potem "npm run test:ve".
+  Otwiera się okno programu - nie ruszaj wtedy myszki ani klawiatury. Wyniki: tests\dane-lokalne\raporty\ostatni.

@@ -2,9 +2,41 @@
 // Harness testowy Jaybs Workspace (Video Editor) - Playwright + Chromium + prawdziwy ffmpeg.
 // Hub ładowany z pliku, window.jaybs podmienione na most do converter/video.js i media.js (Node).
 const path = require("path"), fs = require("fs"), os = require("os"), cp = require("child_process");
-const { chromium } = require("playwright");
+// Playwright: pełny pakiet (środowisko Claude, z Chromium) albo playwright-core (komputer użytkownika, `npm run test:ve`, tylko Electron)
+let PW; try { PW = require("playwright"); } catch { PW = require("playwright-core"); }
+const { chromium } = PW;
 const ROOT = process.env.JROOT || path.resolve(__dirname, "../..");
-const FF = process.env.FFMPEG || "ffmpeg";
+// tryb: "electron" = prawdziwy program (domyślnie na Windows), "chromium" = hub w przeglądarce z mostem do Node (domyślnie w środowisku Claude)
+const MODE = process.env.JTEST_MODE || (process.platform === "win32" ? "electron" : "chromium");
+// ffmpeg: zmienna FFMPEG, na Windows ffmpeg-static z programu, inaczej ffmpeg z systemu
+function findFF() {
+  if (process.env.FFMPEG) return process.env.FFMPEG;
+  if (process.platform === "win32") { try { const p = require(path.join(ROOT, "node_modules", "ffmpeg-static")); if (p && fs.existsSync(p)) return p; } catch { } }
+  return "ffmpeg";
+}
+const FF = findFF();
+// ffprobe: z systemu, jeśli jest; inaczej (Windows: ffmpeg-static nie ma ffprobe) - te same dane odczytane z samego ffmpeg
+let hasFfprobe = null;
+function ffprobe(args) {
+  if (hasFfprobe === null) { try { cp.execFileSync(process.env.FFPROBE || "ffprobe", ["-version"], { stdio: "ignore" }); hasFfprobe = true; } catch { hasFfprobe = false; } }
+  if (hasFfprobe) return cp.execFileSync(process.env.FFPROBE || "ffprobe", args, { maxBuffer: 1 << 26 });
+  const file = args[args.length - 1], count = args.includes("-count_frames"), si = args.indexOf("-select_streams"), onlyV = si >= 0 && /^v/.test(args[si + 1]);
+  const r = cp.spawnSync(FF, ["-hide_banner", "-nostdin", "-i", file, ...(count ? ["-map", "0:v:0?", "-f", "null", "-"] : [])], { encoding: "utf8", maxBuffer: 1 << 26 });
+  const all = String(r.stderr || ""), cut = all.search(/Stream mapping:|Output #0/), err = cut > 0 ? all.slice(0, cut) : all, streams = [];
+  for (const m of err.matchAll(/Stream #\d+:\d+[^:]*: (Video|Audio): ([a-z0-9_]+)[^\n]*/g)) {
+    const line = m[0], st = { codec_type: m[1].toLowerCase(), codec_name: m[2] };
+    if (st.codec_type === "video") {
+      const wh = /, (\d{2,5})x(\d{2,5})/.exec(line); if (wh) { st.width = +wh[1]; st.height = +wh[2]; }
+      const fr = /([\d.]+)k? tbr/.exec(line) || /([\d.]+) fps/.exec(line); if (fr) { const f = +fr[1]; st.r_frame_rate = Number.isInteger(f) ? f + "/1" : Math.round(f * 1001) + "/1001"; }
+    }
+    streams.push(st);
+  }
+  if (count) { const fm = [...all.matchAll(/frame=\s*(\d+)/g)].pop(); const v = streams.find(x => x.codec_type === "video"); if (v && fm) v.nb_read_frames = fm[1]; }
+  const dm = /Duration: (\d+):(\d+):([\d.]+)/.exec(err);
+  const out = { streams: onlyV ? streams.filter(x => x.codec_type === "video").slice(0, 1) : streams };
+  if (dm) out.format = { duration: String(+dm[1] * 3600 + +dm[2] * 60 + +dm[3]) };
+  return Buffer.from(JSON.stringify(out));
+}
 const BASE = process.env.JTEST_DIR || path.join(os.tmpdir(), "jaybs-tests");
 const OUT = path.join(BASE, "out"), MEDIA = path.join(BASE, "media");
 fs.mkdirSync(OUT, { recursive: true }); fs.mkdirSync(MEDIA, { recursive: true });
@@ -63,6 +95,7 @@ const INIT = `(()=>{const enc=a=>{if(a instanceof ArrayBuffer||ArrayBuffer.isVie
  if(window===window.top)window.jaybs={vid:async(n,a)=>dec(await window.__vid(n,enc(a))),conv:async()=>({ok:false,err:"harness"}),host:async()=>({ok:false,err:"harness"}),pathsFor:f=>[...f].map(x=>window.__jpOn&&window.__jp&&window.__jp[x.name]||""),onConv(){},onFullscreen(){}};})();`;
 
 async function launch(o = {}) {
+  if (MODE === "electron") return launchElectronVE(o);
   // o.profile: folder profilu przeglądarki (localStorage przetrwa "ponowne uruchomienie programu"; sessionStorage nie)
   const lo = { args: ["--autoplay-policy=no-user-gesture-required"] }, co = { viewport: { width: o.w || 1500, height: o.h || 900 }, acceptDownloads: true };
   const ctx = o.profile ? await chromium.launchPersistentContext(o.profile, { ...lo, ...co }) : await (await chromium.launch(lo)).newContext(co);
@@ -86,6 +119,51 @@ async function launch(o = {}) {
   await fr.waitForFunction(() => !document.querySelector(".ovl"), null, { timeout: 5000 }).catch(() => {});
   const ve = fr;
   return { browser, ctx, page, ve, errors, close: () => browser.close() };
+}
+/* ---------- prawdziwy program (Electron) ---------- */
+// plik Electrona: zmienna JELECTRON, Electron z node_modules programu (Windows: npm install), albo kopia w środowisku Claude
+function findElectron() {
+  if (process.env.JELECTRON) return process.env.JELECTRON;
+  try { const p = require(path.join(ROOT, "node_modules", "electron")); if (typeof p === "string" && fs.existsSync(p)) return p; } catch { }
+  return "/home/claude/el/node_modules/electron/dist/electron";
+}
+const ELECTRON = findElectron();
+// o.lang, o.profile (folder danych programu - zostaje), o.w/o.h; osobny, czysty profil = testy nie zmieniają ustawień użytkownika
+async function launchApp(o = {}) {
+  const { _electron } = PW;
+  const temp = !o.profile, userData = o.profile || fs.mkdtempSync(path.join(os.tmpdir(), "jaybs-el-"));
+  const app = await _electron.launch({ executablePath: ELECTRON, args: ["--no-sandbox", "--user-data-dir=" + userData, ROOT], env: { ...process.env, LANG: "C.UTF-8", LC_ALL: "C.UTF-8", ELECTRON_DISABLE_SECURITY_WARNINGS: "1", ELECTRON_ENABLE_LOGGING: "0" } /* UTF-8: inaczej nazwy z polskimi literami przy pobieraniu zamieniają się w „download” (tylko Linux) */, timeout: 60000 });
+  const errors = [], main = [];
+  // błędy procesu głównego (JS); wewnętrzne komunikaty Chromium „[pid:…:ERROR:plik.cc]” (GPU, dbus, dekoder) pomijane
+  app.process().stderr.on("data", d => { for (const t of String(d).split(/\r?\n/)) if (/Error|Uncaught/.test(t) && !/^\[\d+:\d+\/\d+\.\d+:(ERROR|WARNING|INFO)/.test(t) && !/dbus|Fontconfig|libva|ALSA|pulse/i.test(t)) { const m = t.trim().slice(0, 300); main.push(m); if (o.mainErrors) errors.push("MAIN " + m); } });
+  // okna zapisu / otwarcia / pobierania podmienione: zapis do katalogu wyników testów (bez okien systemowych)
+  await app.evaluate(({ dialog, session }, out) => {
+    const base = p => String(p || "plik").split(/[\\/]/).pop(), join = (d, f) => d.replace(/[\\/]+$/, "") + "/" + f; // (bez require w tym kontekście)
+    globalThis.__dlg = [];
+    dialog.showSaveDialog = async (w, o) => { o = (o && typeof o === "object") ? o : (w || {}); const p = join(out, base(o.defaultPath)); globalThis.__dlg.push(["save", p]); return { canceled: false, filePath: p }; };
+    dialog.showOpenDialog = async () => { globalThis.__dlg.push(["open"]); return { canceled: true, filePaths: [] }; };
+    session.defaultSession.on("will-download", (e, item) => { const p = join(out, item.getFilename()); globalThis.__dlg.push(["download", p]); item.setSavePath(p); });
+  }, OUT);
+  const page = await app.firstWindow();
+  await page.setViewportSize({ width: o.w || 1500, height: o.h || 900 }).catch(() => { });
+  page.on("pageerror", e => errors.push("PAGEERR " + e.message + " @ " + String(e.stack || "").split("\n").slice(1, 4).map(x => x.trim().replace(/^.*\/(modules|shared|hub)\//, "$1/")).join(" < ")));
+  page.on("console", m => { if (m.type() === "error") errors.push("CONSOLE " + m.text().slice(0, 200)); });
+  await page.waitForLoadState("domcontentloaded");
+  if (o.lang) await page.evaluate(l => JI18N.hub(l), o.lang);
+  return { app, page, errors, main, userData, close: async () => { try { await app.close(); } catch { } if (temp) try { fs.rmSync(userData, { recursive: true, force: true }); } catch { } } };
+}
+// to samo API co launch() w Chromium: { page, ve, errors, close } + app (proces główny)
+async function launchElectronVE(o = {}) {
+  const a = await launchApp({ lang: o.lang || "pl", profile: o.profile, w: o.w, h: o.h, mainErrors: true });
+  const page = a.page;
+  await page.waitForTimeout(500);
+  await page.evaluate(() => show("videoeditor"));
+  const fr = await waitFrame(page, "videoeditor");
+  await fr.waitForFunction(() => window.VE && document.querySelector(".ovl"), null, { timeout: 30000 }).catch(() => { });
+  await page.waitForTimeout(300);
+  await fr.locator(".ovl").first().press("Enter").catch(() => { });
+  await fr.waitForFunction(() => !document.querySelector(".ovl"), null, { timeout: 5000 }).catch(() => { });
+  return { browser: null, ctx: null, app: a.app, page, ve: fr, errors: a.errors, main: a.main, close: a.close };
 }
 async function waitFrame(page, name) {
   for (let i = 0; i < 100; i++) {
@@ -129,4 +207,4 @@ function checker(name) {
   };
   return { ok, done };
 }
-module.exports = { plikiDoPola, launch, importMedia, box, checker, ROOT, OUT, MEDIA, FF };
+module.exports = { MODE, ELECTRON, launchApp, ffprobe, plikiDoPola, launch, importMedia, box, checker, ROOT, OUT, MEDIA, FF };

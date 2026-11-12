@@ -43,7 +43,7 @@ const gifDirs = () => fs.readdirSync(os.tmpdir()).filter(f => f.startsWith("jayb
   c.ok(/Gotowe: .*\.gif/.test(msg) && gifs.length === 1 && sawPal, "eksport GIF zakończony (z etapem „Tworzenie palety…”)", { gifs, sawPal });
   if (gifs.length) {
     const fp = path.join(H.OUT, gifs[0]);
-    const pr = JSON.parse(cp.execFileSync(FFP, ["-v", "error", "-count_frames", "-show_entries", "stream=codec_name,width,height,nb_read_frames,r_frame_rate", "-of", "json", fp]).toString()).streams;
+    const pr = JSON.parse(H.ffprobe(["-v", "error", "-count_frames", "-show_entries", "stream=codec_name,width,height,nb_read_frames,r_frame_rate", "-of", "json", fp]).toString()).streams;
     c.ok(pr.length === 1 && pr[0].codec_name === "gif" && pr[0].width === 480 && pr[0].height === 270 && +pr[0].nb_read_frames === 30, "plik: GIF 480×270, 30 klatek (2 s × 15), tylko obraz", pr);
     const buf = fs.readFileSync(fp);
     c.ok(buf.slice(0, 6).toString() === "GIF89a" && buf.includes(Buffer.from("NETSCAPE2.0")) && buf.readUInt16LE(buf.indexOf(Buffer.from("NETSCAPE2.0")) + 14) === 0, "GIF89a, zapętlony w nieskończoność (NETSCAPE2.0, loop=0)");
@@ -76,7 +76,7 @@ const gifDirs = () => fs.readdirSync(os.tmpdir()).filter(f => f.startsWith("jayb
   await ve.locator(".ovl .mbox button", { hasText: /Eksportuj/ }).click();
   await ve.waitForFunction(() => !VE.exporting && /zakończony|Błąd|nie powiódł/i.test((document.querySelector(".ovl .mbox") || {}).textContent || ""), null, { timeout: 240000 }).catch(() => {});
   const mp4 = fs.readdirSync(H.OUT).filter(f => f.endsWith(".mp4"));
-  let pr2 = null; if (mp4.length) pr2 = JSON.parse(cp.execFileSync(FFP, ["-v", "error", "-show_entries", "stream=codec_name", "-of", "json", path.join(H.OUT, mp4[0])]).toString()).streams.map(x => x.codec_name);
+  let pr2 = null; if (mp4.length) pr2 = JSON.parse(H.ffprobe(["-v", "error", "-show_entries", "stream=codec_name", "-of", "json", path.join(H.OUT, mp4[0])]).toString()).streams.map(x => x.codec_name);
   c.ok(mp4.length === 1 && pr2 && pr2.includes("h264") && pr2.includes("aac"), "MP4 po zmianach nadal: H.264 + AAC", pr2);
   c.done(s.errors); await s.close();
 })().catch(e => { console.error(e); process.exit(2); });

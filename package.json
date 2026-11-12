@@ -7,7 +7,8 @@
     "start": "electron .",
     "fonts": "node scripts/get-fonts.js",
     "models": "node scripts/get-models.js",
-    "dist": "node scripts/get-models.js && electron-builder --win portable --publish never"
+    "dist": "node scripts/get-models.js && electron-builder --win portable --publish never",
+    "test:ve": "node tests/ve/run.js"
   },
   "dependencies": {
     "ffmpeg-static": "^5.2.0",
@@ -16,7 +17,8 @@
   },
   "devDependencies": {
     "electron": "^33.0.0",
-    "electron-builder": "^25.0.0"
+    "electron-builder": "^25.0.0",
+    "playwright-core": "^1.63.0"
   },
   "build": {
     "appId": "local.jaybs.workspace",
