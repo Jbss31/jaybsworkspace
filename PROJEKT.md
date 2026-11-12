@@ -379,6 +379,14 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
   `decoderConfig.colorSpace` (`VE.gpuEncColor`), `converter/video.js` dopisuje je do strumienia (`h264_metadata` / `hevc_metadata`: colour_primaries,
   transfer_characteristics, matrix_coefficients, video_full_range_flag; nieznane wartości odrzucane). `t_koder`: diagnostyka kolorów (co podał koder,
   znaczniki w pliku, przesunięcie R/G/B względem podglądu) i — w programie — dłuższy eksport 1080p / 5 s obiema drogami (prawdziwe porównanie szybkości).
+  **Drugi pomiar u użytkownika (2026-11-12 11:30, 200 OK, 3 BŁĄD):** **1080p / 5 s: karta 2,7 s (55,7 kl./s), procesor 7,6 s (19,7 kl./s) = 2,8× szybciej.**
+  Koder karty (NVIDIA) zapisuje kolory jako BT.709 / sRGB, macierz **BT.601 (smpte170m)**, zakres ograniczony — bez znaczników odtwarzacze HD
+  przyjęłyby BT.709 i kolory by się przesunęły, więc znaczniki z etapu 36b są potrzebne. Różnica 8,4/255 z poprzedniego pomiaru była w dużej części
+  błędem miary testu (porównanie jasności „gray” z ffmpeg, który dla BT.601 liczy ją inaczej) — test porównuje teraz RGB (próg < 6/255).
+  Błąd testu „znaczniki”: pomocnik `H.ffprobe()` (Windows, bez ffprobe) nie podawał pól kolorów — dopisane (odczyt z „yuv420p(tv, …)” ffmpeg).
+  **Do obserwacji:** `t_szuflada` raz (11:33) — ramka zaznaczyła 1 klatkę zamiast 2, potem Delete nic nie usunął (zaznaczenie puste); wcześniej (11:22)
+  i w chmurze (3 razy) przechodzi. Podejrzenie: po „Cofnij” obiekty klatek są podmieniane z opóźnieniem i zaznaczenie (`KDR.sel`, ve-kdr.js 45–46)
+  traci nieaktualne klatki. Etap 33 (inny czat); do zbadania, jeśli się powtórzy.
 - Etap 35 (2026-11-12): **(a) testy na komputerze użytkownika** (seria A3, krok 0) i **(b) usunięty prosty Visualizer**.
   (a) `npm run test:ve` (skrypt w `package.json`) → `tests/ve/run.js` (Node, Windows i Linux; zestawy jak w `run.sh`: szybki, `-- pelny`,
   `-- losowe 5`, `-- seed=12345`, `-- t_app t_scen`). Na Windows tryb „electron”: `harness.js` uruchamia PRAWDZIWY program z `node_modules/electron`

@@ -28,6 +28,9 @@ function ffprobe(args) {
     if (st.codec_type === "video") {
       const wh = /, (\d{2,5})x(\d{2,5})/.exec(line); if (wh) { st.width = +wh[1]; st.height = +wh[2]; }
       const fr = /([\d.]+)k? tbr/.exec(line) || /([\d.]+) fps/.exec(line); if (fr) { const f = +fr[1]; st.r_frame_rate = Number.isInteger(f) ? f + "/1" : Math.round(f * 1001) + "/1001"; }
+      // znaczniki kolorów: „yuv420p(tv, bt709)” albo „yuv420p(tv, smpte170m/bt709/iec61966-2-1, progressive)” (macierz/kolory podstawowe/przejście)
+      const cm = /\((tv|pc)(?:, ([a-z0-9-]+)(?:\/([a-z0-9-]+)\/([a-z0-9-]+))?)?/.exec(line);
+      if (cm) { st.color_range = cm[1]; if (cm[2] && !/^(progressive|top|bottom)/.test(cm[2])) { st.color_space = cm[2]; st.color_primaries = cm[3] || cm[2]; st.color_transfer = cm[4] || cm[2]; } }
     }
     streams.push(st);
   }

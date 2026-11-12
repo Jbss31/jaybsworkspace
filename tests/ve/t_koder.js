@@ -42,15 +42,15 @@ const H = require("./harness"), N = require("./narzedzia"), fs = require("fs"), 
   const v = pr && pr.streams.find(x => x.codec_type === "video"), a = pr && pr.streams.find(x => x.codec_type === "audio");
   c.ok(/zakończony/.test(g.msg) && /Koder: karta graficzna \(H\.264\)/.test(g.msg), "eksport przez kartę graficzną zakończony (komunikat podaje koder)", g.msg);
   c.ok(v && v.codec_name === "h264" && v.width === 1280 && v.height === 720 && +v.nb_read_frames === 60 && v.r_frame_rate === "30/1" && a && a.codec_name === "aac" && Math.abs(+pr.format.duration - 2) < .1, "plik: H.264 1280×720, 60 klatek, 30 kl./s, AAC, 2 s", pr && pr.streams);
-  // obraz: klatka 30 (2 s osi) z obu koderów ≈ podgląd edytora (różnią się tylko stratami kompresji)
-  const ref = await ve.evaluate(async () => { const t = 2; await VE.R.seekPlan(t); const cv = document.createElement("canvas"); cv.width = 160; cv.height = 90; const g = cv.getContext("2d"); VE.R.render(g, t, 160, 90, VE.R.exPool || undefined); const d = g.getImageData(0, 0, 160, 90).data, o = []; for (let i = 0; i < d.length; i += 4) o.push(Math.round(.2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2])); return o; });
+  // obraz: klatka 30 (2 s osi) z obu koderów ≈ podgląd edytora (różnią się tylko stratami kompresji); porównanie w RGB (ffmpeg czyta znaczniki kolorów)
+  const ref = await ve.evaluate(async () => { const t = 2; await VE.R.seekPlan(t); const cv = document.createElement("canvas"); cv.width = 160; cv.height = 90; const g = cv.getContext("2d"); VE.R.render(g, t, 160, 90, VE.R.exPool || undefined); return Array.from(g.getImageData(0, 0, 160, 90).data); });
   const roz = {};
   for (const k of ["gpu", "cpu"]) if (wyn[k].file) {
-    const x = cp.execFileSync(H.FF, ["-v", "error", "-i", wyn[k].file, "-vf", "select=eq(n\\,30),scale=160:90:flags=area,format=gray", "-frames:v", "1", "-f", "rawvideo", "-"]);
-    let dd = 0; for (let i = 0; i < x.length; i++) dd += Math.abs(x[i] - ref[i]); roz[k] = +(dd / x.length).toFixed(1);
+    const x = cp.execFileSync(H.FF, ["-v", "error", "-i", wyn[k].file, "-vf", "select=eq(n\\,30),scale=160:90:flags=area,format=rgba", "-frames:v", "1", "-f", "rawvideo", "-"]);
+    let dd = 0, n = 0; for (let i = 0; i < x.length; i += 4) for (let c2 = 0; c2 < 3; c2++) { dd += Math.abs(x[i + c2] - ref[i + c2]); n++; } roz[k] = +(dd / n).toFixed(1);
     cp.execFileSync(H.FF, ["-v", "error", "-y", "-i", wyn[k].file, "-vf", "select=eq(n\\,30)", "-frames:v", "1", path.join(H.OUT, "koder_" + k + "_klatka30.png")]);
   }
-  console.log("  różnica klatki 30 od podglądu edytora (0-255):", JSON.stringify(roz));
+  console.log("  różnica klatki 30 od podglądu edytora (RGB, 0-255):", JSON.stringify(roz));
   // kolory: przestrzeń barw podana przez koder karty, znaczniki w pliku, różnica w kanałach R/G/B
   const encColor = await ve.evaluate(() => VE.lastEncColor || null);
   const tags = g.file ? JSON.parse(H.ffprobe(["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=color_space,color_range,color_primaries,color_transfer", "-of", "json", g.file])).streams[0] : null;
@@ -62,7 +62,7 @@ const H = require("./harness"), N = require("./narzedzia"), fs = require("fs"), 
   }
   console.log("  kolory: koder karty podał", JSON.stringify(encColor), "· znaczniki w pliku", JSON.stringify(tags), "· średnie przesunięcie R/G/B względem podglądu", JSON.stringify(kan));
   if (ELECTRON) c.ok(!encColor || (tags && tags.color_space && tags.color_space !== "unknown"), "plik z karty ma znaczniki przestrzeni barw (zgodne z koderem)", { encColor, tags });
-  c.ok(roz.gpu != null && roz.gpu < 12 && roz.cpu < 12, "klatka z eksportu (karta i procesor) ≈ obraz edytora (średnia różnica < 12)", roz);
+  c.ok(roz.gpu != null && roz.gpu < 6 && roz.cpu < 6, "klatka z eksportu (karta i procesor) ≈ obraz edytora (średnia różnica RGB < 6 / 255)", roz);
   c.ok(/zakończony/.test(wyn.cpu.msg) && /Koder: procesor \(x264\)/.test(wyn.cpu.msg), "eksport „Procesor” nadal działa (x264)", wyn.cpu.msg);
   if (ELECTRON) {
     // dłuższy, cięższy eksport: 1080p, 5 s (film + Visualizer+), oba kodery - prawdziwe porównanie szybkości
