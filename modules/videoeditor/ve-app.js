@@ -174,6 +174,7 @@ $("bzin").onclick=()=>VE.zoomBy(1.4);$("bzout").onclick=()=>VE.zoomBy(1/1.4);$("
  setInterval(()=>{const tl=$("tl"),cv=$("crvc"),h=(tl.matches(":hover")&&tl.title)||(cv&&cv.matches(":hover")&&cv.title)||"";st("st4",h);VE.updStatus();updBar()},300);
  updBar();
 }
+$("bser").onclick=()=>VE.batchDialog&&VE.batchDialog();
 $("bexp").onclick=()=>VE.openExport();
 $("bhelp").onclick=()=>helpDialog();
 $("tplay").onclick=()=>VE.toggle();

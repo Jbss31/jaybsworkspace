@@ -206,6 +206,9 @@ function clipPanel(root,top,c){
   const set=VE.expand(new Set([c.id]));
   for(const id of set){const q=VE.clipById(id);const nx=VE.trackClips(q.tr).find(x=>!set.has(x.id)&&x.s>=VE.endOf(q)-VE.EPS);let e=q.s+t;if(nx)e=Math.min(e,nx.s);VE.trimEnd(q,e)}
  });
+ // eksport seryjny: ten klip jest podmieniany dla każdego bitu (bit) / obrazu o nazwie bitu (okładka) - tylko jeden w projekcie
+ if(c.k==="audio")checkbox(b0,"Bit (podmieniany w eksporcie seryjnym)",()=>c.beat,v=>{for(const q of P().clips)delete q.beat;if(v)c.beat=true},"W eksporcie seryjnym w miejsce tego klipu wchodzi kolejny bit");
+ if(c.k==="image")checkbox(b0,"Okładka (podmieniana w eksporcie seryjnym)",()=>c.cover,v=>{for(const q of P().clips)delete q.cover;if(v)c.cover=true},"W eksporcie seryjnym w miejsce tego obrazu wchodzi obraz o tej samej nazwie co bit");
  if(a&&(c.k==="video"||c.k==="audio"))b0.append(E("div","irow note",`Źródło: ${a.name} · ${VE.fmtT(a.dur,P().fps)}${a.w?" · "+a.w+"×"+a.h:""}${a.compat?" · kopia podglądu (VP9)":""}`));
  if(c.k==="video"||c.k==="audio"){
   const b=section(root,"Tempo");sum(b,(c.freeze?"❄ ":"")+(+(+c.speed||1).toFixed(2))+"×"+(c.rev?" ◀◀":""));

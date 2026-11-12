@@ -2,7 +2,7 @@
 
 > Plik roboczy dla kolejnych sesji z Claude. **Na początku każdej sesji przeczytaj go najpierw.**
 > Źródłem prawdy jest KOD w tym folderze, nie opisy z rozmów.
-> Ostatnia aktualizacja: 2026-11-12 — seria A3 ZAKOŃCZONA: krok 3 wyrównanie głośności (etap 38); krok 2: ustawienia pod platformy, H.265, dopasowanie proporcji (etap 37); krok 1: eksport przez kartę graficzną (etap 36, u użytkownika 3,2× szybciej); wcześniej krok 0: testy na komputerze użytkownika (`npm run test:ve`) + usunięty prosty Visualizer (etap 35); wcześniej 2026-11-07 (wieczór) — seria UI (etap 34: czytelność interfejsu, 4 kroki); wcześniej seria C (etap 33: C1–C4, nowa automatyzacja) + poprawka podglądu po przewinięciu; wcześniej etap 32b: beaty idą za przesuniętym klipem; etap 32: szybszy eksport (klatki źródła z ffmpeg po kolei); wcześniej seria B (etap 31) i etap 30/30c; gałąź `video-editor` w `F:\JAYBS-WORKSPACE\jaybsworkspace-video`.
+> Ostatnia aktualizacja: 2026-11-12 (wieczór) — seria B: eksport seryjny bitów (etap 39); seria A3 ZAKOŃCZONA: krok 3 wyrównanie głośności (etap 38); krok 2: ustawienia pod platformy, H.265, dopasowanie proporcji (etap 37); krok 1: eksport przez kartę graficzną (etap 36, u użytkownika 3,2× szybciej); wcześniej krok 0: testy na komputerze użytkownika (`npm run test:ve`) + usunięty prosty Visualizer (etap 35); wcześniej 2026-11-07 (wieczór) — seria UI (etap 34: czytelność interfejsu, 4 kroki); wcześniej seria C (etap 33: C1–C4, nowa automatyzacja) + poprawka podglądu po przewinięciu; wcześniej etap 32b: beaty idą za przesuniętym klipem; etap 32: szybszy eksport (klatki źródła z ffmpeg po kolei); wcześniej seria B (etap 31) i etap 30/30c; gałąź `video-editor` w `F:\JAYBS-WORKSPACE\jaybsworkspace-video`.
 > Praca nad Video Editorem wznowiona 2026-11-06 (etap 27: eksport GIF). Zacznij od sekcji 0 i sekcji 7 („Foldery i gałęzie”).
 > Sekcje 0–10: Video Editor (gałąź `video-editor`); sekcja 11: MIDI Extractor; sekcja 12: Image Converter (obie z `main`).
 
@@ -21,7 +21,9 @@
 - **3 — wyrównanie głośności** (bez zmian / −14 LUFS / −16 LUFS, szczyty −1 dB, dwa przebiegi loudnorm; po eksporcie zmierzona głośność). Domyślnie WYŁĄCZONE.
   ZROBIONE w etapie 38 (sekcja 4 „Etap 38”). Test u użytkownika 2026-11-12 16:21: **217 OK, 0 BŁĄD** (−14 → −14,4 LUFS / −1,2 dBTP, −16 → −16,2 / −1,3).
   **Seria A3 zakończona** (kroki 0–3). Do sprawdzenia przez użytkownika na ucho i oczami: eksport bitu z −14 LUFS, Shorts + H.265 w odtwarzaczu.
-- **NASTĘPNE (propozycja 2026-11-12, CZEKA NA AKCEPTACJĘ): seria B — eksport seryjny bitów z szablonu.** Projekt = szablon (obraz/tło, Visualizer+,
+- **Seria B — eksport seryjny bitów z szablonu: ZAAKCEPTOWANA 2026-11-12 20:15, ZROBIONA w etapie 39 (sekcja 4).** Odpowiedzi użytkownika: fragment bitu —
+  „fajny, ale nieobowiązkowy” (zrobiony: od X s, długość Y s); kilka formatów — „opcja do zaznaczenia przy wyborze eksportu” (pola wyboru formatów); okładki — tak.
+  Pierwotna propozycja: Projekt = szablon (obraz/tło, Visualizer+,
   napisy, jeden klip audio oznaczony jako „Bit”); okno „Eksport seryjny”: lista bitów (pliki), z nazw w formacie Beat Renamera
   „@jaybs 140 Cmin - “Tytuł”” program bierze tytuł / BPM / klucz / producenta (do poprawienia w liście), w napisach pola {tytuł} {bpm} {klucz}
   {producent}; dla każdego bitu: podmiana bitu, długość filmu = długość bitu (klipy na całą oś się wydłużają), eksport z ustawieniami z okna
@@ -370,6 +372,23 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
     zamiast 22, „Dopasuj” = skala do klatek); `t_scen` nowa kontrola „podgląd w 3 s pokazuje właściwą klatkę źródła”.
   - Nie zrobione (świadomie): automatyka całej ścieżki (track keyframes) — klatki są na klipach; głośność w dB (skala liniowa jak suwak).
 
+- Etap 39 (2026-11-12, seria B): **eksport seryjny — osobny film z każdego bitu, projekt jako szablon.** Przycisk **„Seria”** obok „Eksport” (nowy plik
+  `ve-seria.js`). Inspektor: klip audio — pole „Bit (podmieniany w eksporcie seryjnym)”, obraz — „Okładka (podmieniana w eksporcie seryjnym)” (po jednym
+  w projekcie; jedyny klip audio sam staje się bitem; gdy żaden obraz nie jest okładką, a obraz jest jeden — on). Napisy: pola **{tytuł} {bpm} {klucz}
+  {producent}** (także {title} {key} {producer} {nazwa}); w podglądzie — wartości bitu z szablonu, w eksporcie — bieżącego bitu (`VE.fillTokens`,
+  `drawTextItem` w `ve-fx.js`). Dane z nazwy pliku w formacie Beat Renamera „@jaybs 140 Cmin - “Tytuł”” (`VE.beatMeta`), inaczej tytuł = nazwa
+  (podkreślenia → spacje), BPM z „…140bpm…” albo z analizy tempa; wszystko do poprawienia w liście. Okno: lista bitów (dodawanie plików: bity +
+  obrazy-okładki o tych samych nazwach), **formaty do zaznaczenia** (Jak w projekcie + 5 ustawień platform), inne proporcje (pasy/wypełnij), długość
+  (cały bit / fragment: od X s, długość Y s), kodek, koder, głośność, wzór nazwy pliku (domyślnie „{tytuł} [{bpm} BPM]”, przy kilku formatach dopisek
+  „(1920x1080)”, „(Shorts)” …; puste „[ BPM]” usuwane), **folder** (okno wyboru folderu). Kolejka: dla każdego bitu kopia szablonu (`VE.batchProject`:
+  bit podmieniony, klipy leżące na całej długości bitu wydłużone/skrócone — film najwyżej do końca pliku, klipy po bicie przesunięte, Visualizer+ z plikiem
+  starego bitu → nowy bit, okładka, nowe identyfikatory klipów), eksport bez pytań (`runExport({batch:true})` — okno postępu „Eksport seryjny 2/6: …”,
+  zamyka się samo; „Anuluj eksport” przerywa całą serię), na końcu lista wyników (✓/✗, długość, LUFS) i „Pokaż w folderze”; projekt-szablon wraca
+  nietknięty. **Pliki wspólne:** `main.js` — `pickDir` (okno wyboru folderu) i zgoda na zapis TYLKO plików .mp4 bezpośrednio w wybranym folderze,
+  istniejący plik nie jest nadpisywany (dopisek „(2)”); `hub/index.html` — `pickDir` na liście dozwolonych poleceń Video Editora. Test `t_seria`
+  (13 kontroli): nazwy, pola w napisach, okładka (kolor kadru), 6 filmów (3 bity × projekt + Shorts), nazwy plików, długości 4/3/2,5 s, Shorts 1080×1920,
+  napis różny dla bitów, szablon bez zmian, fragment. Środowisko testów (Chromium, Linux): przeglądarka uruchamiana z `LANG=C.UTF-8` — bez tego gubiła
+  pliki z nazwami spoza ASCII (np. „“Night Drive”.wav”); na Windows bez znaczenia.
 - Etap 38 (2026-11-12, seria A3 krok 3): **wyrównanie głośności.** Wyniki etapu 37 u użytkownika (13:09): 213 OK, 0 BŁĄD; H.265 na karcie działa
   (1 s 1080p ≈ 1 MB); karta 2,7× szybciej. W oknie eksportu pole **„Głośność”**: Bez zmian (domyślnie) / −14 LUFS (YouTube, Spotify, TikTok) /
   −16 LUFS (Apple Music, podcasty). `converter/video.js`: opcja `lufs` (−14/−16); przed kodowaniem pierwszy przebieg `loudnorm` mierzy dźwięk eksportu
@@ -742,6 +761,7 @@ Cel: Claude testuje sam, użytkownik sprawdza tylko na końcu serii zmian.
 | 2026-11-12 | 36 | `modules/videoeditor/ve-export.js`, `converter/video.js`, `shared/lang/en.videoeditor.js`, `tests/ve/t_koder.js` (nowy), `t_ui2.js`, `t_gif.js`, `run.js`, `run.sh`, `PROJEKT.md` | Seria A3 krok 1: eksport przez kartę graficzną (WebCodecs H.264 → ffmpeg bez ponownego kodowania), wybór kodera, awaryjnie procesor. |
 | 2026-11-12 | 37 | `modules/videoeditor/ve-export.js`, `converter/video.js`, `shared/lang/en.videoeditor.js`, `tests/ve/t_presety.js` (nowy), `run.js`, `run.sh`, `PROJEKT.md` | Seria A3 krok 2: ustawienia pod platformy, H.265 (karta i x265), czarne pasy / wypełnienie przy innych proporcjach. |
 | 2026-11-12 | 38 | `modules/videoeditor/ve-export.js`, `converter/video.js`, `shared/lang/en.videoeditor.js`, `tests/ve/t_glosnosc.js` (nowy), `run.js`, `run.sh`, `PROJEKT.md` | Seria A3 krok 3: wyrównanie głośności (−14/−16 LUFS, dwa przebiegi loudnorm), pomiar głośności pliku po eksporcie. |
+| 2026-11-12 | 39 | `modules/videoeditor/ve-seria.js` (nowy), `ve-export.js`, `ve-core.js`, `ve-insp.js`, `ve-fx.js`, `ve-app.js`, `index.html`, `main.js`, `hub/index.html`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_seria.js` (nowy), `harness.js`, `run.js`, `run.sh`, `PROJEKT.md` | Seria B: eksport seryjny bitów z szablonu (bit, okładka, pola w napisach, formaty, fragment, folder). |
 | 2026-11-07 | 33 | `modules/videoeditor/ve-kdr.js`, `ve-kln.js`, `ve-rytm.js` (nowe), `ve-crv.js`, `ve-tl.js`, `ve-core.js`, `ve-app.js`, `ve-insp.js`, `ve-render.js`, `index.html`, `converter/video.js`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_szuflada.js`, `t_linia.js`, `t_krzywe2.js`, `t_rytm.js` (nowe), `t_crv.js`, `t_scen.js`, `run.sh`, `PROJEKT.md` | Seria C: szuflada, linia na klipie, głośność z klatkami, edytor krzywych 2.0, automatyka z rytmu; poprawka podglądu po przewinięciu. |
 
 ## 10. Zmiany we wspólnych plikach
@@ -778,6 +798,10 @@ konfiguracja repozytorium) — plik, co zmieniono i po co. Ułatwia łączenie z
 | 2026-11-12 | `converter/video.js` | Etap 36b: opcja `vcolor` (przestrzeń barw z kodera karty → `h264_metadata`/`hevc_metadata` w łańcuchu `-bsf:v`), sprawdzana listą dozwolonych wartości. | Prawidłowe kolory w pliku z karty graficznej. |
 | 2026-11-12 | `converter/video.js` | Etap 37: `vcodec: "hevc"` (x265 na procesorze, `QUALITY_HEVC`, `-tag:v hvc1`), `capabilities().hevc`. | H.265 w eksporcie. |
 | 2026-11-12 | `converter/video.js` | Etap 38: opcja `lufs` (−14/−16), `audioIn()` (wspólne wejścia dźwięku eksportu i pomiaru), `measureLoudness()` (1. przebieg loudnorm), `lnFilter()` (2. przebieg), `fileLoudness()` (ebur128 gotowego pliku, wynik w `finish`: `loud`, `norm`). | Wyrównanie i pomiar głośności. |
+| 2026-11-12 | `main.js` | Etap 39: `saveDirs` + `dirOut()` + polecenie `pickDir` (okno wyboru folderu); `begin` przyjmuje też ścieżkę .mp4 bezpośrednio w wybranym folderze (bez podfolderów i niedozwolonych znaków; istniejący plik → „ (2)”). Ścieżki z okna zapisu działają jak dotąd. | Eksport seryjny do wybranego folderu. |
+| 2026-11-12 | `hub/index.html` | Etap 39: `"pickDir"` dopisane na końcu listy `OKE` (polecenia Video Editora). | Eksport seryjny. |
+| 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 39: 44 tłumaczenia na końcu. | Interfejs po angielsku. |
+| 2026-11-12 | `README.txt` | Etap 39: akapit na końcu (eksport seryjny). | Instrukcja dla użytkownika. |
 | 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 38: 7 tłumaczeń na końcu. | Interfejs po angielsku. |
 | 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 37: 15 tłumaczeń na końcu. | Interfejs po angielsku. |
 | 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 36: 11 tłumaczeń na końcu (pole „Koder” i komunikaty). | Interfejs po angielsku. |

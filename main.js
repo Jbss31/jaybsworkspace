@@ -90,6 +90,15 @@ const getVideo = () => {
 };
 const getMedia = () => { getVideo(); if (!vmedia) throw new Error("Brakuje pliku converter/media.js w programie. Wgraj go do repozytorium i zbuduj program ponownie."); return vmedia; };
 const savePaths = new Set(); // sciezki wybrane przez uzytkownika w oknie zapisu (tylko do nich wolno zapisywac)
+// Video Editor, eksport seryjny: foldery wybrane w oknie wyboru folderu - wolno w nich zapisywac tylko pliki .mp4 (bez podfolderow, bez nadpisywania)
+const saveDirs = new Set();
+const dirOut = p => {
+  if (typeof p !== "string" || !path.isAbsolute(p) || !/\.mp4$/i.test(p)) return null;
+  const full = path.resolve(p), base = path.basename(full);
+  if (!saveDirs.has(path.dirname(full)) || /[\\/:*?"<>|]/.test(base) || base.length > 160) return null;
+  let q = full, n = 2; while (fs.existsSync(q) && n < 1000) q = full.replace(/\.mp4$/i, ` (${n++}).mp4`); // istniejący plik zostaje
+  return q;
+};
 const vidSessions = new Set();
 ipcMain.handle("vid", async (e, name, args) => {
   if (e.senderFrame !== win.webContents.mainFrame) return { ok: false, err: "Odrzucono" };
@@ -107,9 +116,15 @@ ipcMain.handle("vid", async (e, name, args) => {
         savePaths.add(p);
         return { ok: true, value: p };
       }
+      case "pickDir": {
+        const r = await dialog.showOpenDialog(win, { title: "Folder na filmy (eksport seryjny)", defaultPath: app.getPath("videos"), properties: ["openDirectory", "createDirectory"] });
+        if (r.canceled || !r.filePaths || !r.filePaths[0]) return { ok: true, value: null };
+        const d = path.resolve(r.filePaths[0]); saveDirs.add(d);
+        return { ok: true, value: d };
+      }
       case "begin": {
         const o = args[0] || {};
-        if (!savePaths.has(o.out)) return { ok: false, err: "Ścieżka pliku nie została wybrana w oknie zapisu." };
+        if (!savePaths.has(o.out)) { const q = dirOut(o.out); if (!q) return { ok: false, err: "Ścieżka pliku nie została wybrana w oknie zapisu." }; o.out = q; }
         const r = await v.begin(o); vidSessions.add(r.id); return { ok: true, value: r };
       }
       case "register": return { ok: true, value: getMedia().register(args[0]) };

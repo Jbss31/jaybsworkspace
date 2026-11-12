@@ -166,3 +166,9 @@ VISUALIZER+ I TESTY (2026-11-12)
   Kropki → LED Bars; kolory, intensywność, mieszanie i położenie zostają.
 - Testy Video Editora na tym komputerze (dla Claude): raz "npm install --save-dev playwright-core@1.63.0", potem "npm run test:ve".
   Otwiera się okno programu - nie ruszaj wtedy myszki ani klawiatury. Wyniki: tests\dane-lokalne\raporty\ostatni.
+
+EKSPORT SERYJNY BITÓW (2026-11-12)
+- Zrób projekt-szablon: obraz, Visualizer+, napisy i bit. W napisach możesz wpisać pola {tytuł} {bpm} {klucz} {producent}.
+- Zaznacz klip bitu i w panelu po prawej włącz "Bit (podmieniany w eksporcie seryjnym)"; obraz, który ma się zmieniać, oznacz jako "Okładka".
+- Przycisk "Seria" (obok "Eksport"): dodaj bity (i obrazy o tych samych nazwach - okładki), zaznacz formaty (np. projekt + Shorts), wybierz folder.
+- Nazwy z Beat Renamera ("@jaybs 140 Cmin - "Tytuł"") same wypełnią tytuł, BPM, klucz i producenta. Każdy film trwa tyle co bit (albo wybrany fragment).

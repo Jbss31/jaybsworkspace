@@ -14,6 +14,7 @@ const PRESETS={
  ig11:{n:"Instagram (1:1)",w:1080,h:1080,q:"high",ab:"256"}
 };
 VE.EXP_PRESETS=PRESETS;
+VE.runExport=o=>runExport(o); // (eksport seryjny: ve-seria.js)
 let curPreset=null;
 function outSize(mode){
  const p=P();if(mode==="proj")return{w:p.w,h:p.h};
@@ -174,9 +175,9 @@ async function runExport(o){
  let gpuFail=null;
  const box=E("div","mbody"),st=E("div","xst"),tmEl=E("div","xtm"),encEl=E("div","xtm xenc"),lufsEl=E("div","xtm xlufs"),bar=E("div","xbar"),fill=E("i");bar.append(fill);tmEl.style.opacity=encEl.style.opacity=".75";box.append(bar,st,tmEl,encEl,lufsEl);
  let cancel=false;
- const ui=VE.modalHold("Eksport trwa…",box,[{label:"Anuluj eksport",fn:()=>{cancel=true;st.textContent="Anulowanie…"},keep:true}]);
+ const ui=VE.modalHold(o.title||"Eksport trwa…",box,[{label:"Anuluj eksport",fn:()=>{cancel=true;st.textContent="Anulowanie…"},keep:true}]);
  VE.exporting=true;document.body.classList.add("exporting");
- let sess=null,finalMsg="",ok=false;
+ let sess=null,finalMsg="",ok=false,res=null;
  const say=m=>{st.textContent=m};
  try{
   say("Przygotowanie…");
@@ -246,7 +247,7 @@ async function runExport(o){
    const r=await VE.rpc("finish",[sess]);sess=null;
    if(!r||!r.ok)throw new Error("Koder nie zakończył pracy.");
    fill.style.width="100%";ok=true;VE.lastOut=r.out;
-   finalMsg=`Gotowe: ${r.out}\n${(r.size/1048576).toFixed(1)} MB · ${frames} klatek · ${xfmt(frames/o.fps)}`;
+   res=r;finalMsg=`Gotowe: ${r.out}\n${(r.size/1048576).toFixed(1)} MB · ${frames} klatek · ${xfmt(frames/o.fps)}`;
    // głośność gotowego pliku (jak w LUFS Meter) - osobna linia
    if(r.loud){lufsEl.textContent=r.loud.tp!=null?`Głośność pliku: ${fmtDb(r.loud.lufs)} LUFS · szczyt ${fmtDb(r.loud.tp)} dBTP`:`Głośność pliku: ${fmtDb(r.loud.lufs)} LUFS`;if(r.norm==="cisza")lufsEl.textContent+=" · (cisza - bez wyrównania)"}
    VE.lastLoud=r.loud||null;tmTxt(frames);VE.lastEnc=gif?"":gpu?"gpu":"cpu";
@@ -260,6 +261,8 @@ async function runExport(o){
  }
  // błąd karty graficznej przy „Automatycznie”: ten sam eksport jeszcze raz na procesorze (bez pytania o plik)
  if(gpuFail&&o.enc==="auto"&&!cancel){ui.close();VE.toast("Koder karty graficznej zgłosił błąd — eksport ponowiony na procesorze.",5000);return runExport(Object.assign({},o,{enc:"cpu",out}))}
+ // eksport seryjny: okno postępu zamyka się samo, wynik idzie do okna serii
+ if(o.batch){ui.close();return{ok,cancel,out:res&&res.out||out,size:res&&res.size||0,loud:res&&res.loud||null,msg:finalMsg}}
  ui.done(finalMsg,ok);
 }
 // okno, ktore zostaje otwarte w trakcie pracy (bez zamykania Esc)

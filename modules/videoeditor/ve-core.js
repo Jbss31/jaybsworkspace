@@ -433,6 +433,7 @@ VE.sanitize=function(o){
   if(c.k==="viz2")n.a=(typeof c.a==="string"&&/^[\w-]{1,24}$/.test(c.a)&&!c.a.startsWith("__"))?c.a:"";
   n.in=numIn(c.in,0,0,360000);n.speed=numIn(c.speed,1,.25,4);n.rev=!!c.rev;n.freeze=!!c.freeze;
   n.vol=numIn(c.vol,1,0,4);n.mute=!!c.mute;n.fi=numIn(c.fi,0,0,600);n.fo=numIn(c.fo,0,0,600);n.aud=!!c.aud;
+  if(c.beat===true&&c.k==="audio")n.beat=true;if(c.cover===true&&c.k==="image")n.cover=true; // eksport seryjny: klip podmieniany (bit / okładka)
   if(c.vfi>0||c.vfo>0){n.vfi=numIn(c.vfi,0,0,600);n.vfo=numIn(c.vfo,0,0,600);VE.fixVfade(n)} // narastanie / zanikanie obrazu (tylko gdy ustawione)
   if(c.tf&&typeof c.tf==="object"){const t=n.tf;t.x=numIn(c.tf.x,.5,-2,3);t.y=numIn(c.tf.y,.5,-2,3);t.sc=numIn(c.tf.sc,1,.02,8);t.rot=numIn(c.tf.rot,0,-720,720);t.alpha=numIn(c.tf.alpha,1,0,1);
    for(const k of["cl","ct","cr","cb"])t[k]=numIn(c.tf[k],0,0,.9);if(t.cl+t.cr>.95){t.cl=t.cr=0}if(t.ct+t.cb>.95){t.ct=t.cb=0}t.fit=FIT.includes(c.tf.fit)?c.tf.fit:"fit"}

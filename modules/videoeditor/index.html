@@ -92,7 +92,9 @@ textarea{resize:vertical}
 .mhead{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--tbar);color:var(--tbt);letter-spacing:2px}.mhead b{flex:1}
 .mbody{padding:10px;display:flex;flex-direction:column;gap:7px;line-height:1.5}
 .mfoot{display:flex;justify-content:flex-end;gap:6px;padding:8px 10px}
-.xr{display:grid;grid-template-columns:130px minmax(0,1fr);gap:6px;align-items:center}.xr select,.xr input{width:100%;min-width:0}
+.xr{display:grid;grid-template-columns:130px minmax(0,1fr);gap:6px;align-items:center}
+/* eksport seryjny: lista bitów */
+.xbrow{display:grid;grid-template-columns:20px minmax(0,2fr) 54px 64px minmax(0,1fr) minmax(0,1.3fr) 26px;gap:4px;align-items:center;padding:1px 0}.xbrow input{min-width:0;width:100%}.xbrow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.xbhead{opacity:.7;font-size:.9em}.irow.bad{color:#f88}.xr select,.xr input{width:100%;min-width:0}
 .xinfo,.xst,.xtm{background:var(--lcdbg);color:var(--lcd);padding:6px 8px;line-height:1.5;white-space:pre-wrap;word-break:break-word;text-shadow:var(--glow,0 0 6px var(--lcd))}
 .xbar{height:14px;background:var(--lcdbg);margin-bottom:6px}.xbar i{display:block;height:100%;width:0;background:var(--lcd)}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:calc(12px*var(--fs,1))}.keys b{color:var(--acc);white-space:nowrap}
@@ -124,7 +126,7 @@ body[data-theme="10"]{text-shadow:0 0 5px #ff9a0055}
  <button id="bcrv" title="Edytor krzywych automatyzacji (pod osią czasu)">Krzywe</button></div>
  <div class="grp">
  <button data-ico="help" id="bhelp" title="Skróty klawiszowe"></button>
- <button data-ico="film" id="bexp" class="pri" title="Eksport MP4 / GIF (Ctrl+E)">Eksport</button></div>
+ <button data-ico="film" id="bexp" class="pri" title="Eksport MP4 / GIF (Ctrl+E)">Eksport</button><button data-ico="film" id="bser" title="Eksport seryjny: osobny film z każdego bitu (ten projekt jako szablon)">Seria</button></div>
 </div>
 <div id="main">
  <div id="pool" class="bevel">
@@ -171,6 +173,7 @@ body[data-theme="10"]{text-shadow:0 0 5px #ff9a0055}
 <script src="ve-ops.js"></script>
 <script src="ve-insp.js"></script>
 <script src="ve-export.js"></script>
+<script src="ve-seria.js"></script>
 <script src="ve-crv.js"></script>
 <script src="ve-kdr.js"></script>
 <script src="ve-kln.js"></script>

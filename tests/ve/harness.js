@@ -71,6 +71,7 @@ async function vid(name, args) {
     switch (name) {
       case "caps": return { ok: true, value: await vexp.capabilities() };
       case "pickSave": return { ok: true, value: path.join(OUT, String(args[0] || "out.mp4").replace(/[\\/]/g, "_")) };
+      case "pickDir": return { ok: true, value: OUT }; // eksport seryjny: folder wyników testów
       case "begin": return { ok: true, value: await vexp.begin(args[0]) };
       case "start": return { ok: true, value: await vexp.start(args[0]) };
       case "frame": return { ok: true, value: await vexp.frame(args[0], new Uint8Array(args[1]).buffer) };
@@ -100,7 +101,8 @@ const INIT = `(()=>{const enc=a=>{if(a instanceof ArrayBuffer||ArrayBuffer.isVie
 async function launch(o = {}) {
   if (MODE === "electron") return launchElectronVE(o);
   // o.profile: folder profilu przeglądarki (localStorage przetrwa "ponowne uruchomienie programu"; sessionStorage nie)
-  const lo = { args: ["--autoplay-policy=no-user-gesture-required"] }, co = { viewport: { width: o.w || 1500, height: o.h || 900 }, acceptDownloads: true };
+  // UTF-8: bez tego Chromium (Linux, środowisko Claude) gubi pliki z nazwami spoza ASCII (np. „@jaybs 140 Cmin - “Tytuł”.wav”) przy wyborze plików
+  const lo = { args: ["--autoplay-policy=no-user-gesture-required"], env: { ...process.env, LANG: "C.UTF-8", LC_ALL: "C.UTF-8" } }, co = { viewport: { width: o.w || 1500, height: o.h || 900 }, acceptDownloads: true };
   const ctx = o.profile ? await chromium.launchPersistentContext(o.profile, { ...lo, ...co }) : await (await chromium.launch(lo)).newContext(co);
   const browser = o.profile ? ctx : ctx.browser();
   const errors = [];
@@ -144,7 +146,7 @@ async function launchApp(o = {}) {
     const base = p => String(p || "plik").split(/[\\/]/).pop(), join = (d, f) => d.replace(/[\\/]+$/, "") + "/" + f; // (bez require w tym kontekście)
     globalThis.__dlg = [];
     dialog.showSaveDialog = async (w, o) => { o = (o && typeof o === "object") ? o : (w || {}); const p = join(out, base(o.defaultPath)); globalThis.__dlg.push(["save", p]); return { canceled: false, filePath: p }; };
-    dialog.showOpenDialog = async () => { globalThis.__dlg.push(["open"]); return { canceled: true, filePaths: [] }; };
+    dialog.showOpenDialog = async (w, o) => { o = (o && typeof o === "object" && o.properties) ? o : (w || {}); const dir = (o.properties || []).includes("openDirectory"); globalThis.__dlg.push(["open", dir ? out : ""]); return dir ? { canceled: false, filePaths: [out] } : { canceled: true, filePaths: [] }; }; // folder (eksport seryjny) = katalog wyników
     session.defaultSession.on("will-download", (e, item) => { const p = join(out, item.getFilename()); globalThis.__dlg.push(["download", p]); item.setSavePath(p); });
   }, OUT);
   const page = await app.firstWindow();
