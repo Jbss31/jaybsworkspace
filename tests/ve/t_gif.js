@@ -23,7 +23,7 @@ const gifDirs = () => fs.readdirSync(os.tmpdir()).filter(f => f.startsWith("jayb
   let st = await vis();
   c.ok(!st.gw && !st.gf && /Klipów dźwiękowych/.test(st.info), "domyślnie MP4: opcje GIF ukryte", st);
   await ve.selectOption("#xfm", "gif"); await P.waitForTimeout(80); st = await vis();
-  c.ok(st.gw && st.gf && st.hidden === 4 && /^Wynik: GIF 480×270 · 15 kl\./.test(st.info) && /zapętlony\nBez dźwięku\./.test(st.info), "GIF: szerokość 480, 15 kl./s, bez dźwięku; opcje MP4 ukryte", st);
+  c.ok(st.gw && st.gf && st.hidden === 5 && /^Wynik: GIF 480×270 · 15 kl\./.test(st.info) && /zapętlony\nBez dźwięku\./.test(st.info), "GIF: szerokość 480, 15 kl./s, bez dźwięku; opcje MP4 ukryte", st);
   // cały projekt = 46 s -> ostrzeżenie o długim GIF z szacunkiem
   await ve.selectOption(".ovl .mbox select >> nth=1", "all"); await P.waitForTimeout(50); st = await vis();
   c.ok(/⚠ Długi GIF: plik może mieć nawet ok\. \d+ MB \(zależy od treści\)/.test(st.info), "zakres > 30 s: ostrzeżenie z szacunkiem rozmiaru", st.info);

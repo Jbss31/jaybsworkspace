@@ -368,5 +368,17 @@ JI18N.add("en",{
 "{0} BPM":"{0} BPM",
 "Włącz / wyłącz efekt (bez usuwania ustawień)":"Turn the effect on / off (keeps its settings)",
 "Wyżej (efekt działa wcześniej)":"Up (the effect works earlier)",
-"Niżej (efekt działa później)":"Down (the effect works later)"
+"Niżej (efekt działa później)":"Down (the effect works later)",
+// eksport: koder obrazu (seria A3, krok 1, 2026-11-12)
+"Koder":"Encoder",
+"Automatycznie (karta graficzna, jeśli jest)":"Automatic (graphics card, if available)",
+"Karta graficzna (szybko)":"Graphics card (fast)",
+"Procesor (najwyższa jakość, wolniej)":"Processor (best quality, slower)",
+"Koder: karta graficzna (H.264, ok. {0} Mb/s)":"Encoder: graphics card (H.264, approx. {0} Mb/s)",
+"⚠ Karta graficzna nie zakoduje tego obrazu - eksport użyje procesora.":"⚠ The graphics card cannot encode this picture - the export will use the processor.",
+"Koder: procesor (x264)":"Encoder: processor (x264)",
+"Koder: procesor (x264, najwyższa jakość)":"Encoder: processor (x264, best quality)",
+"Koder: karta graficzna (H.264)":"Encoder: graphics card (H.264)",
+"Średnio na klatkę: wczytanie klatek źródła {0} ms · render {1} ms · kodowanie (karta) {2} ms · czekanie na koder {3} ms":"Average per frame: source frame loading {0} ms · render {1} ms · encoding (card) {2} ms · waiting for encoder {3} ms",
+"Koder karty graficznej zgłosił błąd — eksport ponowiony na procesorze.":"The graphics card encoder reported an error — export restarted on the processor."
 },"pl");

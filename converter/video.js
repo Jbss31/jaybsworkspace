@@ -10,6 +10,8 @@ const FPS_OK = [24, 25, 30, 48, 50, 60];
 const QUALITY = { std: { crf: 20, preset: "medium", bpp: 0.07 }, high: { crf: 17, preset: "slow", bpp: 0.12 }, max: { crf: 14, preset: "slower", bpp: 0.2 } };
 const ABR_OK = [128, 192, 256, 320];
 const MAX_PIXELS = 3840 * 2160;
+const VENC = ["h264", "hevc"];
+const VENC_MAX = 64 * 1048576; // jedna porcja zakodowanych klatek (z nagłówkiem: 4 bajty = liczba klatek)
 const MAX_AUDIO_BYTES = 2 * 1024 * 1024 * 1024;
 // GIF (Video Editor): klatki zapisywane bezstratnie (FFV1) do pliku tymczasowego, potem paleta 256 kolorow z calego fragmentu
 // (palettegen) i zapis GIF z ditheringiem (paletteuse) - bez trzymania wszystkich klatek w pamieci.
@@ -77,6 +79,8 @@ function createVideoExporter({ ffmpegPath, isMedia }) {
     if (!int(o.frames, 1, 60 * 60 * 120)) throw new Error("Niepoprawna liczba klatek.");
     if (!(typeof o.start === "number" && isFinite(o.start) && o.start >= 0 && o.start < 86400)) throw new Error("Niepoprawny początek klipu.");
     if (o.mix != null) validateMix(o);
+    // venc: obraz zakodowany już w oknie programu (WebCodecs, karta graficzna) - strumień H.264 / H.265 (Annex B); ffmpeg tylko łączy go z dźwiękiem
+    if (o.venc !== undefined && !VENC.includes(o.venc)) throw new Error("Niepoprawny koder obrazu.");
     if (typeof o.out !== "string" || !path.isAbsolute(o.out) || !/\.mp4$/i.test(o.out)) throw new Error("Niepoprawna ścieżka pliku wyjściowego.");
     const dir = path.dirname(o.out);
     let st; try { st = fs.statSync(dir); } catch { throw new Error("Folder docelowy nie istnieje."); }
@@ -111,7 +115,7 @@ function createVideoExporter({ ffmpegPath, isMedia }) {
     validate(o);
     const id = "v" + (++seq);
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jaybs-vid-"));
-    const s = { id, o: { w: o.w, h: o.h, fps: o.fps, q: o.q, abr: o.abr, frames: o.frames, start: o.start, out: o.out },
+    const s = { id, venc: o.venc || null, o: { w: o.w, h: o.h, fps: o.fps, q: o.q, abr: o.abr, frames: o.frames, start: o.start, out: o.out },
       dir, audio: path.join(dir, "audio.bin"), audioBytes: 0, child: null, tmp: path.join(path.dirname(o.out), "." + path.basename(o.out) + ".jaybs-" + id + ".part"),
       written: 0, err: "", fail: null, closed: false, closeCode: null, cancelled: false, frameBytes: o.w * o.h * 4, waiters: [] };
     if (o.mix) s.mix = { items: o.mix.items.map(it => ({ path: it.path, in: it.in, d: it.d, at: it.at, speed: it.speed, vol: it.vol, fi: it.fi, fo: it.fo, rev: it.rev, env: it.env ? it.env.map(q => [q[0], q[1]]) : null })) };
@@ -210,8 +214,9 @@ function createVideoExporter({ ffmpegPath, isMedia }) {
 
   function buildArgs(s, enc) {
     const o = s.o, q = QUALITY[o.q];
-    const a = ["-hide_banner", "-y", "-loglevel", "error",
-      "-f", "rawvideo", "-pix_fmt", "rgba", "-s", `${o.w}x${o.h}`, "-framerate", String(o.fps), "-i", "pipe:0"];
+    const a = ["-hide_banner", "-y", "-loglevel", "error"];
+    if (s.venc) a.push("-thread_queue_size", "512", "-f", s.venc === "hevc" ? "hevc" : "h264", "-framerate", String(o.fps), "-i", "pipe:0");
+    else a.push("-f", "rawvideo", "-pix_fmt", "rgba", "-s", `${o.w}x${o.h}`, "-framerate", String(o.fps), "-i", "pipe:0");
     if (s.mix) {
       const m = mixGraph(s);
       a.push("-f", "lavfi", "-t", n6(o.frames / o.fps), "-i", "anullsrc=r=48000:cl=stereo");
@@ -219,6 +224,15 @@ function createVideoExporter({ ffmpegPath, isMedia }) {
       for (const e of m.envs) a.push("-f", "f32le", "-ar", String(ENV_RATE), "-ac", "1", "-i", e);
       a.push("-filter_complex", m.graph, "-map", "0:v:0", "-map", "[aout]");
     } else a.push("-ss", o.start.toFixed(6), "-t", (o.frames / o.fps).toFixed(6), "-i", s.audio, "-map", "0:v:0", "-map", "1:a:0");
+    if (s.venc) {
+      // obraz bez ponownego kodowania; znacznik hvc1 - H.265 odtwarzany też na Apple / w przeglądarkach
+      // surowy strumień nie ma znaczników czasu: klatka N = N / kl./s (bez nich ffmpeg gubi dźwięk i skraca obraz)
+      a.push("-c:v", "copy", "-bsf:v", `setts=ts=N/(${o.fps}*TB)`);
+      if (s.venc === "hevc") a.push("-tag:v", "hvc1");
+      a.push("-c:a", "aac", "-b:a", o.abr + "k", "-ar", "48000", "-ac", "2",
+        "-frames:v", String(o.frames), "-t", (o.frames / o.fps).toFixed(6), "-movflags", "+faststart", "-f", "mp4", s.tmp);
+      return a;
+    }
     a.push("-vf", "scale=flags=bicubic+accurate_rnd+full_chroma_int:out_color_matrix=bt709:out_range=tv,format=yuv420p");
     if (enc === "libx264") a.push("-c:v", "libx264", "-preset", q.preset, "-crf", String(q.crf), "-profile:v", "high");
     else { const kbps = Math.max(2000, Math.round(o.w * o.h * o.fps * q.bpp * 1.4 / 1000)); a.push("-c:v", enc, "-b:v", kbps + "k"); }
@@ -251,9 +265,17 @@ function createVideoExporter({ ffmpegPath, isMedia }) {
     const s = get(id);
     if (!s.child || s.closed) throw new Error(s.fail || ("ffmpeg zakończył pracę: " + lastErr(s)));
     if (s.fail) throw new Error(s.fail + " " + lastErr(s));
-    const b = Buffer.from(buf);
-    if (b.length !== s.frameBytes) throw new Error(`Zły rozmiar klatki (${b.length} zamiast ${s.frameBytes}).`);
-    if (s.written >= s.o.frames) throw new Error("Za dużo klatek.");
+    let b = Buffer.from(buf), n = 1;
+    if (s.venc) {
+      // porcja zakodowanych klatek: [liczba klatek: uint32 LE][dane H.264/H.265]
+      if (b.length < 5 || b.length > VENC_MAX) throw new Error("Zły rozmiar porcji obrazu.");
+      n = b.readUInt32LE(0); b = b.subarray(4);
+      if (!Number.isInteger(n) || n < 1 || n > 600) throw new Error("Zła liczba klatek w porcji.");
+      if (s.written + n > s.o.frames) throw new Error("Za dużo klatek.");
+    } else {
+      if (b.length !== s.frameBytes) throw new Error(`Zły rozmiar klatki (${b.length} zamiast ${s.frameBytes}).`);
+      if (s.written >= s.o.frames) throw new Error("Za dużo klatek.");
+    }
     await new Promise((res, rej) => {
       let settled = false;
       const w = () => done(new Error("ffmpeg zakończył pracę"));
@@ -261,7 +283,7 @@ function createVideoExporter({ ffmpegPath, isMedia }) {
       s.waiters.push(w);
       try { s.child.stdin.write(b, done); } catch (e) { done(e); }
     });
-    s.written++;
+    s.written += n;
     return s.written;
   }
 
@@ -310,7 +332,7 @@ function createVideoExporter({ ffmpegPath, isMedia }) {
     return true;
   }
 
-  return { capabilities, begin, audio, start, frame, finish, cancel, QUALITY, FPS_OK, ABR_OK, GIF_FPS_OK, _args: buildArgs, _mixGraph: mixGraph, _gifArgs: [gifArgs1, gifArgs2, gifArgs3] };
+  return { capabilities, begin, audio, start, frame, finish, cancel, QUALITY, FPS_OK, ABR_OK, GIF_FPS_OK, VENC, _args: buildArgs, _mixGraph: mixGraph, _gifArgs: [gifArgs1, gifArgs2, gifArgs3] };
 }
 
 module.exports = { createVideoExporter, QUALITY, GIF_FPS_OK };

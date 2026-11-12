@@ -2,7 +2,7 @@
 
 > Plik roboczy dla kolejnych sesji z Claude. **Na początku każdej sesji przeczytaj go najpierw.**
 > Źródłem prawdy jest KOD w tym folderze, nie opisy z rozmów.
-> Ostatnia aktualizacja: 2026-11-12 — seria A3 (eksport profesjonalny), krok 0: testy na komputerze użytkownika (`npm run test:ve`) + usunięty prosty Visualizer (etap 35); wcześniej 2026-11-07 (wieczór) — seria UI (etap 34: czytelność interfejsu, 4 kroki); wcześniej seria C (etap 33: C1–C4, nowa automatyzacja) + poprawka podglądu po przewinięciu; wcześniej etap 32b: beaty idą za przesuniętym klipem; etap 32: szybszy eksport (klatki źródła z ffmpeg po kolei); wcześniej seria B (etap 31) i etap 30/30c; gałąź `video-editor` w `F:\JAYBS-WORKSPACE\jaybsworkspace-video`.
+> Ostatnia aktualizacja: 2026-11-12 (noc) — seria A3, krok 1: eksport przez kartę graficzną (etap 36); wcześniej krok 0: testy na komputerze użytkownika (`npm run test:ve`) + usunięty prosty Visualizer (etap 35); wcześniej 2026-11-07 (wieczór) — seria UI (etap 34: czytelność interfejsu, 4 kroki); wcześniej seria C (etap 33: C1–C4, nowa automatyzacja) + poprawka podglądu po przewinięciu; wcześniej etap 32b: beaty idą za przesuniętym klipem; etap 32: szybszy eksport (klatki źródła z ffmpeg po kolei); wcześniej seria B (etap 31) i etap 30/30c; gałąź `video-editor` w `F:\JAYBS-WORKSPACE\jaybsworkspace-video`.
 > Praca nad Video Editorem wznowiona 2026-11-06 (etap 27: eksport GIF). Zacznij od sekcji 0 i sekcji 7 („Foldery i gałęzie”).
 > Sekcje 0–10: Video Editor (gałąź `video-editor`); sekcja 11: MIDI Extractor; sekcja 12: Image Converter (obie z `main`).
 
@@ -10,11 +10,12 @@
 
 **Seria A3 = eksport „profesjonalny” (plan ZAAKCEPTOWANY 2026-11-09: „Akceptuje”; powtórzone 2026-11-12).** Kroki:
 - **0 — testy na komputerze użytkownika** (Windows, prawdziwy Electron, jego karta graficzna; decyzja z 2026-11-06 19:52, wcześniej niewdrożona) —
-  ZROBIONE w etapie 35 (sekcja 4 „Etap 35”, sekcja 7 „System testów”). Czeka: użytkownik instaluje `npm install --save-dev playwright-core@1.63.0`
-  i uruchamia `npm run test:ve`; Claude czyta `tests\dane-lokalne\raporty\ostatni\` i poprawia.
-- **1 — kodowanie obrazu na karcie graficznej** (WebCodecs `VideoEncoder` w oknie programu, do ffmpeg tylko gotowy strumień H.264 + dźwięk;
-  wybór „Koder: Automatycznie / Karta graficzna / Procesor”; awaryjnie obecna droga x264). `system.json` z pierwszego uruchomienia testów pokaże,
-  czy Electron na komputerze użytkownika ma sprzętowe H.264/H.265 (`webcodecs`).
+  ZROBIONE w etapie 35 (sekcja 4 „Etap 35”, sekcja 7 „System testów”). Pierwsze uruchomienie u użytkownika 2026-11-12 01:38: Windows 11,
+  Ryzen 5 5600X, 16 GB, karta NVIDIA (vendorId 0x10DE, device 0x2482), Electron 33.4.11 — **193 OK, 1 BŁĄD** (t_ui2: test zakładał sekcję
+  „Dźwięk” dla filmu bez dźwięku — w Chromium harness mylnie zgłaszał dźwięk; poprawiony test). Odtwarzanie ~168 kl./s, eksport 3 s 480p 2,5 s.
+  WebCodecs u użytkownika: H.264 sprzętowo TAK, H.265 sprzętowo TAK (programowo NIE).
+- **1 — kodowanie obrazu na karcie graficznej** — ZROBIONE w etapie 36 (sekcja 4 „Etap 36”). Czeka na pomiar u użytkownika (`npm run test:ve`,
+  test `t_koder`: czas eksportu karta vs procesor) i na jego test w programie.
 - **2 — gotowe ustawienia pod platformy** (YouTube 1080p/4K, Shorts/TikTok/Reels 1080×1920, Instagram 1080×1350 i 1080×1080) + **H.265**.
 - **3 — wyrównanie głośności** (bez zmian / −14 LUFS / −16 LUFS, szczyty −1 dB, dwa przebiegi loudnorm; po eksporcie zmierzona głośność). Domyślnie WYŁĄCZONE.
 - Pomysł na później (czeka na odpowiedź użytkownika): eksport wielu bitów z jednego szablonu (obraz + Visualizer+ + napis „prod. …”).
@@ -359,6 +360,18 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
     zamiast 22, „Dopasuj” = skala do klatek); `t_scen` nowa kontrola „podgląd w 3 s pokazuje właściwą klatkę źródła”.
   - Nie zrobione (świadomie): automatyka całej ścieżki (track keyframes) — klatki są na klipach; głośność w dB (skala liniowa jak suwak).
 
+- Etap 36 (2026-11-12, seria A3 krok 1): **eksport przez kartę graficzną.** W oknie eksportu pole „Koder”: Automatycznie (domyślnie; karta,
+  jeśli koduje taki obraz, inaczej procesor) / Karta graficzna / Procesor (x264, jak dotąd). Karta: klatka rysowana na płótnie bez odczytu pikseli
+  (bez `getImageData`), `VideoFrame` → `VideoEncoder` (WebCodecs, `prefer-hardware`, H.264 High, poziom wg rozmiaru: 4.0/4.2/5.1/5.2, bitrate zmienny
+  = szer.×wys.×kl./s×bpp×1,4: Standard 0,07 / Wysoka 0,12 / Maks. 0,2 bpp, np. 1080p30 Wysoka ≈ 10 Mb/s; klatka kluczowa co 2 s);
+  zakodowane klatki idą do ffmpeg porcjami (≤ 15 klatek / ~1 MB; nagłówek 4 bajty = liczba klatek) tym samym poleceniem „frame”
+  (bez zmian w `main.js` i hubie); `converter/video.js`: tryb `venc` („h264”/„hevc”) — wejście surowe H.264/H.265, `-c:v copy` +
+  `setts` (znaczniki czasu N/kl./s — bez nich ffmpeg gubił dźwięk i skracał obraz; znalezione testem), dźwięk jak dotąd; H.265 przygotowane
+  (`-tag:v hvc1`), w oknie jeszcze nie (krok 2). Okno pokazuje, który koder zostanie użyty („Koder: karta graficzna (H.264, ok. 10 Mb/s)”),
+  okno postępu — „Koder: …” i „kodowanie (karta)” w czasach. Błąd kodera karty przy „Automatycznie” → ten sam eksport sam ponawia się
+  na procesorze (do tego samego pliku). Test `t_koder` (7 kontroli): w środowisku Claude karta zastąpiona koderem programowym przeglądarki
+  (`VE.encHwPref="no-preference"`) — sprawdza drogę danych i plik (H.264, 60 klatek, 30 kl./s, AAC, 2 s; klatka ≈ podgląd: różnica 0,4/255);
+  u użytkownika — prawdziwy koder sprzętowy i porównanie czasu z procesorem. Poprawiony też test `t_ui2` (sekcja „Dźwięk” tylko dla filmu z dźwiękiem).
 - Etap 35 (2026-11-12): **(a) testy na komputerze użytkownika** (seria A3, krok 0) i **(b) usunięty prosty Visualizer**.
   (a) `npm run test:ve` (skrypt w `package.json`) → `tests/ve/run.js` (Node, Windows i Linux; zestawy jak w `run.sh`: szybki, `-- pelny`,
   `-- losowe 5`, `-- seed=12345`, `-- t_app t_scen`). Na Windows tryb „electron”: `harness.js` uruchamia PRAWDZIWY program z `node_modules/electron`
@@ -684,6 +697,7 @@ Cel: Claude testuje sam, użytkownik sprawdza tylko na końcu serii zmian.
 | 2026-11-07 | 32b | `modules/videoeditor/ve-app.js`, `tests/ve/t_app.js`, `PROJEKT.md` | Beaty i siatka odświeżane po każdej zmianie projektu (przesunięcie/przycięcie klipu). |
 | 2026-11-07 | 34 | `modules/videoeditor/ve-render.js`, `ve-tl.js`, `ve-insp.js`, `ve-app.js`, `ve-core.js`, `ve-media.js`, `index.html`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_ui1.js`, `t_ui2.js` (nowe), `t_motywy.js`, `run.sh`, `PROJEKT.md` | Seria UI: klatka od razu w podglądzie, zwijanie sekcji, fx na klipie, czytelna oś czasu, pasek w grupach, pasek osi i stanu, karty efektów. |
 | 2026-11-12 | 35 | `package.json`, `tests/ve/run.js` (nowy), `tests/ve/harness.js`, `tests/ve/narzedzia.js`, `tests/ve/t_gif.js`, `t_vz.js`, `t_vz_miks.js`, `t_viz_stary.js` (nowy), `run.sh`, `modules/videoeditor/ve-core.js`, `ve-vz.js`, `ve-render.js`, `ve-insp.js`, `ve-app.js`, `index.html`, `ve-viz.js` (usunięty), `README.txt`, `PROJEKT.md` | Testy na Windows w prawdziwym programie (`npm run test:ve`); prosty Visualizer usunięty (stare projekty → Visualizer+), Visualizer+ z pozycją/skalą/obrotem. |
+| 2026-11-12 | 36 | `modules/videoeditor/ve-export.js`, `converter/video.js`, `shared/lang/en.videoeditor.js`, `tests/ve/t_koder.js` (nowy), `t_ui2.js`, `t_gif.js`, `run.js`, `run.sh`, `PROJEKT.md` | Seria A3 krok 1: eksport przez kartę graficzną (WebCodecs H.264 → ffmpeg bez ponownego kodowania), wybór kodera, awaryjnie procesor. |
 | 2026-11-07 | 33 | `modules/videoeditor/ve-kdr.js`, `ve-kln.js`, `ve-rytm.js` (nowe), `ve-crv.js`, `ve-tl.js`, `ve-core.js`, `ve-app.js`, `ve-insp.js`, `ve-render.js`, `index.html`, `converter/video.js`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_szuflada.js`, `t_linia.js`, `t_krzywe2.js`, `t_rytm.js` (nowe), `t_crv.js`, `t_scen.js`, `run.sh`, `PROJEKT.md` | Seria C: szuflada, linia na klipie, głośność z klatkami, edytor krzywych 2.0, automatyka z rytmu; poprawka podglądu po przewinięciu. |
 
 ## 10. Zmiany we wspólnych plikach
@@ -716,6 +730,8 @@ konfiguracja repozytorium) — plik, co zmieniono i po co. Ułatwia łączenie z
 | 2026-11-07 | `README.txt` | Etap 34: akapit na końcu (nowy układ okna). | Instrukcja dla użytkownika. |
 | 2026-11-12 | `package.json` | Etap 35: skrypt `"test:ve": "node tests/ve/run.js"`. Użytkownik dodaje sam (`npm install --save-dev playwright-core@1.63.0`) bibliotekę testową do `devDependencies` (zmienia też `package-lock.json`; nie trafia do .exe). | Testy jedną komendą na komputerze użytkownika. |
 | 2026-11-12 | `README.txt` | Etap 35: zdania o prostym klipie „Visualizer” zastąpione informacją o zamianie na Visualizer+; akapit na końcu (testy, Visualizer+ transformacja). | Instrukcja dla użytkownika. |
+| 2026-11-12 | `converter/video.js` | Etap 36: tryb `venc` (`h264`/`hevc`): wejście z gotowym strumieniem z okna programu (porcje: 4 bajty liczby klatek + dane, maks. 64 MB, liczba klatek sprawdzana), `-c:v copy` + `setts`, `-tag:v hvc1` dla H.265. Bez `venc` działa jak dotąd. | Eksport przez kartę graficzną. |
+| 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 36: 11 tłumaczeń na końcu (pole „Koder” i komunikaty). | Interfejs po angielsku. |
 | 2026-11-07 | `shared/lang/en.videoeditor.js` | Etap 33: ok. 90 tłumaczeń na końcu (szuflada, linia, edytor krzywych, menu suwaka, automatyka z rytmu). | Interfejs po angielsku. |
 | 2026-11-07 | `README.txt` | Etap 33: akapit na końcu (nowa automatyzacja). | Instrukcja dla użytkownika. |
 | 2026-11-07 | `converter/media.js` | Etap 32: funkcje `frStart` / `frRead` / `frStop` (odczyt klatek przez ffmpeg), `dispose` zamyka też te procesy. Plik używany tylko przez Video Editor. | Szybki eksport VE. |

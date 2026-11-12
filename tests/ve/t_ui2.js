@@ -54,7 +54,9 @@ const H = require("./harness"), N = require("./narzedzia"), path = require("path
   // --- etap 4: Inspektor - podsumowania sekcji, karty efektów (wł./wył., kolejność)
   await ve.evaluate(id => { const c = VE.clipById(id); c.fx = []; c.kf.sc = [{ t: 0, v: 1, e: "s" }, { t: 1, v: 1.2, e: "s" }]; VE.commit("t"); VE.inspect(); }, id); await wait();
   const sums = await ve.evaluate(() => Object.fromEntries([...document.querySelectorAll("#insp .ih")].map(h => { const sm = h.querySelector(".sum"); return [h.textContent.replace(sm ? sm.textContent : "", "").trim(), sm ? sm.textContent : ""]; })));
-  c.ok(sums.Tempo === "1×" && /◆ Skala/.test(sums.Transformacja || "") && /100 %/.test(sums["Dźwięk"] || ""), "nagłówki sekcji z podsumowaniem (Tempo 1×, Transformacja ◆ Skala, Dźwięk 100 %)", sums);
+  // sekcja „Dźwięk” tylko, gdy film ma ścieżkę dźwięku (w programie: odczyt ffmpeg; clip.webm jej nie ma - w Chromium harness dawniej zgłaszał, że ma)
+  const hasA = await ve.evaluate(id => !!VE.asset(VE.clipById(id)).hasA, id);
+  c.ok(sums.Tempo === "1×" && /◆ Skala/.test(sums.Transformacja || "") && (hasA ? /100 %/.test(sums["Dźwięk"] || "") : !("Dźwięk" in sums)), "nagłówki sekcji z podsumowaniem (Tempo 1×, Transformacja ◆ Skala, Dźwięk 100 % - gdy film ma dźwięk)", { hasA, sums });
   await ve.evaluate(id => { const c = VE.clipById(id), K = Object.keys(VEFX.FXD).filter(k => k !== "fade"); c.fx.push({ type: K[0], amt: .5, col: "#ffffff", p: {} }, { type: K[1], amt: .8, col: "#ffffff", p: {} }); c.kf.fa1 = [{ t: 0, v: .2, e: "l" }, { t: 1, v: .9, e: "l" }]; VE.commit("fx"); VE.secOpen["sec:Efekty klipu"] = true; VE.inspect(); }, id); await wait();
   await ve.locator("#insp .fxcard input[type=checkbox]").first().uncheck(); await wait();
   const off = await ve.evaluate(id => { const c = VE.clipById(id); return { off: c.fx.map(f => !!f.off), sum: [...document.querySelectorAll("#insp .ih")].find(h => /Efekty klipu/.test(h.textContent)).querySelector(".sum").textContent, zapis: VE.sanitize(JSON.parse(JSON.stringify(VE.wrap()))).clips.find(q => q.id === id).fx.map(f => !!f.off) }; }, id);
