@@ -235,6 +235,7 @@ const KEYS=[
  {id:"x8",label:"tryb diagnostyczny",keys:["Ctrl+Shift+D"],group:GK.sys,fixed:true},
  {id:"trans",label:"dodaj przejście",keys:["T"],group:GK.ed},
  {id:"kdrawer",label:"klatki kluczowe pod klipem (rozwiń / zwiń)",keys:["U"],group:GK.ed},
+ {id:"curves",label:"edytor krzywych automatyzacji (pokaż / ukryj)",keys:["G"],group:GK.ed},
  {id:"easy",label:"łagodnie: zaznaczone klatki kluczowe (Easy Ease)",keys:["F9"],group:GK.ed}
 ];
 JKEYS.define("videoeditor",KEYS);
@@ -252,7 +253,7 @@ const KA={
  marker:()=>VE.opMarker(),snap:()=>{VE.snap=!VE.snap;$("bsnap").classList.toggle("on",VE.snap);VE.toast("Przyciąganie: "+(VE.snap?"włączone":"wyłączone"),1200)},
  ioIn:()=>VE.opIO("in"),ioOut:()=>VE.opIO("out"),ioClear:()=>VE.opIO("clear"),trimS:()=>VE.opTrimToPlayhead("start"),trimE:()=>VE.opTrimToPlayhead("end"),
  fNew:()=>newDialog(false),fOpen:()=>$("fproj").click(),fSave:()=>VE.saveProject(),fExport:()=>VE.openExport(),
- zIn:()=>VE.zoomBy(1.4),zOut:()=>VE.zoomBy(1/1.4),zFit:()=>VE.zoomFit(),help:()=>helpDialog(),trans:()=>VE.opAddTransition(),kdrawer:()=>VE.KDR&&VE.KDR.toggleSel(),easy:()=>VE.CRV&&VE.CRV.ease("easy")
+ zIn:()=>VE.zoomBy(1.4),zOut:()=>VE.zoomBy(1/1.4),zFit:()=>VE.zoomFit(),help:()=>helpDialog(),trans:()=>VE.opAddTransition(),kdrawer:()=>VE.KDR&&VE.KDR.toggleSel(),curves:()=>VE.CRV&&VE.CRV.toggle(),easy:()=>VE.CRV&&VE.CRV.ease("easy")
 };
 const KEEP_TYPING=new Set(["fSave","fOpen","fNew","fExport"]); // w polu tekstowym działają tylko skróty plikowe z Ctrl
 addEventListener("keydown",e=>{

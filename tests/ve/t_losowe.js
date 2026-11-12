@@ -135,7 +135,12 @@ async function przebieg(seed) {
       // koła nut („808 Wheel” = bass808, „Note Wheel” = notes) z natury stoją, gdy nie rozpoznają nuty (Visualizer) - wtedy tylko informacja
       const tryby = await ve.evaluate(([a, b]) => VE.proj.clips.filter(c => c.k === "viz2" && c.s < b && c.s + c.d > a).map(c => c.vz.set.mode || "spectrum"), [t0, t1]);
       if (a.frozenRun > 6 && tryby.some(m => m === "bass808" || m === "notes")) console.log(`  ℹ eksport: ${a.frozenRun} klatek bez zmiany - w oknie jest koło nut (${tryby.join(", ")}), które stoi bez rozpoznanej nuty (cecha trybu)`);
-      else ok(a.frozenRun <= 6, "eksport: obraz się zmienia (≤ 6 klatek bez zmiany pod rząd)", a.frozenRun);
+      else {
+        // obraz stoi, bo w dźwięku jest cisza (np. sztuczny bit: same uderzenia, cisza pomiędzy; tryb reaguje tylko na dźwięk) - cecha trybu, nie błąd eksportu
+        const fpsE = fps, dB = a.frozenRun > 6 ? N.glosnoscMax(ex.file, a.frozenAt / fpsE, (a.frozenAt + a.frozenRun) / fpsE) : null;
+        if (a.frozenRun > 6 && dB !== null && dB <= -60) console.log(`  ℹ eksport: ${a.frozenRun} klatek bez zmiany od klatki ${a.frozenAt} - w tym miejscu w dźwięku jest cisza (${dB} dB), obraz trybu stoi (cecha trybu)`);
+        else ok(a.frozenRun <= 6, "eksport: obraz się zmienia (≤ 6 klatek bez zmiany pod rząd)", { klatek: a.frozenRun, od: a.frozenAt, dzwiekMaxDb: dB });
+      }
       fs.copyFileSync(ex.file, path.join(H.OUT, `losowe_${seed}.mp4`));
     }
   } catch (e) { ok(false, "wyjątek: " + (e && e.message || e)); }

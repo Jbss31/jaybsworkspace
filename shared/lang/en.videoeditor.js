@@ -450,5 +450,9 @@ JI18N.add("en",{
 "Brak klipu oznaczonego jako „Bit”.":"No clip is marked as “Beat”.",
 "Eksport nie wystartował.":"The export did not start.",
 "Eksport działa tylko w programie Jaybs Workspace.":"Export only works inside the Jaybs Workspace app.",
-"Eksportuj":"Export"
+"Eksportuj":"Export",
+// mapa projektu i skrót edytora krzywych (seria D, 2026-11-12)
+"Mapa projektu: przeciągnij ramkę, aby przesunąć widok osi · dwuklik = cały projekt":"Project map: drag the frame to move the timeline view · double-click = whole project",
+"edytor krzywych automatyzacji (pokaż / ukryj)":"automation curve editor (show / hide)",
+"Edytor krzywych automatyzacji (pod osią czasu) (G)":"Automation curve editor (below the timeline) (G)"
 },"pl");

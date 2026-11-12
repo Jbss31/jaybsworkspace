@@ -2,7 +2,7 @@
 
 > Plik roboczy dla kolejnych sesji z Claude. **Na początku każdej sesji przeczytaj go najpierw.**
 > Źródłem prawdy jest KOD w tym folderze, nie opisy z rozmów.
-> Ostatnia aktualizacja: 2026-11-12 (wieczór) — seria B: eksport seryjny bitów (etap 39); seria A3 ZAKOŃCZONA: krok 3 wyrównanie głośności (etap 38); krok 2: ustawienia pod platformy, H.265, dopasowanie proporcji (etap 37); krok 1: eksport przez kartę graficzną (etap 36, u użytkownika 3,2× szybciej); wcześniej krok 0: testy na komputerze użytkownika (`npm run test:ve`) + usunięty prosty Visualizer (etap 35); wcześniej 2026-11-07 (wieczór) — seria UI (etap 34: czytelność interfejsu, 4 kroki); wcześniej seria C (etap 33: C1–C4, nowa automatyzacja) + poprawka podglądu po przewinięciu; wcześniej etap 32b: beaty idą za przesuniętym klipem; etap 32: szybszy eksport (klatki źródła z ffmpeg po kolei); wcześniej seria B (etap 31) i etap 30/30c; gałąź `video-editor` w `F:\JAYBS-WORKSPACE\jaybsworkspace-video`.
+> Ostatnia aktualizacja: 2026-11-12 (noc) — seria D: mapa projektu + skrót G (etap 40); seria B: eksport seryjny bitów (etap 39); seria A3 ZAKOŃCZONA: krok 3 wyrównanie głośności (etap 38); krok 2: ustawienia pod platformy, H.265, dopasowanie proporcji (etap 37); krok 1: eksport przez kartę graficzną (etap 36, u użytkownika 3,2× szybciej); wcześniej krok 0: testy na komputerze użytkownika (`npm run test:ve`) + usunięty prosty Visualizer (etap 35); wcześniej 2026-11-07 (wieczór) — seria UI (etap 34: czytelność interfejsu, 4 kroki); wcześniej seria C (etap 33: C1–C4, nowa automatyzacja) + poprawka podglądu po przewinięciu; wcześniej etap 32b: beaty idą za przesuniętym klipem; etap 32: szybszy eksport (klatki źródła z ffmpeg po kolei); wcześniej seria B (etap 31) i etap 30/30c; gałąź `video-editor` w `F:\JAYBS-WORKSPACE\jaybsworkspace-video`.
 > Praca nad Video Editorem wznowiona 2026-11-06 (etap 27: eksport GIF). Zacznij od sekcji 0 i sekcji 7 („Foldery i gałęzie”).
 > Sekcje 0–10: Video Editor (gałąź `video-editor`); sekcja 11: MIDI Extractor; sekcja 12: Image Converter (obie z `main`).
 
@@ -372,6 +372,17 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
     zamiast 22, „Dopasuj” = skala do klatek); `t_scen` nowa kontrola „podgląd w 3 s pokazuje właściwą klatkę źródła”.
   - Nie zrobione (świadomie): automatyka całej ścieżki (track keyframes) — klatki są na klipach; głośność w dB (skala liniowa jak suwak).
 
+- Etap 40 (2026-11-12, seria D — małe ułatwienia z listy „po testach”; użytkownik: „działaj dalej, rób to co masz”). Zadanie 3 (przebudowa automatyzacji)
+  było już zrobione w etapie 33 (seria C) — nic do zrobienia. (a) **Mapa projektu** w pasku nad osią czasu, w miejscu pustego odstępu między „Ścieżki A S M L” a powiększeniem (`ve-mini.js` nowy,
+  `index.html`: płótno `#tlmini`, 22 px wys.; najpierw była osobnym paskiem nad osią, ale zabierała ścieżkom wysokość — test `t_linia` wykazał za cienką
+  linię głośności): cały projekt w jednym pasku — klipy ścieżek z klipami w miniaturze (kolory: wideo niebieski, obraz fiolet, Visualizer+ pomarańcz, napis biały,
+  audio zielony; ukryte / wyciszone przygaszone), zakres I/O, ramka widocznego fragmentu osi (poza nią przyciemnione), kursor odtwarzania.
+  Przeciągnij ramkę = przesuń widok; klik obok = środek widoku w tym miejscu; kółko = przewijanie; dwuklik = cały projekt. Rysowana razem z osią
+  (`VE.afterTlDraw`). (b) **Skrót G** = edytor krzywych (pokaż / ukryj; akcja „curves” w `ve-app.js`, można zmienić w oknie skrótów; podpowiedź przycisku
+  „Krzywe” z „(G)”). Test `t_mapa` (6 kontroli). Skok do poprzedniego / następnego cięcia (↑ / ↓) był już wcześniej.
+  Przy okazji (test losowy w chmurze, seed 310314): tryb „Iso Pillars” na sztucznym bicie (same uderzenia, cisza pomiędzy) stoi 11 klatek między uderzeniami —
+  w dźwięku jest wtedy cisza (−91 dB), więc to cecha trybu, nie zamrożenie eksportu. `t_losowe`: gdy obraz stoi > 6 klatek, test mierzy najgłośniejszą
+  próbkę dźwięku pliku w tym miejscu (`N.glosnoscMax`); ≤ −60 dB → informacja, inaczej błąd jak dotąd. Seed 310314 + 5 nowych: OK.
 - Etap 39 (2026-11-12, seria B): **eksport seryjny — osobny film z każdego bitu, projekt jako szablon.** Przycisk **„Seria”** obok „Eksport” (nowy plik
   `ve-seria.js`). Inspektor: klip audio — pole „Bit (podmieniany w eksporcie seryjnym)”, obraz — „Okładka (podmieniana w eksporcie seryjnym)” (po jednym
   w projekcie; jedyny klip audio sam staje się bitem; gdy żaden obraz nie jest okładką, a obraz jest jeden — on). Napisy: pola **{tytuł} {bpm} {klucz}
@@ -517,7 +528,9 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
 - **A2** szybkość renderu VE — [ZROBIONE w etapie 32 na zgłoszenie użytkownika 2026-11-07: ffmpeg po kolei]. Dawny opis: Gdy wrócimy: potrzebne liczby z linii „Średnio na klatkę”. Kandydaci: enkoder GPU (NVENC/QSV/AMF z awaryjnym x264), szybsza korekcja kolorów.
 - **A3 — eksport „profesjonalny”** — PLAN ZAAKCEPTOWANY 2026-11-09, kroki w sekcji 0 (krok 0 zrobiony w etapie 35). Pierwotny opis: (życzenie użytkownika 2026-11-07: „jak najlepiej zoptymalizowany i zrobiony profesjonalnie”; robić PO zadaniu C). Obecny limit: przesył 8 MB na klatkę 1080p w obie strony między procesami. Do planu (wymaga akceptacji): dekodowanie i składanie klatek bez kopiowania (WebCodecs / VideoFrame albo składanie w procesie ffmpeg), enkoder sprzętowy (NVENC/QSV/AMF z awaryjnym x264), pomiar na komputerze użytkownika.
 - **A4**: drobne bezpieczne dodatki (propozycje: eksport GIF / H.265, napisy SRT) — każdy do akceptacji. Poza zakresem na razie: proxy, mikser/EQ, maski, tracking, multicam, zagnieżdżone klipy.
-- Po testach użytkownika: Visualizer+ (obrazy/maskotka, szybszy podgląd), skok do następnego klipu, minimapa osi czasu, skrót do edytora krzywych.
+- Po testach użytkownika: Visualizer+ (obrazy/maskotka, szybszy podgląd) — do zaplanowania. [ZROBIONE: skok do poprzedniego / następnego cięcia = ↑ / ↓
+  (był już wcześniej), mapa projektu nad osią (etap 40), skrót G do edytora krzywych (etap 40).] Napisy SRT — pytanie do użytkownika: import SRT jako
+  napisy na osi, eksport napisów do pliku .srt obok filmu, czy oba.
 - Tłumaczenie natywnych tytułów okien dialogowych (proces główny).
 
 ## 5. Znane błędy i ryzyka
@@ -547,7 +560,7 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
   (`vzhost.js`), więc klatki VE się nie zmieniają; `imode:"bg"` może jednak trafić do zapisanych ustawień klipu (cleanSet przyjmuje tekst).
   Jeśli kiedyś Visualizer+ dostanie obrazy: obsłużyć tryb bg albo odfiltrować go w cleanSet.
 - Rzadkie, niewyjaśnione niepowodzenia testów z poprzedniej sesji: „freeze constant” (render VE), tytuł podpowiedzi po zmianie języka.
-- VE: głośność z klatek kluczowych nie jest uwzględniana w eksportowanym dźwięku (stała głośność + fade’y).
+- [NAPRAWIONE w etapie 33] VE: głośność z klatek kluczowych nie była uwzględniana w eksportowanym dźwięku.
 - Podgląd z dużą liczbą efektów może zwalniać (eksport liczony klatka po klatce, więc wynik się nie zmienia).
 - Nigdy nie przetestowano: prawdziwy `.exe` na Windows, ffmpeg na Windows, wydajność CPU/GPU, touchpad, natywne okna Electrona, prawdziwy F11.
 - Testy z poprzednich sesji (w `/tmp` tamtej sesji) przepadły. Nowe testy etapów 16–18 są w repozytorium: `tests/ve/`.
@@ -767,6 +780,7 @@ Cel: Claude testuje sam, użytkownik sprawdza tylko na końcu serii zmian.
 | 2026-11-12 | 37 | `modules/videoeditor/ve-export.js`, `converter/video.js`, `shared/lang/en.videoeditor.js`, `tests/ve/t_presety.js` (nowy), `run.js`, `run.sh`, `PROJEKT.md` | Seria A3 krok 2: ustawienia pod platformy, H.265 (karta i x265), czarne pasy / wypełnienie przy innych proporcjach. |
 | 2026-11-12 | 38 | `modules/videoeditor/ve-export.js`, `converter/video.js`, `shared/lang/en.videoeditor.js`, `tests/ve/t_glosnosc.js` (nowy), `run.js`, `run.sh`, `PROJEKT.md` | Seria A3 krok 3: wyrównanie głośności (−14/−16 LUFS, dwa przebiegi loudnorm), pomiar głośności pliku po eksporcie. |
 | 2026-11-12 | 39 | `modules/videoeditor/ve-seria.js` (nowy), `ve-export.js`, `ve-core.js`, `ve-insp.js`, `ve-fx.js`, `ve-app.js`, `index.html`, `main.js`, `hub/index.html`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_seria.js` (nowy), `harness.js`, `run.js`, `run.sh`, `PROJEKT.md` | Seria B: eksport seryjny bitów z szablonu (bit, okładka, pola w napisach, formaty, fragment, folder). |
+| 2026-11-12 | 40 | `modules/videoeditor/ve-mini.js` (nowy), `index.html`, `ve-app.js`, `shared/lang/en.videoeditor.js`, `tests/ve/t_mapa.js` (nowy), `run.js`, `run.sh`, `PROJEKT.md` | Seria D: mapa projektu nad osią czasu, skrót G = edytor krzywych. |
 | 2026-11-07 | 33 | `modules/videoeditor/ve-kdr.js`, `ve-kln.js`, `ve-rytm.js` (nowe), `ve-crv.js`, `ve-tl.js`, `ve-core.js`, `ve-app.js`, `ve-insp.js`, `ve-render.js`, `index.html`, `converter/video.js`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_szuflada.js`, `t_linia.js`, `t_krzywe2.js`, `t_rytm.js` (nowe), `t_crv.js`, `t_scen.js`, `run.sh`, `PROJEKT.md` | Seria C: szuflada, linia na klipie, głośność z klatkami, edytor krzywych 2.0, automatyka z rytmu; poprawka podglądu po przewinięciu. |
 
 ## 10. Zmiany we wspólnych plikach
@@ -807,6 +821,7 @@ konfiguracja repozytorium) — plik, co zmieniono i po co. Ułatwia łączenie z
 | 2026-11-12 | `hub/index.html` | Etap 39: `"pickDir"` dopisane na końcu listy `OKE` (polecenia Video Editora). | Eksport seryjny. |
 | 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 39: 44 tłumaczenia na końcu. | Interfejs po angielsku. |
 | 2026-11-12 | `README.txt` | Etap 39: akapit na końcu (eksport seryjny). | Instrukcja dla użytkownika. |
+| 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 40: 3 tłumaczenia na końcu. | Interfejs po angielsku. |
 | 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 38: 7 tłumaczeń na końcu. | Interfejs po angielsku. |
 | 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 37: 15 tłumaczeń na końcu. | Interfejs po angielsku. |
 | 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 36: 11 tłumaczeń na końcu (pole „Koder” i komunikaty). | Interfejs po angielsku. |

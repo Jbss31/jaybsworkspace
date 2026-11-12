@@ -76,6 +76,7 @@ textarea{resize:vertical}
 #status #st4{margin-left:auto;opacity:.75;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #tlwrap{margin:0 6px 2px;position:relative;min-height:0;overflow:hidden;display:flex;flex-direction:column}
 #tl{width:100%;flex:1 1 0;height:0;min-height:0;display:block;outline:none}
+#tlmini{flex:1 1 160px;min-width:120px;height:22px;display:block;cursor:grab;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.12);margin:0 6px} /* mapa projektu (w pasku nad osią) */
 #crv{flex:none;height:210px;display:none;flex-direction:column;border-top:1px solid var(--hi)}#crv.on{display:flex}
 #crvh{display:flex;gap:6px;align-items:center;padding:2px 6px;background:var(--pg);font-size:calc(11px*var(--fs,1));color:var(--tx);flex:none}
 #crvh select{max-width:170px}#crvh input{width:66px;text-align:right}
@@ -123,7 +124,7 @@ body[data-theme="10"]{text-shadow:0 0 5px #ff9a0055}
  <span class="sp"></span>
  <div class="grp"><span class="gl">WIDOK</span>
  <button id="blay1" title="Układ: duża oś czasu">▤</button><button id="blay2" title="Układ: duży podgląd">▣</button>
- <button id="bcrv" title="Edytor krzywych automatyzacji (pod osią czasu)">Krzywe</button></div>
+ <button id="bcrv" title="Edytor krzywych automatyzacji (pod osią czasu) (G)">Krzywe</button></div>
  <div class="grp">
  <button data-ico="help" id="bhelp" title="Skróty klawiszowe"></button>
  <button data-ico="film" id="bexp" class="pri" title="Eksport MP4 / GIF (Ctrl+E)">Eksport</button><button data-ico="film" id="bser" title="Eksport seryjny: osobny film z każdego bitu (ten projekt jako szablon)">Seria</button></div>
@@ -175,6 +176,7 @@ body[data-theme="10"]{text-shadow:0 0 5px #ff9a0055}
 <script src="ve-export.js"></script>
 <script src="ve-seria.js"></script>
 <script src="ve-crv.js"></script>
+<script src="ve-mini.js"></script>
 <script src="ve-kdr.js"></script>
 <script src="ve-kln.js"></script>
 <script src="ve-rytm.js"></script>

@@ -213,9 +213,14 @@ function analizaPliku(file) {
   // (ciemny, gasnący obraz - np. fajerwerki w cichym miejscu - zmienia się mało, ale się zmienia; seed 426577, 2026-11-12)
   const raw2 = cp.execFileSync(H.FF, ["-v", "error", "-i", file, "-vf", "scale=256:144:flags=area,format=gray", "-f", "rawvideo", "-"], { maxBuffer: 1 << 28 });
   const f2 = 256 * 144, zm = i => { let c = 0; for (let k = 0; k < f2; k++) if (Math.abs(raw2[i * f2 + k] - raw2[(i - 1) * f2 + k]) >= 2) c++; return c; };
-  let maxRun = 0, run = 0; d.forEach((x, j) => { if (x < .05 && zm(j + 1) === 0) { run++; maxRun = Math.max(maxRun, run); } else run = 0; });
+  let maxRun = 0, run = 0, runAt = 0; d.forEach((x, j) => { if (x < .05 && zm(j + 1) === 0) { run++; if (run > maxRun) { maxRun = run; runAt = j + 1 - run; } } else run = 0; });
   const mean = []; for (let i = 0; i < n; i++) { let x = 0; for (let k = 0; k < fsz; k++) x += raw[i * fsz + k]; mean.push(x / fsz); }
-  return { codec: v.codec_name, w: v.width, h: v.height, frames: +v.nb_read_frames || n, fps: v.r_frame_rate, dur: +(j.format || {}).duration || 0, audio: a ? a.codec_name : null, diffs: d, frozenRun: maxRun, czarne: mean.filter(x => x < 2).length };
+  return { codec: v.codec_name, w: v.width, h: v.height, frames: +v.nb_read_frames || n, fps: v.r_frame_rate, dur: +(j.format || {}).duration || 0, audio: a ? a.codec_name : null, diffs: d, frozenRun: maxRun, frozenAt: runAt, czarne: mean.filter(x => x < 2).length };
+}
+// najgłośniejsza próbka dźwięku pliku w przedziale [t0, t1] s (dB; -Infinity = cisza) - np. czy obraz stoi, bo w dźwięku jest cisza
+function glosnoscMax(file, t0, t1) {
+  const r = cp.spawnSync(H.FF, ["-hide_banner", "-nostdin", "-ss", String(Math.max(0, t0)), "-t", String(Math.max(.05, t1 - t0)), "-i", file, "-vn", "-af", "volumedetect", "-f", "null", "-"], { encoding: "utf8" });
+  const m = /max_volume: (-?[\d.]+|-inf) dB/.exec(r.stderr || ""); return m ? (m[1] === "-inf" ? -Infinity : +m[1]) : null;
 }
 // klatka pliku (PNG) do porównań i arkuszy
 function klatka(file, n, out) { cp.execFileSync(H.FF, ["-v", "error", "-y", "-i", file, "-vf", `select=eq(n\\,${n})`, "-frames:v", "1", out]); return out; }
@@ -237,4 +242,4 @@ async function ustaw(ve, t, ms = 8000) {
   await ve.evaluate(() => { VE.rerender(); }); await new Promise(r => setTimeout(r, 250));
 }
 
-module.exports = { _eng: () => renamerEngine(), eksport, analizaPliku, klatka, zrzutPodgladu, ustaw, LOCAL, WZORCE, RAPORTY, lokalne, wybierz, probe, bpmFromName, rng, raportDir, zapisz, stamp, wzorzec, arkusz, sygnatura, bpmRenamer, zgodneTempo, maElectron, launchApp, veFrame, graj, ocenPlynnosc, ELECTRON };
+module.exports = { glosnoscMax, _eng: () => renamerEngine(), eksport, analizaPliku, klatka, zrzutPodgladu, ustaw, LOCAL, WZORCE, RAPORTY, lokalne, wybierz, probe, bpmFromName, rng, raportDir, zapisz, stamp, wzorzec, arkusz, sygnatura, bpmRenamer, zgodneTempo, maElectron, launchApp, veFrame, graj, ocenPlynnosc, ELECTRON };
