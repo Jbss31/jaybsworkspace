@@ -209,7 +209,11 @@ function analizaPliku(file) {
   const raw = cp.execFileSync(H.FF, ["-v", "error", "-i", file, "-vf", "scale=64:36,format=gray", "-f", "rawvideo", "-"], { maxBuffer: 1 << 28 });
   const fsz = 64 * 36, n = Math.floor(raw.length / fsz), d = [];
   for (let i = 1; i < n; i++) { let x = 0; for (let k = 0; k < fsz; k++) x += Math.abs(raw[i * fsz + k] - raw[(i - 1) * fsz + k]); d.push(x / fsz); }
-  let maxRun = 0, run = 0; for (const x of d) { if (x < .05) { run++; maxRun = Math.max(maxRun, run); } else run = 0; }
+  // „zamrożona” klatka = obraz nie zmienia się wcale: średnia zmiana < 0,05 w 64×36 ORAZ żaden piksel w 256×144 nie zmienił się o ≥ 2
+  // (ciemny, gasnący obraz - np. fajerwerki w cichym miejscu - zmienia się mało, ale się zmienia; seed 426577, 2026-11-12)
+  const raw2 = cp.execFileSync(H.FF, ["-v", "error", "-i", file, "-vf", "scale=256:144:flags=area,format=gray", "-f", "rawvideo", "-"], { maxBuffer: 1 << 28 });
+  const f2 = 256 * 144, zm = i => { let c = 0; for (let k = 0; k < f2; k++) if (Math.abs(raw2[i * f2 + k] - raw2[(i - 1) * f2 + k]) >= 2) c++; return c; };
+  let maxRun = 0, run = 0; d.forEach((x, j) => { if (x < .05 && zm(j + 1) === 0) { run++; maxRun = Math.max(maxRun, run); } else run = 0; });
   const mean = []; for (let i = 0; i < n; i++) { let x = 0; for (let k = 0; k < fsz; k++) x += raw[i * fsz + k]; mean.push(x / fsz); }
   return { codec: v.codec_name, w: v.width, h: v.height, frames: +v.nb_read_frames || n, fps: v.r_frame_rate, dur: +(j.format || {}).duration || 0, audio: a ? a.codec_name : null, diffs: d, frozenRun: maxRun, czarne: mean.filter(x => x < 2).length };
 }

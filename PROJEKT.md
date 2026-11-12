@@ -389,6 +389,11 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
   (13 kontroli): nazwy, pola w napisach, okładka (kolor kadru), 6 filmów (3 bity × projekt + Shorts), nazwy plików, długości 4/3/2,5 s, Shorts 1080×1920,
   napis różny dla bitów, szablon bez zmian, fragment. Środowisko testów (Chromium, Linux): przeglądarka uruchamiana z `LANG=C.UTF-8` — bez tego gubiła
   pliki z nazwami spoza ASCII (np. „“Night Drive”.wav”); na Windows bez znaczenia.
+  **Test u użytkownika (2026-11-12 21:18): 229 OK, 1 BŁĄD** — `t_seria` 13/13 OK na Windows. Błąd: `t_losowe` seed 426577 („eksport: 11 klatek bez
+  zmiany”) — odtworzony w chmurze na bitach użytkownika (`trap5`): w oknie eksportu 7,2–8,2 s widać tylko tryb „fireworks” w cichym miejscu, obraz prawie
+  czarny i gasnący — podgląd w tej chwili też czarny (eksport = podgląd), zmiany między klatkami są (9–278 pikseli w 256×144), tylko mniejsze niż próg testu.
+  **Fałszywy alarm testu, nie błąd programu.** Poprawiony test (`narzedzia.analizaPliku`): klatka „zamrożona” tylko wtedy, gdy żaden piksel (256×144) nie
+  zmienił się o ≥ 2 — sprawdzone, że prawdziwe zamrożenie nadal jest wykrywane (czarne 14 klatek, zatrzymany obraz 8). Seed 426577 + 3 nowe: OK.
 - Etap 38 (2026-11-12, seria A3 krok 3): **wyrównanie głośności.** Wyniki etapu 37 u użytkownika (13:09): 213 OK, 0 BŁĄD; H.265 na karcie działa
   (1 s 1080p ≈ 1 MB); karta 2,7× szybciej. W oknie eksportu pole **„Głośność”**: Bez zmian (domyślnie) / −14 LUFS (YouTube, Spotify, TikTok) /
   −16 LUFS (Apple Music, podcasty). `converter/video.js`: opcja `lufs` (−14/−16); przed kodowaniem pierwszy przebieg `loudnorm` mierzy dźwięk eksportu
