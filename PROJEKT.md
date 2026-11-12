@@ -19,7 +19,15 @@
 - **2 — gotowe ustawienia pod platformy** (YouTube 1080p/4K, Shorts/TikTok/Reels 1080×1920, Instagram 1080×1350 i 1080×1080) + **H.265** —
   ZROBIONE w etapie 37 (sekcja 4 „Etap 37”). Czeka na test u użytkownika.
 - **3 — wyrównanie głośności** (bez zmian / −14 LUFS / −16 LUFS, szczyty −1 dB, dwa przebiegi loudnorm; po eksporcie zmierzona głośność). Domyślnie WYŁĄCZONE.
-  ZROBIONE w etapie 38 (sekcja 4 „Etap 38”). Czeka na test u użytkownika. **Seria A3 zakończona** (kroki 0–3).
+  ZROBIONE w etapie 38 (sekcja 4 „Etap 38”). Test u użytkownika 2026-11-12 16:21: **217 OK, 0 BŁĄD** (−14 → −14,4 LUFS / −1,2 dBTP, −16 → −16,2 / −1,3).
+  **Seria A3 zakończona** (kroki 0–3). Do sprawdzenia przez użytkownika na ucho i oczami: eksport bitu z −14 LUFS, Shorts + H.265 w odtwarzaczu.
+- **NASTĘPNE (propozycja 2026-11-12, CZEKA NA AKCEPTACJĘ): seria B — eksport seryjny bitów z szablonu.** Projekt = szablon (obraz/tło, Visualizer+,
+  napisy, jeden klip audio oznaczony jako „Bit”); okno „Eksport seryjny”: lista bitów (pliki), z nazw w formacie Beat Renamera
+  „@jaybs 140 Cmin - “Tytuł”” program bierze tytuł / BPM / klucz / producenta (do poprawienia w liście), w napisach pola {tytuł} {bpm} {klucz}
+  {producent}; dla każdego bitu: podmiana bitu, długość filmu = długość bitu (klipy na całą oś się wydłużają), eksport z ustawieniami z okna
+  eksportu (platforma, kodek, koder, głośność) do wybranego folderu, nazwa wg wzoru; kolejka z postępem, pomijanie błędów, podsumowanie.
+  Wymaga małej zmiany w `main.js` (okno wyboru folderu + zgoda na zapis plików .mp4 tylko w tym folderze). Pytania do użytkownika w czacie.
+
 - Pomysł na później (czeka na odpowiedź użytkownika): eksport wielu bitów z jednego szablonu (obraz + Visualizer+ + napis „prod. …”).
 **Etap 35 (2026-11-12, życzenie użytkownika: „możesz usunąć zwykły visualizer, albo jego opcje przerzucić do jaybs audio visualizer”):**
 prosty klip „Visualizer” usunięty; stare projekty dostają Visualizer+ o podobnym wyglądzie; Visualizer+ dostał pozycję/skalę/obrót. Sekcja 4 „Etap 35”.
