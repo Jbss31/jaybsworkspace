@@ -13,6 +13,7 @@ const QUALITY_HEVC = { std: { crf: 25, preset: "fast" }, high: { crf: 22, preset
 const ABR_OK = [128, 192, 256, 320];
 const MAX_PIXELS = 3840 * 2160;
 const VENC = ["h264", "hevc"];
+const LUFS_OK = [-14, -16];
 // przestrzeń barw podana przez koder w oknie programu (WebCodecs decoderConfig.colorSpace) -> znaczniki w strumieniu (h264/hevc_metadata),
 // żeby odtwarzacze odczytały kolory tak, jak je zakodowano (bez znaczników zgadują - np. BT.601 zamiast BT.709 i kolory się przesuwają)
 const VC_PRIM = { bt709: 1, bt470bg: 5, smpte170m: 6, bt2020: 9, smpte432: 12 };
@@ -103,6 +104,8 @@ function createVideoExporter({ ffmpegPath, isMedia }) {
     if (o.vcolor !== undefined && o.vcolor !== null) vcolorArgs(o.vcolor); // rzuca błąd przy złych danych
     // vcodec: kodek pliku przy kodowaniu na procesorze ("h264" domyślnie, "hevc" = H.265 / x265); przy venc kodek wynika z venc
     if (o.vcodec !== undefined && !["h264", "hevc"].includes(o.vcodec)) throw new Error("Niepoprawny kodek wideo.");
+    // lufs: wyrównanie głośności do -14 / -16 LUFS (szczyty -1 dBTP), dwa przebiegi loudnorm; brak = bez zmian
+    if (o.lufs !== undefined && o.lufs !== null && !LUFS_OK.includes(o.lufs)) throw new Error("Niepoprawna głośność docelowa.");
     if (typeof o.out !== "string" || !path.isAbsolute(o.out) || !/\.mp4$/i.test(o.out)) throw new Error("Niepoprawna ścieżka pliku wyjściowego.");
     const dir = path.dirname(o.out);
     let st; try { st = fs.statSync(dir); } catch { throw new Error("Folder docelowy nie istnieje."); }
@@ -138,7 +141,7 @@ function createVideoExporter({ ffmpegPath, isMedia }) {
     const id = "v" + (++seq);
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jaybs-vid-"));
     if (!o.venc && o.vcodec === "hevc" && !c.hevc) throw new Error("Ten ffmpeg nie ma kodera H.265 (libx265) — wybierz H.264 albo kartę graficzną.");
-    const s = { id, venc: o.venc || null, vcolor: o.vcolor || null, vcodec: o.venc ? o.venc : (o.vcodec || "h264"), o: { w: o.w, h: o.h, fps: o.fps, q: o.q, abr: o.abr, frames: o.frames, start: o.start, out: o.out },
+    const s = { id, lufs: o.lufs != null ? o.lufs : null, ln: null, venc: o.venc || null, vcolor: o.vcolor || null, vcodec: o.venc ? o.venc : (o.vcodec || "h264"), o: { w: o.w, h: o.h, fps: o.fps, q: o.q, abr: o.abr, frames: o.frames, start: o.start, out: o.out },
       dir, audio: path.join(dir, "audio.bin"), audioBytes: 0, child: null, tmp: path.join(path.dirname(o.out), "." + path.basename(o.out) + ".jaybs-" + id + ".part"),
       written: 0, err: "", fail: null, closed: false, closeCode: null, cancelled: false, frameBytes: o.w * o.h * 4, waiters: [] };
     if (o.mix) s.mix = { items: o.mix.items.map(it => ({ path: it.path, in: it.in, d: it.d, at: it.at, speed: it.speed, vol: it.vol, fi: it.fi, fo: it.fo, rev: it.rev, env: it.env ? it.env.map(q => [q[0], q[1]]) : null })) };
@@ -235,18 +238,54 @@ function createVideoExporter({ ffmpegPath, isMedia }) {
     return { graph: parts.join(";"), paths, envs };
   }
 
-  function buildArgs(s, enc) {
-    const o = s.o, q = QUALITY[o.q];
-    const a = ["-hide_banner", "-y", "-loglevel", "error"];
-    if (s.venc) a.push("-thread_queue_size", "512", "-f", s.venc === "hevc" ? "hevc" : "h264", "-framerate", String(o.fps), "-i", "pipe:0");
-    else a.push("-f", "rawvideo", "-pix_fmt", "rgba", "-s", `${o.w}x${o.h}`, "-framerate", String(o.fps), "-i", "pipe:0");
+  // dźwięk eksportu: miks klipów (filter_complex -> [aout]) albo plik PCM z okna; norm = dodatkowy filtr (loudnorm) na końcu
+  function audioIn(s, a, norm) {
+    const o = s.o;
     if (s.mix) {
       const m = mixGraph(s);
       a.push("-f", "lavfi", "-t", n6(o.frames / o.fps), "-i", "anullsrc=r=48000:cl=stereo");
       for (const p of m.paths) a.push("-i", p);
       for (const e of m.envs) a.push("-f", "f32le", "-ar", String(ENV_RATE), "-ac", "1", "-i", e);
-      a.push("-filter_complex", m.graph, "-map", "0:v:0", "-map", "[aout]");
-    } else a.push("-ss", o.start.toFixed(6), "-t", (o.frames / o.fps).toFixed(6), "-i", s.audio, "-map", "0:v:0", "-map", "1:a:0");
+      a.push("-filter_complex", m.graph + (norm ? `;[aout]${norm}[aoutn]` : ""), "-map", "0:v:0", "-map", norm ? "[aoutn]" : "[aout]");
+    } else {
+      a.push("-ss", o.start.toFixed(6), "-t", (o.frames / o.fps).toFixed(6), "-i", s.audio, "-map", "0:v:0", "-map", "1:a:0");
+      if (norm) a.push("-filter:a", norm);
+    }
+  }
+  // drugi przebieg loudnorm: zmierzone wartości -> zmiana głośności liniowa (bez kompresji dynamiki, jeśli szczyty pozwalają)
+  // (szczyty -1,5 dBTP przed kodowaniem AAC: koder dodaje do ok. 0,5 dB, w pliku zostaje ok. -1 dBTP - sprawdzone testem t_glosnosc)
+  function lnFilter(s) {
+    const m = s.ln;
+    return `loudnorm=I=${s.lufs}:TP=-1.5:LRA=20:measured_I=${m.I}:measured_TP=${m.TP}:measured_LRA=${m.LRA}:measured_thresh=${m.thresh}:offset=${m.offset}:linear=true:print_format=none,aresample=48000`;
+  }
+  // pierwszy przebieg: pomiar głośności dźwięku eksportu (przed kodowaniem obrazu)
+  async function measureLoudness(s) {
+    const a = ["-hide_banner", "-nostdin", "-f", "lavfi", "-t", "0.1", "-i", "color=c=black:s=16x16:r=10"];
+    audioIn(s, a, `loudnorm=I=${s.lufs}:TP=-1.5:LRA=20:print_format=json`);
+    a.splice(a.indexOf("-map"), 2); // bez obrazu
+    a.push("-f", "null", "-");
+    const r = await run(ffmpegPath, a, 30 * 60000);
+    const j = /\{[^{}]*"input_i"[^{}]*\}/.exec(r.err || "");
+    if (!j) throw new Error("Nie udało się zmierzyć głośności. " + (r.err || "").split("\n").filter(Boolean).slice(-1)[0]);
+    const v = JSON.parse(j[0]), num = x => { const n = +x; return Number.isFinite(n) ? n : null; };
+    const I = num(v.input_i), TP = num(v.input_tp), LRA = num(v.input_lra), th = num(v.input_thresh), off = num(v.target_offset);
+    if (I === null || I < -70) return null; // cisza - nie ma czego wyrównywać
+    return { I, TP: TP === null ? 0 : TP, LRA: LRA === null ? 0 : LRA, thresh: th === null ? -70 : th, offset: off === null ? 0 : off };
+  }
+  // głośność gotowego pliku (EBU R128): zintegrowana LUFS i szczyt prawdziwy (dBTP)
+  async function fileLoudness(file) {
+    const r = await run(ffmpegPath, ["-hide_banner", "-nostdin", "-nostats", "-i", file, "-map", "0:a:0", "-af", "ebur128=peak=true", "-f", "null", "-"], 10 * 60000);
+    const e = r.err || "", sum = e.slice(e.lastIndexOf("Summary:"));
+    const I = /I:\s+(-?[\d.]+) LUFS/.exec(sum), P = /Peak:\s+(-?[\d.]+|-inf) dBFS/.exec(sum);
+    return I ? { lufs: +(+I[1]).toFixed(1), tp: P && P[1] !== "-inf" ? +(+P[1]).toFixed(1) : null } : null;
+  }
+
+  function buildArgs(s, enc) {
+    const o = s.o, q = QUALITY[o.q];
+    const a = ["-hide_banner", "-y", "-loglevel", "error"];
+    if (s.venc) a.push("-thread_queue_size", "512", "-f", s.venc === "hevc" ? "hevc" : "h264", "-framerate", String(o.fps), "-i", "pipe:0");
+    else a.push("-f", "rawvideo", "-pix_fmt", "rgba", "-s", `${o.w}x${o.h}`, "-framerate", String(o.fps), "-i", "pipe:0");
+    audioIn(s, a, s.ln ? lnFilter(s) : "");
     if (s.venc) {
       // obraz bez ponownego kodowania; znacznik hvc1 - H.265 odtwarzany też na Apple / w przeglądarkach
       // surowy strumień nie ma znaczników czasu: klatka N = N / kl./s (bez nich ffmpeg gubi dźwięk i skraca obraz)
@@ -273,6 +312,7 @@ function createVideoExporter({ ffmpegPath, isMedia }) {
     const s = get(id);
     if (s.child) throw new Error("Eksport już wystartował.");
     if (!s.gif && !s.mix && s.audioBytes < 16) throw new Error("Brak danych audio.");
+    if (!s.gif && s.lufs != null && !s.ln) s.ln = await measureLoudness(s);
     const args = s.gif ? gifArgs1(s) : buildArgs(s, (await capabilities()).encoder);
     const child = spawn(ffmpegPath, args, { windowsHide: true, stdio: ["pipe", "ignore", "pipe"] });
     s.child = child;
@@ -345,7 +385,8 @@ function createVideoExporter({ ffmpegPath, isMedia }) {
       let st; try { st = fs.statSync(s.tmp); } catch { throw new Error("Nie powstał plik wyjściowy."); }
       if (st.size < (s.gif ? 100 : 1000)) throw new Error("Plik wyjściowy jest pusty.");
       fs.renameSync(s.tmp, s.o.out);
-      return { ok: true, out: s.o.out, size: st.size };
+      const loud = s.gif ? null : await fileLoudness(s.o.out).catch(() => null);
+      return { ok: true, out: s.o.out, size: st.size, loud, norm: s.lufs != null ? (s.ln ? s.lufs : "cisza") : null };
     } finally { await cleanup(s); }
   }
 
@@ -357,7 +398,7 @@ function createVideoExporter({ ffmpegPath, isMedia }) {
     return true;
   }
 
-  return { capabilities, begin, audio, start, frame, finish, cancel, QUALITY, FPS_OK, ABR_OK, GIF_FPS_OK, VENC, _args: buildArgs, _mixGraph: mixGraph, _gifArgs: [gifArgs1, gifArgs2, gifArgs3] };
+  return { capabilities, begin, audio, start, frame, finish, cancel, QUALITY, FPS_OK, ABR_OK, GIF_FPS_OK, VENC, LUFS_OK, _fileLoudness: fileLoudness, _args: buildArgs, _mixGraph: mixGraph, _gifArgs: [gifArgs1, gifArgs2, gifArgs3] };
 }
 
 module.exports = { createVideoExporter, QUALITY, GIF_FPS_OK };

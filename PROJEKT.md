@@ -2,7 +2,7 @@
 
 > Plik roboczy dla kolejnych sesji z Claude. **Na początku każdej sesji przeczytaj go najpierw.**
 > Źródłem prawdy jest KOD w tym folderze, nie opisy z rozmów.
-> Ostatnia aktualizacja: 2026-11-12 — seria A3, krok 2: ustawienia pod platformy, H.265, dopasowanie proporcji (etap 37); krok 1: eksport przez kartę graficzną (etap 36, u użytkownika 3,2× szybciej); wcześniej krok 0: testy na komputerze użytkownika (`npm run test:ve`) + usunięty prosty Visualizer (etap 35); wcześniej 2026-11-07 (wieczór) — seria UI (etap 34: czytelność interfejsu, 4 kroki); wcześniej seria C (etap 33: C1–C4, nowa automatyzacja) + poprawka podglądu po przewinięciu; wcześniej etap 32b: beaty idą za przesuniętym klipem; etap 32: szybszy eksport (klatki źródła z ffmpeg po kolei); wcześniej seria B (etap 31) i etap 30/30c; gałąź `video-editor` w `F:\JAYBS-WORKSPACE\jaybsworkspace-video`.
+> Ostatnia aktualizacja: 2026-11-12 — seria A3 ZAKOŃCZONA: krok 3 wyrównanie głośności (etap 38); krok 2: ustawienia pod platformy, H.265, dopasowanie proporcji (etap 37); krok 1: eksport przez kartę graficzną (etap 36, u użytkownika 3,2× szybciej); wcześniej krok 0: testy na komputerze użytkownika (`npm run test:ve`) + usunięty prosty Visualizer (etap 35); wcześniej 2026-11-07 (wieczór) — seria UI (etap 34: czytelność interfejsu, 4 kroki); wcześniej seria C (etap 33: C1–C4, nowa automatyzacja) + poprawka podglądu po przewinięciu; wcześniej etap 32b: beaty idą za przesuniętym klipem; etap 32: szybszy eksport (klatki źródła z ffmpeg po kolei); wcześniej seria B (etap 31) i etap 30/30c; gałąź `video-editor` w `F:\JAYBS-WORKSPACE\jaybsworkspace-video`.
 > Praca nad Video Editorem wznowiona 2026-11-06 (etap 27: eksport GIF). Zacznij od sekcji 0 i sekcji 7 („Foldery i gałęzie”).
 > Sekcje 0–10: Video Editor (gałąź `video-editor`); sekcja 11: MIDI Extractor; sekcja 12: Image Converter (obie z `main`).
 
@@ -19,6 +19,7 @@
 - **2 — gotowe ustawienia pod platformy** (YouTube 1080p/4K, Shorts/TikTok/Reels 1080×1920, Instagram 1080×1350 i 1080×1080) + **H.265** —
   ZROBIONE w etapie 37 (sekcja 4 „Etap 37”). Czeka na test u użytkownika.
 - **3 — wyrównanie głośności** (bez zmian / −14 LUFS / −16 LUFS, szczyty −1 dB, dwa przebiegi loudnorm; po eksporcie zmierzona głośność). Domyślnie WYŁĄCZONE.
+  ZROBIONE w etapie 38 (sekcja 4 „Etap 38”). Czeka na test u użytkownika. **Seria A3 zakończona** (kroki 0–3).
 - Pomysł na później (czeka na odpowiedź użytkownika): eksport wielu bitów z jednego szablonu (obraz + Visualizer+ + napis „prod. …”).
 **Etap 35 (2026-11-12, życzenie użytkownika: „możesz usunąć zwykły visualizer, albo jego opcje przerzucić do jaybs audio visualizer”):**
 prosty klip „Visualizer” usunięty; stare projekty dostają Visualizer+ o podobnym wyglądzie; Visualizer+ dostał pozycję/skalę/obrót. Sekcja 4 „Etap 35”.
@@ -361,6 +362,14 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
     zamiast 22, „Dopasuj” = skala do klatek); `t_scen` nowa kontrola „podgląd w 3 s pokazuje właściwą klatkę źródła”.
   - Nie zrobione (świadomie): automatyka całej ścieżki (track keyframes) — klatki są na klipach; głośność w dB (skala liniowa jak suwak).
 
+- Etap 38 (2026-11-12, seria A3 krok 3): **wyrównanie głośności.** Wyniki etapu 37 u użytkownika (13:09): 213 OK, 0 BŁĄD; H.265 na karcie działa
+  (1 s 1080p ≈ 1 MB); karta 2,7× szybciej. W oknie eksportu pole **„Głośność”**: Bez zmian (domyślnie) / −14 LUFS (YouTube, Spotify, TikTok) /
+  −16 LUFS (Apple Music, podcasty). `converter/video.js`: opcja `lufs` (−14/−16); przed kodowaniem pierwszy przebieg `loudnorm` mierzy dźwięk eksportu
+  (ten sam miks klipów), w eksporcie drugi przebieg `loudnorm` z pomiarem, `linear=true` (zmiana głośności bez kompresji, gdy szczyty pozwalają;
+  inaczej loudnorm sam ogranicza szczyty), LRA 20, szczyty −1,5 dBTP przed AAC (koder AAC dodaje do ~0,5 dB → w pliku ok. −1 dBTP; z −1 wychodziło
+  −0,2 — znalezione testem). Cisza (I < −70) — bez wzmacniania. Po KAŻDYM eksporcie MP4 (także „Bez zmian”) okno pokazuje **„Głośność pliku: −14,4 LUFS ·
+  szczyt −1,2 dBTP”** (pomiar `ebur128` gotowego pliku, jak LUFS Meter). W trakcie: „Pomiar głośności…”. Test `t_glosnosc` (4 kontrole, w środowisku Claude
+  z prawdziwymi ścieżkami plików): bez zmian = pomiar pliku; −14 → −14,4 LUFS / −1,2 dBTP; −16 → −16,2 / −1,3; cisza.
 - Etap 37 (2026-11-12, seria A3 krok 2): **ustawienia pod platformy, H.265, inne proporcje.** Wyniki etapu 36 u użytkownika (12:26):
   203 OK, 0 BŁĄD; 1080p / 5 s: karta 2,5 s (59 kl./s), procesor 8,1 s — **3,2×**; kolory z karty = jak z procesora (różnica RGB 2,3 vs 2,2 / 255).
   W oknie eksportu (MP4): **„Ustawienie”**: Własne / YouTube 1080p (16:9, Maksymalna, AAC 320) / YouTube 4K / Shorts·TikTok·Reels 1080×1920 (Wysoka,
@@ -724,6 +733,7 @@ Cel: Claude testuje sam, użytkownik sprawdza tylko na końcu serii zmian.
 | 2026-11-12 | 35 | `package.json`, `tests/ve/run.js` (nowy), `tests/ve/harness.js`, `tests/ve/narzedzia.js`, `tests/ve/t_gif.js`, `t_vz.js`, `t_vz_miks.js`, `t_viz_stary.js` (nowy), `run.sh`, `modules/videoeditor/ve-core.js`, `ve-vz.js`, `ve-render.js`, `ve-insp.js`, `ve-app.js`, `index.html`, `ve-viz.js` (usunięty), `README.txt`, `PROJEKT.md` | Testy na Windows w prawdziwym programie (`npm run test:ve`); prosty Visualizer usunięty (stare projekty → Visualizer+), Visualizer+ z pozycją/skalą/obrotem. |
 | 2026-11-12 | 36 | `modules/videoeditor/ve-export.js`, `converter/video.js`, `shared/lang/en.videoeditor.js`, `tests/ve/t_koder.js` (nowy), `t_ui2.js`, `t_gif.js`, `run.js`, `run.sh`, `PROJEKT.md` | Seria A3 krok 1: eksport przez kartę graficzną (WebCodecs H.264 → ffmpeg bez ponownego kodowania), wybór kodera, awaryjnie procesor. |
 | 2026-11-12 | 37 | `modules/videoeditor/ve-export.js`, `converter/video.js`, `shared/lang/en.videoeditor.js`, `tests/ve/t_presety.js` (nowy), `run.js`, `run.sh`, `PROJEKT.md` | Seria A3 krok 2: ustawienia pod platformy, H.265 (karta i x265), czarne pasy / wypełnienie przy innych proporcjach. |
+| 2026-11-12 | 38 | `modules/videoeditor/ve-export.js`, `converter/video.js`, `shared/lang/en.videoeditor.js`, `tests/ve/t_glosnosc.js` (nowy), `run.js`, `run.sh`, `PROJEKT.md` | Seria A3 krok 3: wyrównanie głośności (−14/−16 LUFS, dwa przebiegi loudnorm), pomiar głośności pliku po eksporcie. |
 | 2026-11-07 | 33 | `modules/videoeditor/ve-kdr.js`, `ve-kln.js`, `ve-rytm.js` (nowe), `ve-crv.js`, `ve-tl.js`, `ve-core.js`, `ve-app.js`, `ve-insp.js`, `ve-render.js`, `index.html`, `converter/video.js`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_szuflada.js`, `t_linia.js`, `t_krzywe2.js`, `t_rytm.js` (nowe), `t_crv.js`, `t_scen.js`, `run.sh`, `PROJEKT.md` | Seria C: szuflada, linia na klipie, głośność z klatkami, edytor krzywych 2.0, automatyka z rytmu; poprawka podglądu po przewinięciu. |
 
 ## 10. Zmiany we wspólnych plikach
@@ -759,6 +769,8 @@ konfiguracja repozytorium) — plik, co zmieniono i po co. Ułatwia łączenie z
 | 2026-11-12 | `converter/video.js` | Etap 36: tryb `venc` (`h264`/`hevc`): wejście z gotowym strumieniem z okna programu (porcje: 4 bajty liczby klatek + dane, maks. 64 MB, liczba klatek sprawdzana), `-c:v copy` + `setts`, `-tag:v hvc1` dla H.265. Bez `venc` działa jak dotąd. | Eksport przez kartę graficzną. |
 | 2026-11-12 | `converter/video.js` | Etap 36b: opcja `vcolor` (przestrzeń barw z kodera karty → `h264_metadata`/`hevc_metadata` w łańcuchu `-bsf:v`), sprawdzana listą dozwolonych wartości. | Prawidłowe kolory w pliku z karty graficznej. |
 | 2026-11-12 | `converter/video.js` | Etap 37: `vcodec: "hevc"` (x265 na procesorze, `QUALITY_HEVC`, `-tag:v hvc1`), `capabilities().hevc`. | H.265 w eksporcie. |
+| 2026-11-12 | `converter/video.js` | Etap 38: opcja `lufs` (−14/−16), `audioIn()` (wspólne wejścia dźwięku eksportu i pomiaru), `measureLoudness()` (1. przebieg loudnorm), `lnFilter()` (2. przebieg), `fileLoudness()` (ebur128 gotowego pliku, wynik w `finish`: `loud`, `norm`). | Wyrównanie i pomiar głośności. |
+| 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 38: 7 tłumaczeń na końcu. | Interfejs po angielsku. |
 | 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 37: 15 tłumaczeń na końcu. | Interfejs po angielsku. |
 | 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 36: 11 tłumaczeń na końcu (pole „Koder” i komunikaty). | Interfejs po angielsku. |
 | 2026-11-07 | `shared/lang/en.videoeditor.js` | Etap 33: ok. 90 tłumaczeń na końcu (szuflada, linia, edytor krzywych, menu suwaka, automatyka z rytmu). | Interfejs po angielsku. |

@@ -42,7 +42,8 @@ function range(mode){
  return[0,dur];
 }
 VE.exportRange=range;
-let lastFmt="mp4",lastEnc="auto",lastPreset="custom",lastVc="h264",lastFit="fit";
+let lastFmt="mp4",lastEnc="auto",lastPreset="custom",lastVc="h264",lastFit="fit",lastLufs="off";
+const fmtDb=v=>(v<0?"−":"")+Math.abs(v).toFixed(1).replace(".",",");
 const ratioTxt=(w,h)=>{const g=(a,b)=>b?g(b,a%b):a,d=g(w,h),a=w/d,b=h/d;return a<=32&&b<=32?a+":"+b:(w/h).toFixed(2)+":1"};
 /* ---------- koder obrazu: karta graficzna (WebCodecs) albo procesor (ffmpeg x264) ----------
    Karta graficzna: klatka zostaje w pamięci karty, koder sprzętowy (NVENC / AMF / Quick Sync przez przeglądarkę) robi z niej H.264,
@@ -94,6 +95,7 @@ VE.openExport=async function(){
  const fp=row("Klatki/s",sel(VE.FPS.map(f=>[String(f),f+" kl./s"]),String(p.fps)));
  const q=row("Jakość",sel([["std","Standard (CRF 20)"],["high","Wysoka (CRF 17)"],["max","Maksymalna (CRF 14, wolno)"]],"high"));
  const ab=row("Dźwięk",sel([["128","AAC 128 kb/s"],["192","AAC 192 kb/s"],["256","AAC 256 kb/s"],["320","AAC 320 kb/s"]],"256"));
+ const ln=row("Głośność",sel([["off","Bez zmian"],["-14","−14 LUFS (YouTube, Spotify, TikTok)"],["-16","−16 LUFS (Apple Music, podcasty)"]],lastLufs));ln.id="xln";
  const vc=row("Kodek",sel([["h264","H.264 (działa wszędzie)"],["hevc","H.265 (mniejszy plik)"]],lastVc));vc.id="xvc";
  const fit=row("Dopasowanie",sel([["fit","Cały obraz (czarne pasy)"],["fill","Wypełnij kadr (przytnij brzegi)"]],lastFit));fit.id="xfit";
  const en=row("Koder",sel([["auto","Automatycznie (karta graficzna, jeśli jest)"],["gpu","Karta graficzna (szybko)"],["cpu","Procesor (najwyższa jakość, wolniej)"]],lastEnc));en.id="xenc";
@@ -118,7 +120,7 @@ VE.openExport=async function(){
  applyPreset();
  const upd=()=>{
   const gif=fm.value==="gif";
-  for(const el of [pr,rs,fp,q,ab,vc,en])el.parentNode.style.display=gif?"none":"";
+  for(const el of [pr,rs,fp,q,ab,ln,vc,en])el.parentNode.style.display=gif?"none":"";
   fit.parentNode.style.display="none";info3.style.display="none";
   for(const el of [gw,gf])el.parentNode.style.display=gif?"":"none";
   info2.textContent="";
@@ -147,12 +149,12 @@ VE.openExport=async function(){
   else info2.textContent=`Koder: procesor (${X}, najwyższa jakość)`;
  };
  let updN=0;
- [fm,rg,gw,gf,en,vc,fit].forEach(s=>s.onchange=upd);
+ [fm,rg,gw,gf,en,vc,fit,ln].forEach(s=>s.onchange=upd);
  [rs,fp,q,ab].forEach(s=>s.onchange=()=>{toCustom();upd()});upd();
  const go=await VE.modal("Eksport wideo (MP4 / GIF)",body,[{label:"Anuluj",val:false},{label:"Eksportuj…",val:true,pri:true}]);
  if(!go)return;
- upd();lastFmt=fm.value;lastEnc=en.value;lastPreset=pr.value;lastVc=vc.value;lastFit=fit.value;
- return runExport({fmt:VE.expInfo.fmt,w:VE.expInfo.sz.w,h:VE.expInfo.sz.h,fps:VE.expInfo.fps,q:q.value,abr:+ab.value,enc:en.value,vc:vc.value,fit:VE.expInfo.fit,r0:VE.expInfo.r[0],r1:VE.expInfo.r[1]});
+ upd();lastFmt=fm.value;lastEnc=en.value;lastPreset=pr.value;lastVc=vc.value;lastFit=fit.value;lastLufs=ln.value;
+ return runExport({fmt:VE.expInfo.fmt,w:VE.expInfo.sz.w,h:VE.expInfo.sz.h,fps:VE.expInfo.fps,q:q.value,abr:+ab.value,enc:en.value,vc:vc.value,fit:VE.expInfo.fit,lufs:ln.value==="off"?null:+ln.value,r0:VE.expInfo.r[0],r1:VE.expInfo.r[1]});
 };
 
 async function runExport(o){
@@ -170,7 +172,7 @@ async function runExport(o){
  // koder obrazu: karta graficzna (WebCodecs) albo procesor (ffmpeg)
  const gpu=!gif&&o.enc!=="cpu"&&await VE.gpuEncOk(o);
  let gpuFail=null;
- const box=E("div","mbody"),st=E("div","xst"),tmEl=E("div","xtm"),encEl=E("div","xtm xenc"),bar=E("div","xbar"),fill=E("i");bar.append(fill);tmEl.style.opacity=encEl.style.opacity=".75";box.append(bar,st,tmEl,encEl);
+ const box=E("div","mbody"),st=E("div","xst"),tmEl=E("div","xtm"),encEl=E("div","xtm xenc"),lufsEl=E("div","xtm xlufs"),bar=E("div","xbar"),fill=E("i");bar.append(fill);tmEl.style.opacity=encEl.style.opacity=".75";box.append(bar,st,tmEl,encEl,lufsEl);
  let cancel=false;
  const ui=VE.modalHold("Eksport trwa…",box,[{label:"Anuluj eksport",fn:()=>{cancel=true;st.textContent="Anulowanie…"},keep:true}]);
  VE.exporting=true;document.body.classList.add("exporting");
@@ -180,8 +182,9 @@ async function runExport(o){
   say("Przygotowanie…");
   if(!gif)encEl.textContent=gpu?(o.vc==="hevc"?"Koder: karta graficzna (H.265)":"Koder: karta graficzna (H.264)"):(o.vc==="hevc"?"Koder: procesor (x265)":"Koder: procesor (x264)");
   const b=gif?await VE.rpc("begin",[{fmt:"gif",out,w:o.w,h:o.h,fps:o.fps,frames}])
-   :await VE.rpc("begin",[Object.assign({out,w:o.w,h:o.h,fps:o.fps,q:o.q,abr:o.abr,frames,start:0,mix:{items:VE.audioItems(o.r0,o.r1)}},gpu?{venc:o.vc==="hevc"?"hevc":"h264",vcolor:await VE.gpuEncColor(o)}:(o.vc==="hevc"?{vcodec:"hevc"}:{}))]);
+   :await VE.rpc("begin",[Object.assign({out,w:o.w,h:o.h,fps:o.fps,q:o.q,abr:o.abr,frames,start:0,mix:{items:VE.audioItems(o.r0,o.r1)}},o.lufs!=null?{lufs:o.lufs}:{},gpu?{venc:o.vc==="hevc"?"hevc":"h264",vcolor:await VE.gpuEncColor(o)}:(o.vc==="hevc"?{vcodec:"hevc"}:{}))]);
   sess=b.id;
+  if(o.lufs!=null&&!gif)say("Pomiar głośności…");
   await VE.rpc("start",[sess]);
   const OC=document.createElement("canvas");OC.width=o.w;OC.height=o.h;
   // karta graficzna: płótno w pamięci karty (bez odczytu pikseli); procesor: płótno do częstego odczytu
@@ -243,7 +246,10 @@ async function runExport(o){
    const r=await VE.rpc("finish",[sess]);sess=null;
    if(!r||!r.ok)throw new Error("Koder nie zakończył pracy.");
    fill.style.width="100%";ok=true;VE.lastOut=r.out;
-   finalMsg=`Gotowe: ${r.out}\n${(r.size/1048576).toFixed(1)} MB · ${frames} klatek · ${xfmt(frames/o.fps)}`;tmTxt(frames);VE.lastEnc=gif?"":gpu?"gpu":"cpu";
+   finalMsg=`Gotowe: ${r.out}\n${(r.size/1048576).toFixed(1)} MB · ${frames} klatek · ${xfmt(frames/o.fps)}`;
+   // głośność gotowego pliku (jak w LUFS Meter) - osobna linia
+   if(r.loud){lufsEl.textContent=r.loud.tp!=null?`Głośność pliku: ${fmtDb(r.loud.lufs)} LUFS · szczyt ${fmtDb(r.loud.tp)} dBTP`:`Głośność pliku: ${fmtDb(r.loud.lufs)} LUFS`;if(r.norm==="cisza")lufsEl.textContent+=" · (cisza - bez wyrównania)"}
+   VE.lastLoud=r.loud||null;tmTxt(frames);VE.lastEnc=gif?"":gpu?"gpu":"cpu";
   }
  }catch(e){
   if(sess)await VE.rpc("cancel",[sess]).catch(()=>{});sess=null;

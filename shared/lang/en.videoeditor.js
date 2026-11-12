@@ -396,5 +396,14 @@ JI18N.add("en",{
 "Koder: karta graficzna (H.265)":"Encoder: graphics card (H.265)",
 "Koder: procesor (x265)":"Encoder: processor (x265)",
 "Koder: procesor (x265, najwyższa jakość)":"Encoder: processor (x265, best quality)",
-"Ten ffmpeg nie ma kodera H.265 (libx265) — wybierz H.264 albo kartę graficzną.":"This ffmpeg has no H.265 encoder (libx265) — choose H.264 or the graphics card."
+"Ten ffmpeg nie ma kodera H.265 (libx265) — wybierz H.264 albo kartę graficzną.":"This ffmpeg has no H.265 encoder (libx265) — choose H.264 or the graphics card.",
+// eksport: wyrównanie głośności (seria A3, krok 3, 2026-11-12)
+"Bez zmian":"Unchanged",
+"−14 LUFS (YouTube, Spotify, TikTok)":"−14 LUFS (YouTube, Spotify, TikTok)",
+"−16 LUFS (Apple Music, podcasty)":"−16 LUFS (Apple Music, podcasts)",
+"Pomiar głośności…":"Measuring loudness…",
+"Głośność pliku: {0} LUFS · szczyt {1} dBTP":"File loudness: {0} LUFS · peak {1} dBTP",
+"Głośność pliku: {0} LUFS":"File loudness: {0} LUFS",
+"Głośność pliku: {0} LUFS · szczyt {1} dBTP · (cisza - bez wyrównania)":"File loudness: {0} LUFS · peak {1} dBTP · (silence - not normalised)",
+"Nie udało się zmierzyć głośności. {0}":"Could not measure the loudness. {0}"
 },"pl");
