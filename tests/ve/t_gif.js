@@ -23,9 +23,9 @@ const gifDirs = () => fs.readdirSync(os.tmpdir()).filter(f => f.startsWith("jayb
   let st = await vis();
   c.ok(!st.gw && !st.gf && /Klipów dźwiękowych/.test(st.info), "domyślnie MP4: opcje GIF ukryte", st);
   await ve.selectOption("#xfm", "gif"); await P.waitForTimeout(80); st = await vis();
-  c.ok(st.gw && st.gf && st.hidden === 5 && /^Wynik: GIF 480×270 · 15 kl\./.test(st.info) && /zapętlony\nBez dźwięku\./.test(st.info), "GIF: szerokość 480, 15 kl./s, bez dźwięku; opcje MP4 ukryte", st);
+  c.ok(st.gw && st.gf && st.hidden === 8 && /^Wynik: GIF 480×270 · 15 kl\./.test(st.info) && /zapętlony\nBez dźwięku\./.test(st.info), "GIF: szerokość 480, 15 kl./s, bez dźwięku; opcje MP4 ukryte", st);
   // cały projekt = 46 s -> ostrzeżenie o długim GIF z szacunkiem
-  await ve.selectOption(".ovl .mbox select >> nth=1", "all"); await P.waitForTimeout(50); st = await vis();
+  await ve.selectOption("#xrg", "all"); await P.waitForTimeout(50); st = await vis();
   c.ok(/⚠ Długi GIF: plik może mieć nawet ok\. \d+ MB \(zależy od treści\)/.test(st.info), "zakres > 30 s: ostrzeżenie z szacunkiem rozmiaru", st.info);
   await ve.selectOption("#xgw", "proj"); await P.waitForTimeout(50); st = await vis();
   c.ok(/GIF 1920×1080/.test(st.info), "„Jak w projekcie” = 1920×1080 (limit 1920 px)", st.info);
@@ -33,7 +33,7 @@ const gifDirs = () => fs.readdirSync(os.tmpdir()).filter(f => f.startsWith("jayb
   // 2. eksport GIF 1-3 s (przez wideo + Visualizer+), 480 px, 15 kl./s
   for (const f of fs.readdirSync(H.OUT)) if (/\.(gif|mp4|part)$/.test(f)) fs.unlinkSync(path.join(H.OUT, f));
   await ve.evaluate(() => { VE.proj.ioIn = 1; VE.proj.ioOut = 3; VE.redraw(); });
-  await open(); await ve.selectOption("#xfm", "gif"); await ve.selectOption(".ovl .mbox select >> nth=1", "io");
+  await open(); await ve.selectOption("#xfm", "gif"); await ve.selectOption("#xrg", "io");
   const t0 = Date.now(); await ve.locator(".ovl .mbox button", { hasText: /Eksportuj/ }).click();
   let sawPal = false;
   for (let i = 0; i < 600; i++) { const t = await ve.evaluate(() => { const x = document.querySelector(".ovl .xst"); return { t: x ? x.textContent : "", ex: !!VE.exporting }; }); if (/palety/.test(t.t)) sawPal = true; if (!t.ex && /zakończony|Gotowe|Błąd|nie powiódł/.test(t.t + await ve.evaluate(() => (document.querySelector(".ovl .mbox") || {}).textContent || ""))) break; await P.waitForTimeout(100); }
@@ -61,7 +61,7 @@ const gifDirs = () => fs.readdirSync(os.tmpdir()).filter(f => f.startsWith("jayb
   // 3. okno pamięta ostatni format (GIF) w tej sesji
   await open(); c.ok((await ve.$eval("#xfm", e => e.value)) === "gif", "okno eksportu pamięta ostatni format (GIF)");
   // 4. anulowanie w trakcie: brak pliku i plików tymczasowych
-  await ve.selectOption(".ovl .mbox select >> nth=1", "all"); await ve.selectOption("#xgw", "320");
+  await ve.selectOption("#xrg", "all"); await ve.selectOption("#xgw", "320");
   for (const f of fs.readdirSync(H.OUT)) if (f.endsWith(".gif")) fs.unlinkSync(path.join(H.OUT, f));
   await ve.locator(".ovl .mbox button", { hasText: /Eksportuj/ }).click();
   await ve.waitForFunction(() => /Klatka \d+/.test((document.querySelector(".ovl .xst") || {}).textContent || ""), null, { timeout: 60000 });
@@ -72,7 +72,7 @@ const gifDirs = () => fs.readdirSync(os.tmpdir()).filter(f => f.startsWith("jayb
   await ve.locator(".ovl .mbox button", { hasText: "Zamknij" }).click();
   // 5. MP4 nadal działa (krótki eksport 1-2 s)
   await ve.evaluate(() => { VE.proj.ioOut = 2; });
-  await open(); await ve.selectOption("#xfm", "mp4"); await ve.selectOption(".ovl .mbox select >> nth=1", "io"); await ve.selectOption(".ovl .mbox select >> nth=2", "480");
+  await open(); await ve.selectOption("#xfm", "mp4"); await ve.selectOption("#xrg", "io"); await ve.selectOption("#xrs", "480");
   await ve.locator(".ovl .mbox button", { hasText: /Eksportuj/ }).click();
   await ve.waitForFunction(() => !VE.exporting && /zakończony|Błąd|nie powiódł/i.test((document.querySelector(".ovl .mbox") || {}).textContent || ""), null, { timeout: 240000 }).catch(() => {});
   const mp4 = fs.readdirSync(H.OUT).filter(f => f.endsWith(".mp4"));

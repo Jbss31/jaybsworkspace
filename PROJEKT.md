@@ -2,7 +2,7 @@
 
 > Plik roboczy dla kolejnych sesji z Claude. **Na początku każdej sesji przeczytaj go najpierw.**
 > Źródłem prawdy jest KOD w tym folderze, nie opisy z rozmów.
-> Ostatnia aktualizacja: 2026-11-12 (noc) — seria A3, krok 1: eksport przez kartę graficzną (etap 36); wcześniej krok 0: testy na komputerze użytkownika (`npm run test:ve`) + usunięty prosty Visualizer (etap 35); wcześniej 2026-11-07 (wieczór) — seria UI (etap 34: czytelność interfejsu, 4 kroki); wcześniej seria C (etap 33: C1–C4, nowa automatyzacja) + poprawka podglądu po przewinięciu; wcześniej etap 32b: beaty idą za przesuniętym klipem; etap 32: szybszy eksport (klatki źródła z ffmpeg po kolei); wcześniej seria B (etap 31) i etap 30/30c; gałąź `video-editor` w `F:\JAYBS-WORKSPACE\jaybsworkspace-video`.
+> Ostatnia aktualizacja: 2026-11-12 — seria A3, krok 2: ustawienia pod platformy, H.265, dopasowanie proporcji (etap 37); krok 1: eksport przez kartę graficzną (etap 36, u użytkownika 3,2× szybciej); wcześniej krok 0: testy na komputerze użytkownika (`npm run test:ve`) + usunięty prosty Visualizer (etap 35); wcześniej 2026-11-07 (wieczór) — seria UI (etap 34: czytelność interfejsu, 4 kroki); wcześniej seria C (etap 33: C1–C4, nowa automatyzacja) + poprawka podglądu po przewinięciu; wcześniej etap 32b: beaty idą za przesuniętym klipem; etap 32: szybszy eksport (klatki źródła z ffmpeg po kolei); wcześniej seria B (etap 31) i etap 30/30c; gałąź `video-editor` w `F:\JAYBS-WORKSPACE\jaybsworkspace-video`.
 > Praca nad Video Editorem wznowiona 2026-11-06 (etap 27: eksport GIF). Zacznij od sekcji 0 i sekcji 7 („Foldery i gałęzie”).
 > Sekcje 0–10: Video Editor (gałąź `video-editor`); sekcja 11: MIDI Extractor; sekcja 12: Image Converter (obie z `main`).
 
@@ -16,7 +16,8 @@
   WebCodecs u użytkownika: H.264 sprzętowo TAK, H.265 sprzętowo TAK (programowo NIE).
 - **1 — kodowanie obrazu na karcie graficznej** — ZROBIONE w etapie 36 (sekcja 4 „Etap 36”). Czeka na pomiar u użytkownika (`npm run test:ve`,
   test `t_koder`: czas eksportu karta vs procesor) i na jego test w programie.
-- **2 — gotowe ustawienia pod platformy** (YouTube 1080p/4K, Shorts/TikTok/Reels 1080×1920, Instagram 1080×1350 i 1080×1080) + **H.265**.
+- **2 — gotowe ustawienia pod platformy** (YouTube 1080p/4K, Shorts/TikTok/Reels 1080×1920, Instagram 1080×1350 i 1080×1080) + **H.265** —
+  ZROBIONE w etapie 37 (sekcja 4 „Etap 37”). Czeka na test u użytkownika.
 - **3 — wyrównanie głośności** (bez zmian / −14 LUFS / −16 LUFS, szczyty −1 dB, dwa przebiegi loudnorm; po eksporcie zmierzona głośność). Domyślnie WYŁĄCZONE.
 - Pomysł na później (czeka na odpowiedź użytkownika): eksport wielu bitów z jednego szablonu (obraz + Visualizer+ + napis „prod. …”).
 **Etap 35 (2026-11-12, życzenie użytkownika: „możesz usunąć zwykły visualizer, albo jego opcje przerzucić do jaybs audio visualizer”):**
@@ -360,6 +361,15 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
     zamiast 22, „Dopasuj” = skala do klatek); `t_scen` nowa kontrola „podgląd w 3 s pokazuje właściwą klatkę źródła”.
   - Nie zrobione (świadomie): automatyka całej ścieżki (track keyframes) — klatki są na klipach; głośność w dB (skala liniowa jak suwak).
 
+- Etap 37 (2026-11-12, seria A3 krok 2): **ustawienia pod platformy, H.265, inne proporcje.** Wyniki etapu 36 u użytkownika (12:26):
+  203 OK, 0 BŁĄD; 1080p / 5 s: karta 2,5 s (59 kl./s), procesor 8,1 s — **3,2×**; kolory z karty = jak z procesora (różnica RGB 2,3 vs 2,2 / 255).
+  W oknie eksportu (MP4): **„Ustawienie”**: Własne / YouTube 1080p (16:9, Maksymalna, AAC 320) / YouTube 4K / Shorts·TikTok·Reels 1080×1920 (Wysoka,
+  AAC 256) / Instagram 4:5 (1080×1350) / Instagram 1:1; kl./s jak w projekcie (24–60, inaczej 30); rozdzielczość „Z ustawienia (W×H)”; ręczna zmiana
+  rozdzielczości / kl./s / jakości / dźwięku przełącza na „Własne”. **„Kodek”**: H.264 (działa wszędzie) / H.265 (mniejszy plik) — karta: WebCodecs
+  `hvc1.1.6.L…` (ok. 60 % przepływności H.264), procesor: x265 (CRF 25/22/19, `-tag:v hvc1`; `capabilities().hevc` sprawdza, czy ffmpeg ma libx265).
+  **„Dopasowanie”** (tylko gdy proporcje wyniku ≠ projektu): Cały obraz (czarne pasy) / Wypełnij kadr (przytnij brzegi) — klatka rysowana w proporcjach
+  projektu na osobnym płótnie i wpasowana/przycięta; ostrzeżenie „Proporcje inne niż w projekcie (16:9 → 9:16) …”. Test `t_presety` (9 kontroli; w programie
+  +1: H.265 na karcie): pola, Shorts z pasami (plik 1080×1920, czarne pasy, obraz w środku), Shorts wypełniony, H.265 x265 (hevc + hvc1 + dźwięk).
 - Etap 36 (2026-11-12, seria A3 krok 1): **eksport przez kartę graficzną.** W oknie eksportu pole „Koder”: Automatycznie (domyślnie; karta,
   jeśli koduje taki obraz, inaczej procesor) / Karta graficzna / Procesor (x264, jak dotąd). Karta: klatka rysowana na płótnie bez odczytu pikseli
   (bez `getImageData`), `VideoFrame` → `VideoEncoder` (WebCodecs, `prefer-hardware`, H.264 High, poziom wg rozmiaru: 4.0/4.2/5.1/5.2, bitrate zmienny
@@ -713,6 +723,7 @@ Cel: Claude testuje sam, użytkownik sprawdza tylko na końcu serii zmian.
 | 2026-11-07 | 34 | `modules/videoeditor/ve-render.js`, `ve-tl.js`, `ve-insp.js`, `ve-app.js`, `ve-core.js`, `ve-media.js`, `index.html`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_ui1.js`, `t_ui2.js` (nowe), `t_motywy.js`, `run.sh`, `PROJEKT.md` | Seria UI: klatka od razu w podglądzie, zwijanie sekcji, fx na klipie, czytelna oś czasu, pasek w grupach, pasek osi i stanu, karty efektów. |
 | 2026-11-12 | 35 | `package.json`, `tests/ve/run.js` (nowy), `tests/ve/harness.js`, `tests/ve/narzedzia.js`, `tests/ve/t_gif.js`, `t_vz.js`, `t_vz_miks.js`, `t_viz_stary.js` (nowy), `run.sh`, `modules/videoeditor/ve-core.js`, `ve-vz.js`, `ve-render.js`, `ve-insp.js`, `ve-app.js`, `index.html`, `ve-viz.js` (usunięty), `README.txt`, `PROJEKT.md` | Testy na Windows w prawdziwym programie (`npm run test:ve`); prosty Visualizer usunięty (stare projekty → Visualizer+), Visualizer+ z pozycją/skalą/obrotem. |
 | 2026-11-12 | 36 | `modules/videoeditor/ve-export.js`, `converter/video.js`, `shared/lang/en.videoeditor.js`, `tests/ve/t_koder.js` (nowy), `t_ui2.js`, `t_gif.js`, `run.js`, `run.sh`, `PROJEKT.md` | Seria A3 krok 1: eksport przez kartę graficzną (WebCodecs H.264 → ffmpeg bez ponownego kodowania), wybór kodera, awaryjnie procesor. |
+| 2026-11-12 | 37 | `modules/videoeditor/ve-export.js`, `converter/video.js`, `shared/lang/en.videoeditor.js`, `tests/ve/t_presety.js` (nowy), `run.js`, `run.sh`, `PROJEKT.md` | Seria A3 krok 2: ustawienia pod platformy, H.265 (karta i x265), czarne pasy / wypełnienie przy innych proporcjach. |
 | 2026-11-07 | 33 | `modules/videoeditor/ve-kdr.js`, `ve-kln.js`, `ve-rytm.js` (nowe), `ve-crv.js`, `ve-tl.js`, `ve-core.js`, `ve-app.js`, `ve-insp.js`, `ve-render.js`, `index.html`, `converter/video.js`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_szuflada.js`, `t_linia.js`, `t_krzywe2.js`, `t_rytm.js` (nowe), `t_crv.js`, `t_scen.js`, `run.sh`, `PROJEKT.md` | Seria C: szuflada, linia na klipie, głośność z klatkami, edytor krzywych 2.0, automatyka z rytmu; poprawka podglądu po przewinięciu. |
 
 ## 10. Zmiany we wspólnych plikach
@@ -747,6 +758,8 @@ konfiguracja repozytorium) — plik, co zmieniono i po co. Ułatwia łączenie z
 | 2026-11-12 | `README.txt` | Etap 35: zdania o prostym klipie „Visualizer” zastąpione informacją o zamianie na Visualizer+; akapit na końcu (testy, Visualizer+ transformacja). | Instrukcja dla użytkownika. |
 | 2026-11-12 | `converter/video.js` | Etap 36: tryb `venc` (`h264`/`hevc`): wejście z gotowym strumieniem z okna programu (porcje: 4 bajty liczby klatek + dane, maks. 64 MB, liczba klatek sprawdzana), `-c:v copy` + `setts`, `-tag:v hvc1` dla H.265. Bez `venc` działa jak dotąd. | Eksport przez kartę graficzną. |
 | 2026-11-12 | `converter/video.js` | Etap 36b: opcja `vcolor` (przestrzeń barw z kodera karty → `h264_metadata`/`hevc_metadata` w łańcuchu `-bsf:v`), sprawdzana listą dozwolonych wartości. | Prawidłowe kolory w pliku z karty graficznej. |
+| 2026-11-12 | `converter/video.js` | Etap 37: `vcodec: "hevc"` (x265 na procesorze, `QUALITY_HEVC`, `-tag:v hvc1`), `capabilities().hevc`. | H.265 w eksporcie. |
+| 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 37: 15 tłumaczeń na końcu. | Interfejs po angielsku. |
 | 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 36: 11 tłumaczeń na końcu (pole „Koder” i komunikaty). | Interfejs po angielsku. |
 | 2026-11-07 | `shared/lang/en.videoeditor.js` | Etap 33: ok. 90 tłumaczeń na końcu (szuflada, linia, edytor krzywych, menu suwaka, automatyka z rytmu). | Interfejs po angielsku. |
 | 2026-11-07 | `README.txt` | Etap 33: akapit na końcu (nowa automatyzacja). | Instrukcja dla użytkownika. |

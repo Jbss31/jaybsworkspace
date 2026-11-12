@@ -191,8 +191,8 @@ async function eksport(ve, o) {
   for (const f of fs.readdirSync(H.OUT)) if (f.endsWith(ext) || f.endsWith(".part")) fs.unlinkSync(path.join(H.OUT, f));
   await ve.evaluate(([a, b]) => { VE.proj.ioIn = a; VE.proj.ioOut = b; VE.redraw(); }, [o.t0, o.t1]);
   await ve.click("#bexp"); await ve.waitForSelector("#xfm");
-  await ve.selectOption("#xfm", fmt); await ve.selectOption(".ovl .mbox select >> nth=1", "io");
-  if (fmt === "mp4") await ve.selectOption(".ovl .mbox select >> nth=2", o.res || "480");
+  await ve.selectOption("#xfm", fmt); await ve.selectOption("#xrg", "io");
+  if (fmt === "mp4") await ve.selectOption("#xrs", o.res || "480");
   else { await ve.selectOption("#xgw", o.gw || "320"); if (o.gf) await ve.selectOption("#xgf", String(o.gf)); }
   const t0 = Date.now();
   await ve.locator(".ovl .mbox button", { hasText: /Eksportuj|Export/ }).click();

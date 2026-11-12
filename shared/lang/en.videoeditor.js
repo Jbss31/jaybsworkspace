@@ -380,5 +380,21 @@ JI18N.add("en",{
 "Koder: procesor (x264, najwyższa jakość)":"Encoder: processor (x264, best quality)",
 "Koder: karta graficzna (H.264)":"Encoder: graphics card (H.264)",
 "Średnio na klatkę: wczytanie klatek źródła {0} ms · render {1} ms · kodowanie (karta) {2} ms · czekanie na koder {3} ms":"Average per frame: source frame loading {0} ms · render {1} ms · encoding (card) {2} ms · waiting for encoder {3} ms",
-"Koder karty graficznej zgłosił błąd — eksport ponowiony na procesorze.":"The graphics card encoder reported an error — export restarted on the processor."
+"Koder karty graficznej zgłosił błąd — eksport ponowiony na procesorze.":"The graphics card encoder reported an error — export restarted on the processor.",
+// eksport: ustawienia pod platformy, H.265, dopasowanie proporcji (seria A3, krok 2, 2026-11-12)
+"Ustawienie":"Preset",
+"Własne":"Custom",
+"Z ustawienia ({0}×{1})":"From the preset ({0}×{1})",
+"Kodek":"Codec",
+"H.264 (działa wszędzie)":"H.264 (plays everywhere)",
+"H.265 (mniejszy plik)":"H.265 (smaller file)",
+"Cały obraz (czarne pasy)":"Whole picture (black bars)",
+"Wypełnij kadr (przytnij brzegi)":"Fill the frame (crop the edges)",
+"⚠ Proporcje inne niż w projekcie ({0} → {1}): obraz wypełni kadr, brzegi zostaną przycięte.":"⚠ Aspect ratio differs from the project ({0} → {1}): the picture will fill the frame, edges will be cropped.",
+"⚠ Proporcje inne niż w projekcie ({0} → {1}): cały obraz z czarnymi pasami.":"⚠ Aspect ratio differs from the project ({0} → {1}): whole picture with black bars.",
+"Koder: karta graficzna (H.265, ok. {0} Mb/s)":"Encoder: graphics card (H.265, approx. {0} Mb/s)",
+"Koder: karta graficzna (H.265)":"Encoder: graphics card (H.265)",
+"Koder: procesor (x265)":"Encoder: processor (x265)",
+"Koder: procesor (x265, najwyższa jakość)":"Encoder: processor (x265, best quality)",
+"Ten ffmpeg nie ma kodera H.265 (libx265) — wybierz H.264 albo kartę graficzną.":"This ffmpeg has no H.265 encoder (libx265) — choose H.264 or the graphics card."
 },"pl");

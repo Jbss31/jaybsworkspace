@@ -8,6 +8,8 @@ const path = require("path");
 
 const FPS_OK = [24, 25, 30, 48, 50, 60];
 const QUALITY = { std: { crf: 20, preset: "medium", bpp: 0.07 }, high: { crf: 17, preset: "slow", bpp: 0.12 }, max: { crf: 14, preset: "slower", bpp: 0.2 } };
+// H.265 (x265) na procesorze: CRF o ok. 5 wyżej daje podobną jakość jak x264 przy wyraźnie mniejszym pliku; preset o stopień szybszy (x265 jest wolny)
+const QUALITY_HEVC = { std: { crf: 25, preset: "fast" }, high: { crf: 22, preset: "medium" }, max: { crf: 19, preset: "slow" } };
 const ABR_OK = [128, 192, 256, 320];
 const MAX_PIXELS = 3840 * 2160;
 const VENC = ["h264", "hevc"];
@@ -63,6 +65,7 @@ function createVideoExporter({ ffmpegPath, isMedia }) {
       return r.code === 0;
     };
     for (const enc of ["libx264", "libopenh264", "h264_mf"]) { if (await probe(enc)) { c.encoder = enc; break; } }
+    c.hevc = await probe("libx265"); // H.265 na procesorze (opcjonalnie)
     const a = await run(ffmpegPath, ["-hide_banner", "-nostdin", "-f", "lavfi", "-i", "sine=frequency=440:duration=0.3", "-c:a", "aac", "-f", "null", "-"], 30000);
     c.aac = a.code === 0;
     c.ok = !!c.encoder && c.aac;
@@ -98,6 +101,8 @@ function createVideoExporter({ ffmpegPath, isMedia }) {
     // venc: obraz zakodowany już w oknie programu (WebCodecs, karta graficzna) - strumień H.264 / H.265 (Annex B); ffmpeg tylko łączy go z dźwiękiem
     if (o.venc !== undefined && !VENC.includes(o.venc)) throw new Error("Niepoprawny koder obrazu.");
     if (o.vcolor !== undefined && o.vcolor !== null) vcolorArgs(o.vcolor); // rzuca błąd przy złych danych
+    // vcodec: kodek pliku przy kodowaniu na procesorze ("h264" domyślnie, "hevc" = H.265 / x265); przy venc kodek wynika z venc
+    if (o.vcodec !== undefined && !["h264", "hevc"].includes(o.vcodec)) throw new Error("Niepoprawny kodek wideo.");
     if (typeof o.out !== "string" || !path.isAbsolute(o.out) || !/\.mp4$/i.test(o.out)) throw new Error("Niepoprawna ścieżka pliku wyjściowego.");
     const dir = path.dirname(o.out);
     let st; try { st = fs.statSync(dir); } catch { throw new Error("Folder docelowy nie istnieje."); }
@@ -132,7 +137,8 @@ function createVideoExporter({ ffmpegPath, isMedia }) {
     validate(o);
     const id = "v" + (++seq);
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jaybs-vid-"));
-    const s = { id, venc: o.venc || null, vcolor: o.vcolor || null, o: { w: o.w, h: o.h, fps: o.fps, q: o.q, abr: o.abr, frames: o.frames, start: o.start, out: o.out },
+    if (!o.venc && o.vcodec === "hevc" && !c.hevc) throw new Error("Ten ffmpeg nie ma kodera H.265 (libx265) — wybierz H.264 albo kartę graficzną.");
+    const s = { id, venc: o.venc || null, vcolor: o.vcolor || null, vcodec: o.venc ? o.venc : (o.vcodec || "h264"), o: { w: o.w, h: o.h, fps: o.fps, q: o.q, abr: o.abr, frames: o.frames, start: o.start, out: o.out },
       dir, audio: path.join(dir, "audio.bin"), audioBytes: 0, child: null, tmp: path.join(path.dirname(o.out), "." + path.basename(o.out) + ".jaybs-" + id + ".part"),
       written: 0, err: "", fail: null, closed: false, closeCode: null, cancelled: false, frameBytes: o.w * o.h * 4, waiters: [] };
     if (o.mix) s.mix = { items: o.mix.items.map(it => ({ path: it.path, in: it.in, d: it.d, at: it.at, speed: it.speed, vol: it.vol, fi: it.fi, fo: it.fo, rev: it.rev, env: it.env ? it.env.map(q => [q[0], q[1]]) : null })) };
@@ -252,7 +258,8 @@ function createVideoExporter({ ffmpegPath, isMedia }) {
       return a;
     }
     a.push("-vf", "scale=flags=bicubic+accurate_rnd+full_chroma_int:out_color_matrix=bt709:out_range=tv,format=yuv420p");
-    if (enc === "libx264") a.push("-c:v", "libx264", "-preset", q.preset, "-crf", String(q.crf), "-profile:v", "high");
+    if (s.vcodec === "hevc") { const qh = QUALITY_HEVC[o.q] || QUALITY_HEVC.high; a.push("-c:v", "libx265", "-preset", qh.preset, "-crf", String(qh.crf), "-tag:v", "hvc1", "-x265-params", "log-level=error"); }
+    else if (enc === "libx264") a.push("-c:v", "libx264", "-preset", q.preset, "-crf", String(q.crf), "-profile:v", "high");
     else { const kbps = Math.max(2000, Math.round(o.w * o.h * o.fps * q.bpp * 1.4 / 1000)); a.push("-c:v", enc, "-b:v", kbps + "k"); }
     a.push("-g", String(o.fps * 2), "-bf", "2",
       "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",

@@ -14,7 +14,7 @@ const H = require("./harness"), N = require("./narzedzia"), fs = require("fs"), 
   c.ok(sup.wc && gpuOk, ELECTRON ? "karta graficzna koduje H.264 (WebCodecs, sprzętowo)" : "WebCodecs H.264 dostępny (tu: koder programowy zamiast karty)", sup);
   // okno eksportu: pole „Koder” i informacja, który zostanie użyty
   await ve.click("#bexp"); await ve.waitForSelector("#xenc");
-  await ve.selectOption(".ovl .mbox select >> nth=2", "480"); await P.waitForTimeout(400);
+  await ve.selectOption("#xrs", "480"); await P.waitForTimeout(400);
   const info = await ve.evaluate(() => [...document.querySelectorAll(".ovl .xinfo")].map(e => e.textContent).join("\n"));
   c.ok(/Koder: karta graficzna \(H\.264, ok\. \d+ Mb\/s\)/.test(info), "okno eksportu: „Koder: karta graficzna (H.264, … Mb/s)”", info);
   await ve.selectOption("#xenc", "cpu"); await P.waitForTimeout(100);
@@ -25,7 +25,7 @@ const H = require("./harness"), N = require("./narzedzia"), fs = require("fs"), 
     for (const f of fs.readdirSync(H.OUT)) if (f.endsWith(".mp4")) fs.unlinkSync(path.join(H.OUT, f));
     await ve.evaluate(io => { VE.proj.ioIn = io[0]; VE.proj.ioOut = io[1]; }, io);
     await ve.click("#bexp"); await ve.waitForSelector("#xenc"); await ve.selectOption("#xfm", "mp4");
-    await ve.selectOption(".ovl .mbox select >> nth=1", "io"); await ve.selectOption(".ovl .mbox select >> nth=2", res); await ve.selectOption("#xenc", k);
+    await ve.selectOption("#xrg", "io"); await ve.selectOption("#xrs", res); await ve.selectOption("#xenc", k);
     const t0 = Date.now(); await ve.locator(".ovl .mbox button", { hasText: /Eksportuj/ }).click();
     await ve.waitForFunction(() => !VE.exporting && /zakończony|Błąd|nie powiódł/i.test((document.querySelector(".ovl .mbox") || {}).textContent || ""), null, { timeout: 600000, polling: 200 }).catch(() => { });
     const msg = await ve.evaluate(() => (document.querySelector(".ovl .mbox") || {}).textContent || ""), sek = (Date.now() - t0) / 1000;

@@ -81,7 +81,7 @@ const H = require("./harness"), fs = require("fs"), cp = require("child_process"
   await ve.evaluate(() => { VE.proj.ioIn = 5; VE.proj.ioOut = 8; VE.redraw(); });
   for (const f of fs.readdirSync(H.OUT)) if (f.endsWith(".mp4")) fs.unlinkSync(H.OUT + "/" + f);
   await ve.click("#bexp"); await ve.waitForSelector(".ovl .mbox select");
-  const sels = await ve.$$(".ovl .mbox select"); await sels[1].selectOption("io"); await sels[2].selectOption("480"); // [0] = Format (MP4 domyślnie)
+  const sels = await ve.$$(".ovl .mbox select"); await ve.selectOption("#xrg", "io"); await ve.selectOption("#xrs", "480"); // [0] = Format (MP4 domyślnie)
   await ve.locator(".ovl .mbox button", { hasText: /Eksportuj/ }).click();
   await ve.waitForFunction(() => !VE.exporting && document.querySelector(".ovl .mbox") && /zakończony|Błąd|błąd|nie powiódł/i.test(document.querySelector(".ovl .mbox").textContent), null, { timeout: 240000 }).catch(() => {});
   const msg = await ve.evaluate(() => (document.querySelector(".ovl .mbox") || {}).textContent || "");
