@@ -4,6 +4,7 @@
 "use strict";
 const fs = require("fs");
 const path = require("path");
+const STEMS = require("./stems");   // Stem Extractor (rozdzielanie ścieżek)
 
 const BP_MODEL = path.join(__dirname, "models", "basic-pitch", "nmp.onnx");
 // nazwy wejścia/wyjść modelu Basic Pitch (jak w basic_pitch/inference.py); gdyby się różniły, dobieramy po kształcie
@@ -13,6 +14,8 @@ const N_SAMPLES = 43844, MAX_BATCH = 64;
 
 function register({ ipcMain, dialog, app, getWin }) {
   let ort = null, ortErr = "", bp = null, bpLoading = null;
+  let stems = null;
+  const st = () => stems || (stems = STEMS.create({ app, dialog, getWin, utilityProcess: require("electron").utilityProcess }));
   const made = new Set();   // pliki zapisane przez moduł (tylko je wolno pokazać w folderze)
 
   function loadOrt() {
@@ -81,6 +84,16 @@ function register({ ipcMain, dialog, app, getWin }) {
           made.add(p);
           return { ok: true, value: p };
         }
+        // ---------- Stem Extractor ----------
+        case "stemModels": return { ok: true, value: await st().models() };
+        case "stemDownload": return { ok: true, value: st().download(String(args[0])) };
+        case "stemDownloadCancel": return { ok: true, value: st().downloadCancel() };
+        case "stemPick": return { ok: true, value: await st().pick(String(args[0])) };
+        case "stemStart": return { ok: true, value: st().start(args[0], args[1], String(args[2]), String(args[3] || "gpu")) };
+        case "stemPoll": return { ok: true, value: st().poll() };
+        case "stemCancel": return { ok: true, value: st().cancel() };
+        case "stemRead": return { ok: true, value: st().read(String(args[0])) };
+        case "stemSave": return { ok: true, value: await st().save(args[0], String(args[1] || "")) };
         default: return { ok: false, err: "Nieznana funkcja" };
       }
     } catch (err) { return { ok: false, err: String(err && err.message || err) }; }

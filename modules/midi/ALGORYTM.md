@@ -74,3 +74,39 @@ początku późniejszej. Przy tym samym ticku najpierw wyłączenia nut, potem w
 `core.test.js` (w sesji): poprawność okien i czasu klatek (błąd ≤ 128 próbek), nuty z syntetycznych map (akord, nuta bez
 początku, zakres, próg, krótka przerwa), wydajność (5 min skrajnego szumu: ~0,2 s), zapis MIDI odczytany z powrotem
 (tempo, ticki, skracanie nachodzących nut).
+
+## 7. Stem Extractor — rozdzielanie na ścieżki (`core/demucs.js`, `midi/stems-worker.js`)
+
+**Modele** (licencja MIT; wagi: Meta, Défossez i in., „Hybrid Transformers for Music Source Separation”, ICASSP 2023;
+eksport ONNX z STFT/iSTFT w środku grafu: StemSplitio, MIT):
+| Tryb | Pliki | Rozmiar | Wyjście |
+|---|---|---|---|
+| Szybki | `htdemucs_fp16weights.onnx` | ~166 MB | wszystkie 4 ścieżki z jednego modelu |
+| Dokładny | `htdemucs_ft_{drums,bass,other,vocals}_fp16weights.onnx` | 4 × ~166 MB | z modelu *k* bierzemy tylko ścieżkę *k* (wagi „bag” 1/0) |
+
+Wagi zapisane w fp16, obliczenia w fp32 (bez problemów fp16 na GPU).
+
+**Interfejs modelu:** wejście `mix` `[1, 2, 343980]` float32 (stereo, 44,1 kHz, 7,8 s), wyjście `stems` `[1, 4, 2, 343980]`,
+kolejność: perkusja, bas, reszta, wokal.
+
+**Algorytm (odtworzony z `demucs/separate.py` i `demucs/apply.py`, MIT):**
+1. Dźwięk 44,1 kHz stereo (mono → ten sam kanał dwa razy).
+2. Normalizacja całości: `ref = (L+R)/2`, `x = (x − mean(ref)) / std(ref)` (odchylenie nieobciążone; dla ciszy std = 1).
+3. Odcinki: `SEG = 343980`, krok `STRIDE = floor(0,75 · SEG) = 257985` (nakładka 25%), początki `0, STRIDE, 2·STRIDE, … < długość`.
+   Odcinek o długości `len = min(długość − offset, SEG)` jest **wyśrodkowany** w oknie modelu: start = `offset − floor((SEG − len)/2)`,
+   próbki spoza nagrania = 0. Z wyniku modelu bierzemy `len` próbek od pozycji `floor((SEG − len)/2)`.
+4. Wagi trójkątne: `w = [1, 2, …, SEG/2, SEG − SEG/2, …, 1] / max` (transition_power = 1). Wynik = Σ w·wyjście / Σ w.
+5. Odwrócenie normalizacji dla każdej ścieżki: `y · std + mean`.
+6. Zapis: WAV 32-bit float, 44,1 kHz, stereo (`wavEncode`).
+
+**Uruchamianie:** onnxruntime-node w osobnym procesie (Electron `utilityProcess`). Najpierw DirectML (GPU, Windows; opcje
+`enableMemPattern: false`, `executionMode: sequential`), przy błędzie tworzenia sesji albo wyniku z NaN → CPU (wszystkie rdzenie)
+z komunikatem dla użytkownika. Modele w trybie Dokładnym ładowane po kolei (mniej pamięci). Postęp = liczba przetworzonych
+odcinków × modeli; szacowany czas = średni czas odcinka × pozostałe. Anulowanie = zakończenie procesu.
+
+**Pomiar jakości:** `sdr(ref, est) = 10·log10(Σ ref² / Σ (ref − est)²)` (SDR bez dopasowania filtrem; do porównań modeli na tym
+samym zestawie).
+
+**Testy (w sesji Claude):** model-atrapa (podział 10/20/30/40%) przez cały potok dla długości 1000 próbek … 73 s, obu trybów:
+błąd ≤ 6·10⁻⁸; proces w tle z prawdziwym onnxruntime i atrapą modelu ONNX: obie ścieżki trybów, postęp, pliki WAV.
+

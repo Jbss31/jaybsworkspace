@@ -90,7 +90,37 @@ const D={
  "That shortcut is fixed for: ":"Ten skrót jest na stałe przypisany do: ","Taken from: ":"Zabrano z: ",
  "Shortcut cleared.":"Skrót usunięty.","Defaults restored.":"Przywrócono domyślne.",
  "Click, then press a new key combination":"Kliknij, a potem naciśnij nową kombinację","This shortcut is fixed":"Ten skrót jest stały",
- "Restore the default for this action":"Przywróć domyślny skrót tej akcji"
+ "Restore the default for this action":"Przywróć domyślny skrót tej akcji",
+ /* Stem Extractor (widok STEMS) */
+ "Mode":"Tryb","FAST":"SZYBKI","ACCURATE":"DOKŁADNY","SEPARATE ▶":"ROZDZIEL ▶","DEVICE":"URZĄDZENIE",
+ "Fast: one model (HTDemucs), about 4× quicker, slightly lower quality":"Szybki: jeden model (HTDemucs), ok. 4× szybciej, trochę słabsza jakość",
+ "Accurate: four specialist models (HTDemucs ft), best quality, about 4× slower":"Dokładny: cztery modele-specjaliści (HTDemucs ft), najlepsza jakość, ok. 4× wolniej",
+ "Split the sample into vocals, drums, bass and other":"Rozdziel sampel na wokal, perkusję, bas i resztę",
+ "Where the separation runs: graphics card (GPU) or processor (CPU)":"Gdzie działa rozdzielanie: karta graficzna (GPU) czy procesor (CPU)",
+ "Download the model once from the internet (Hugging Face). Only the model is downloaded – your audio never leaves this computer.":"Pobierz model raz z internetu (Hugging Face). Pobierany jest tylko model – Twoje audio nigdy nie opuszcza tego komputera.",
+ "Download":"Pobierz","I have the files…":"Mam te pliki…",
+ "Point to model files (.onnx) you already have on disk, e.g. on a computer without internet":"Wskaż pliki modelu (.onnx), które masz już na dysku, np. na komputerze bez internetu",
+ "Stop now":"Zatrzymaj teraz","Cancel":"Anuluj",
+ "ORIGINAL":"ORYGINAŁ","Solo – listen to this track only":"Solo – słuchaj tylko tej ścieżki","Mute this track":"Wycisz tę ścieżkę",
+ "Volume":"Głośność","Click to jump to this place":"Kliknij, żeby przejść w to miejsce",
+ "Send this stem to note analysis (NOTES view)":"Wyślij tę ścieżkę do analizy nut (widok NOTES)",
+ "Drums have no pitch – note analysis works for melodies, bass and chords":"Perkusja nie ma wysokości dźwięku – analiza nut działa dla melodii, basu i akordów",
+ "Save this stem as a WAV file":"Zapisz tę ścieżkę jako plik WAV",
+ "Play / pause (Space)":"Odtwarzaj / pauza (Spacja)","Play":"Odtwarzaj","Stop":"Stop","Stop and go back to the start":"Zatrzymaj i wróć na początek",
+ "Save all four stems as WAV files into one folder":"Zapisz wszystkie cztery ścieżki jako pliki WAV w jednym folderze","Export all WAV":"Eksportuj wszystkie WAV",
+ "Stem separation only works inside the Jaybs Workspace app.":"Rozdzielanie ścieżek działa tylko w programie Jaybs Workspace.",
+ "Fast mode needs a one-time download of its model ({0}). After that everything works offline.":"Tryb szybki wymaga jednorazowego pobrania modelu ({0}). Potem wszystko działa bez internetu.",
+ "Accurate mode needs a one-time download of its four models ({0}). After that everything works offline.":"Tryb dokładny wymaga jednorazowego pobrania czterech modeli ({0}). Potem wszystko działa bez internetu.",
+ "Starting…":"Uruchamianie…","GPU":"GPU","CPU (slower)":"CPU (wolniej)",
+ "Downloading the model… {0} of {1}":"Pobieranie modelu… {0} z {1}","Model download failed: {0}":"Nie udało się pobrać modelu: {0}",
+ "Loading the model… ({0})":"Wczytywanie modelu… ({0})",
+ "Separating: part {0} of {1} · about {2} s left · {3}":"Rozdzielanie: część {0} z {1} · zostało ok. {2} s · {3}",
+ "Stems ready in {0} s ({1}{2}).":"Ścieżki gotowe w {0} s ({1}{2}).","the graphics card failed, finished on the processor":"karta graficzna zawiodła, dokończono na procesorze",
+ "Separation cancelled.":"Rozdzielanie anulowane.","Separation failed: {0}":"Rozdzielanie nie powiodło się: {0}",
+ "Vocals":"Wokal","Drums":"Perkusja","Bass":"Bas","Other":"Reszta",
+ "Saved {0} file(s) to: {1}":"Zapisano plików: {0} w: {1}",
+ "play / pause (STEMS view)":"odtwarzaj / pauza (widok STEMS)",
+ "graphics card error, continuing on the processor":"błąd karty graficznej, kontynuuję na procesorze"
 };
 JI18N.add("pl",D);
 })();

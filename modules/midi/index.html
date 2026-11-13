@@ -30,6 +30,7 @@ input[type=range]{accent-color:var(--pacc);width:110px}
 #stage{position:relative;min-height:0;background:var(--lcdbg);color:var(--lcd);overflow:hidden}
 .view{position:absolute;inset:0;display:none}
 .view.on{display:block}
+#detbar[hidden]{display:none}
 /* NOTES: piano roll z mapą cieplną (roll.js) */
 #roll{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:16px;cursor:pointer;background:color-mix(in srgb,var(--lcdbg) 55%,transparent)}
@@ -38,15 +39,25 @@ input[type=range]{accent-color:var(--pacc);width:110px}
 .empty span{max-width:560px;opacity:.9}
 .empty .box{background:var(--lcdbg);border:2px dashed var(--hi);border-radius:var(--r);padding:18px 22px;display:flex;flex-direction:column;gap:6px;align-items:center}
 #stage.over .empty .box{border-color:var(--lacc);color:var(--lacc)}
-/* STEMS: cztery ścieżki (podgląd układu) */
-#stems{padding:10px;display:none;grid-template-rows:repeat(4,minmax(0,1fr)) auto;gap:6px}
-#stems.on{display:grid}
-.stem{display:grid;grid-template-columns:110px auto auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 8px;background:var(--pg);color:var(--tx)}
-.stem .n{font-weight:bold;letter-spacing:2px;color:var(--pacc)}
-.stem .w{height:100%;min-height:24px;background:var(--lcdbg);
- background-image:repeating-linear-gradient(90deg,color-mix(in srgb,var(--lcd) 10%,transparent) 0 1px,transparent 1px 40px)}
-.stem button{padding:2px 8px}
-#stemnote{text-align:center;padding:6px;opacity:.9}
+/* STEMS: rozdzielanie ścieżek (stems-ui.js) */
+#stems{padding:8px;gap:6px;flex-direction:column;color:var(--tx)}
+#stems.on{display:flex}
+.sbar,.note{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:5px 8px;min-width:0}
+.note[hidden]{display:none}
+.lbl{letter-spacing:1px}
+button.go{font-weight:bold;letter-spacing:2px;color:var(--pacc)}
+#mdlText,#sprogText{min-width:0;flex:1 1 260px}
+.pbar{flex:1 1 200px;height:12px;background:var(--lcdbg);min-width:120px}
+.pbar>i{display:block;height:100%;width:0;background:var(--lacc);transition:width .2s}
+#tracks{flex:1;display:grid;grid-template-rows:repeat(5,minmax(0,1fr));gap:4px;min-height:0}
+.trk{display:grid;grid-template-columns:96px auto auto 80px minmax(0,1fr) auto;gap:6px;align-items:center;padding:3px 6px;min-height:0}
+.trk .n{font-weight:bold;letter-spacing:2px;color:var(--pacc);overflow:hidden;text-overflow:ellipsis}
+.trk button{padding:2px 8px}
+.trk button.on{border-color:var(--lo) var(--hi) var(--hi) var(--lo);color:var(--pacc)}
+.trk input.vol{width:80px}
+.trk canvas.w{width:100%;height:100%;min-height:22px;display:block;background:var(--lcdbg);cursor:pointer}
+.trk .acts{display:flex;gap:4px}
+.trk.off .n{opacity:.45}
 #sline{display:flex;gap:8px;min-width:0}
 #status{flex:1;min-width:0;color:var(--lcd);background:var(--lcdbg);min-height:1.6em;padding:3px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #status.err{color:var(--bad,#ff6b6b)}
@@ -84,15 +95,44 @@ input[type=range]{accent-color:var(--pacc);width:110px}
   </div></div>
  </section>
  <section id="stems" class="view" aria-label="Stems">
-  <div class="stem bevel"><span class="n">VOCALS</span><button disabled title="Solo – listen to this stem only">S</button><button disabled title="Mute this stem">M</button><div class="w inset"></div><button disabled title="Send this stem to note analysis">→ MIDI</button></div>
-  <div class="stem bevel"><span class="n">DRUMS</span><button disabled title="Solo – listen to this stem only">S</button><button disabled title="Mute this stem">M</button><div class="w inset"></div><button disabled title="Send this stem to note analysis">→ MIDI</button></div>
-  <div class="stem bevel"><span class="n">BASS</span><button disabled title="Solo – listen to this stem only">S</button><button disabled title="Mute this stem">M</button><div class="w inset"></div><button disabled title="Send this stem to note analysis">→ MIDI</button></div>
-  <div class="stem bevel"><span class="n">OTHER</span><button disabled title="Solo – listen to this stem only">S</button><button disabled title="Mute this stem">M</button><div class="w inset"></div><button disabled title="Send this stem to note analysis">→ MIDI</button></div>
-  <div id="stemnote">Stem separation (vocals, drums, bass, other) arrives in a later stage. Everything runs on this computer.</div>
+  <div class="sbar bevel">
+   <span class="lbl">Mode</span>
+   <div class="seg" role="radiogroup" aria-label="Mode">
+    <button id="mFast" data-mode="fast" role="radio" title="Fast: one model (HTDemucs), about 4× quicker, slightly lower quality">FAST</button>
+    <button id="mAcc" data-mode="accurate" role="radio" title="Accurate: four specialist models (HTDemucs ft), best quality, about 4× slower">ACCURATE</button>
+   </div>
+   <button id="bSep" class="go" title="Split the sample into vocals, drums, bass and other">SEPARATE ▶</button>
+   <span class="sp"></span>
+   <span id="dev" class="ro inset" title="Where the separation runs: graphics card (GPU) or processor (CPU)"><small>DEVICE</small><span id="devName">—</span></span>
+  </div>
+  <div id="mdl" class="note bevel" hidden>
+   <span id="mdlText"></span>
+   <span class="sp"></span>
+   <button id="bDl" title="Download the model once from the internet (Hugging Face). Only the model is downloaded – your audio never leaves this computer.">Download</button>
+   <button id="bPick" title="Point to model files (.onnx) you already have on disk, e.g. on a computer without internet">I have the files…</button>
+  </div>
+  <div id="sprog" class="note bevel" hidden>
+   <div class="pbar inset"><i id="sprogBar"></i></div>
+   <span id="sprogText"></span>
+   <button id="bSCancel" title="Stop now">Cancel</button>
+  </div>
+  <div id="tracks">
+   <div class="trk bevel" data-k="mix"><span class="n">ORIGINAL</span><button class="s" title="Solo – listen to this track only">S</button><button class="m" title="Mute this track">M</button><input class="vol" type="range" min="0" max="1.5" step="0.01" value="1" aria-label="Volume" title="Volume"><canvas class="w inset" title="Click to jump to this place"></canvas><span class="acts"></span></div>
+   <div class="trk bevel" data-k="vocals"><span class="n">VOCALS</span><button class="s" title="Solo – listen to this track only">S</button><button class="m" title="Mute this track">M</button><input class="vol" type="range" min="0" max="1.5" step="0.01" value="1" aria-label="Volume" title="Volume"><canvas class="w inset" title="Click to jump to this place"></canvas><span class="acts"><button class="mid" title="Send this stem to note analysis (NOTES view)">→ MIDI</button><button class="wav" title="Save this stem as a WAV file">WAV</button></span></div>
+   <div class="trk bevel" data-k="drums"><span class="n">DRUMS</span><button class="s" title="Solo – listen to this track only">S</button><button class="m" title="Mute this track">M</button><input class="vol" type="range" min="0" max="1.5" step="0.01" value="1" aria-label="Volume" title="Volume"><canvas class="w inset" title="Click to jump to this place"></canvas><span class="acts"><button class="mid" disabled title="Drums have no pitch – note analysis works for melodies, bass and chords">→ MIDI</button><button class="wav" title="Save this stem as a WAV file">WAV</button></span></div>
+   <div class="trk bevel" data-k="bass"><span class="n">BASS</span><button class="s" title="Solo – listen to this track only">S</button><button class="m" title="Mute this track">M</button><input class="vol" type="range" min="0" max="1.5" step="0.01" value="1" aria-label="Volume" title="Volume"><canvas class="w inset" title="Click to jump to this place"></canvas><span class="acts"><button class="mid" title="Send this stem to note analysis (NOTES view)">→ MIDI</button><button class="wav" title="Save this stem as a WAV file">WAV</button></span></div>
+   <div class="trk bevel" data-k="other"><span class="n">OTHER</span><button class="s" title="Solo – listen to this track only">S</button><button class="m" title="Mute this track">M</button><input class="vol" type="range" min="0" max="1.5" step="0.01" value="1" aria-label="Volume" title="Volume"><canvas class="w inset" title="Click to jump to this place"></canvas><span class="acts"><button class="mid" title="Send this stem to note analysis (NOTES view)">→ MIDI</button><button class="wav" title="Save this stem as a WAV file">WAV</button></span></div>
+  </div>
+  <div class="sbar bevel">
+   <button id="bPlay" title="Play / pause (Space)" aria-label="Play">▶</button><button id="bStop" title="Stop and go back to the start" aria-label="Stop">■</button>
+   <span id="ptime" class="ro inset">0:00.0 / 0:00.0</span>
+   <span class="sp"></span>
+   <button id="bWavAll" title="Save all four stems as WAV files into one folder">Export all WAV</button>
+  </div>
  </section>
 </div>
 
-<div class="bar bevel" role="group" aria-label="Note detection">
+<div id="detbar" class="bar bevel" role="group" aria-label="Note detection">
  <label title="Threshold: how confident the model must be for a note to continue. Lower = more and longer notes, higher = only the clearest ones">Threshold <input id="pThr" type="range" min="0.05" max="0.95" step="0.01" aria-label="Threshold"><span id="oThr" class="val"></span></label>
  <label title="Note split sensitivity: how confident a note start must be. Lower = more repeated (split) notes, higher = fewer, longer notes">Split <input id="pSplit" type="range" min="0.05" max="0.95" step="0.01" aria-label="Split"><span id="oSplit" class="val"></span></label>
  <label title="Shortest note that is kept">Min length <input id="pLen" type="range" min="12" max="500" step="1" aria-label="Min length"><span id="oLen" class="val"></span></label>
@@ -130,6 +170,7 @@ function setView(v){
   if(v!=="notes"&&v!=="stems")v="notes";
   for(const b of document.querySelectorAll("[data-view]")){const on=b.dataset.view===v;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)}
   $("notes").classList.toggle("on",v==="notes");$("stems").classList.toggle("on",v==="stems");
+  $("detbar").hidden=v==="stems";
   try{localStorage.jaybs_midi_view=v}catch{}
 }
 document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>setView(b.dataset.view));
@@ -143,4 +184,5 @@ addEventListener("message",e=>{const d=e.data;if(!d||e.source!==parent)return;if
 if(EMB){addEventListener("keydown",e=>{if(e.key==="F2"||e.key==="F8"){e.preventDefault();parent.postMessage({type:"jaybs-key",key:e.key},"*")}});parent.postMessage({type:"jaybs-ready",module:"midi"},"*")}
 else applyTheme(0);
 </script>
-<script src="app.js"></script></body></html>
+<script src="app.js"></script>
+<script src="stems-ui.js"></script></body></html>

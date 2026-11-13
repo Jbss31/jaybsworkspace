@@ -97,26 +97,40 @@ function setBusy(b){S.busy=b;$("bOpen").disabled=b;for(const k in P)P[k].el.disa
 
 // ---------- wczytanie i dekodowanie ----------
 const AUDIO_RX=/\.(wav|wave|mp3|flac|ogg|oga|opus|m4a|aac|aif|aiff|webm|mp4)$/i;
+// dekodowanie do 44,1 kHz (kanały bez zmian) - ten bufor służy też do rozdzielania ścieżek
 async function decode(file){
   const ab=await file.arrayBuffer();
   let ac;try{ac=new OfflineAudioContext(1,1,44100)}catch{throw new Error(I.t("This computer cannot decode audio."))}
   let buf;try{buf=await ac.decodeAudioData(ab)}catch{throw new Error(I.t("Could not read the file (unsupported format)."))}
   if(buf.duration>MAX_SEC)throw new Error(I.t("The sample is too long ({0}). For now the limit is {1} minutes.",fmtT(buf.duration),MAX_SEC/60));
-  // mono 22050 Hz dla modelu: kontekst offline z jednym kanałem uśrednia kanały i zmienia próbkowanie
+  return buf;
+}
+// mono 22050 Hz dla modelu: kontekst offline z jednym kanałem uśrednia kanały i zmienia próbkowanie
+async function toMono22k(buf){
   const n=Math.max(1,Math.ceil(buf.duration*C.SR));
   const oc=new OfflineAudioContext(1,n,C.SR),src=oc.createBufferSource();src.buffer=buf;src.connect(oc.destination);src.start();
-  const r=await oc.startRendering();
-  return{buffer:buf,mono:r.getChannelData(0)};
+  return (await oc.startRendering()).getChannelData(0);
 }
+// źródło (oryginalny sampel) - z niego korzysta widok STEMS; słuchacze dostają {buffer, name}
+const srcListeners=[];
 async function openFile(file){
   if(!file||S.busy)return;
   if(!AUDIO_RX.test(file.name)&&!/^audio\//.test(file.type)){status(I.t("That is not an audio file: {0}",file.name),true);return}
+  let buffer;
+  try{status(I.t("Reading {0}…",file.name));buffer=await decode(file)}
+  catch(err){status(String(err&&err.message||err),true);return}
+  S.file=file;S.source={buffer,name:file.name};
+  for(const f of srcListeners)try{f(S.source)}catch(e){console.error(e)}
+  await analyzeBuffer(buffer,file.name);
+}
+// analiza nut dowolnego bufora audio (plik albo ścieżka ze Stem Extractora)
+async function analyzeBuffer(buffer,name){
+  if(S.busy)return false;
   setBusy(true);progress(0);
   try{
-    status(I.t("Reading {0}…",file.name));
-    const {buffer,mono}=await decode(file);
-    S.file=file;S.name=file.name;S.dur=buffer.duration;S.buffer=buffer;
-    status(I.t("Analysing {0}…",file.name));
+    const mono=await toMono22k(buffer);
+    S.name=name;S.dur=buffer.duration;S.buffer=buffer;
+    status(I.t("Analysing {0}…",name));
     const t0=performance.now();
     const W=BP.makeWindows(mono);
     const perWin=C.WIN_FRAMES*C.N_NOTES;
@@ -136,8 +150,9 @@ async function openFile(file){
     roll.setData({nF:S.nF,fps:C.FPS,note:S.note,dur:S.dur});
     $("empty").hidden=true;
     await recompute(false);
+    return true;
   }catch(err){
-    status(String(err&&err.message||err),true);
+    status(String(err&&err.message||err),true);return false;
   }finally{progress(null);setBusy(false);if(S.nF)$("bExport").disabled=!S.notes.length}
 }
 async function recompute(keepView){
@@ -184,6 +199,7 @@ JKEYS.define("midi",[
  {id:"open",label:"open sample",keys:["Ctrl+O"],group:GK.ed},
  {id:"export",label:"export .mid",keys:["Ctrl+E"],group:GK.ed},
  {id:"fit",label:"fit the sample in the window",keys:["0"],group:GK.vw},
+ {id:"play",label:"play / pause (STEMS view)",keys:["Space"],group:GK.vw},
  {id:"help",label:"this list of shortcuts",keys:["?","/"],group:GK.vw},
  {id:"esc",label:"deselect",keys:["Esc"],group:GK.vw,fixed:true},
  {id:"m1",label:"new note (click on an empty spot; on a bright trace it takes the trace's length)",keys:["Left click"],group:GK.sys,fixed:true},
@@ -199,7 +215,7 @@ JKEYS.define("midi",[
 const help=()=>JKEYS.open("midi",{});
 const KA={undo:doUndo,redo:doRedo,del:()=>roll.deleteSelected(),selAll:()=>roll.selectAll(),
  up:()=>roll.transposeSelected(1),down:()=>roll.transposeSelected(-1),octUp:()=>roll.transposeSelected(12),octDown:()=>roll.transposeSelected(-12),
- open:()=>{if(!S.busy)$("file").click()},export:()=>$("bExport").click(),fit:()=>roll.fit(),help};
+ open:()=>{if(!S.busy)$("file").click()},play:()=>{if(window.STEMSUI&&$("stems").classList.contains("on"))STEMSUI.toggle()},export:()=>$("bExport").click(),fit:()=>roll.fit(),help};
 addEventListener("keydown",e=>{
   if(document.getElementById("jkeys-ovl")||document.getElementById("jlang"))return;
   const tg=e.target;if(tg&&(tg.tagName==="INPUT"&&tg.type!=="range"||tg.tagName==="SELECT"||tg.tagName==="TEXTAREA"))return;
@@ -208,7 +224,7 @@ addEventListener("keydown",e=>{
   if(!id||!KA[id])return;
   if(tg&&tg.type==="range"&&(id==="up"||id==="down"))return;   // strzałki na suwaku zmieniają suwak
   e.preventDefault();
-  if(!S.nF&&id!=="open"&&id!=="help")return;
+  if(!S.nF&&id!=="open"&&id!=="help"&&id!=="play")return;
   KA[id]();
 });
 $("bUndo").onclick=doUndo;$("bRedo").onclick=doRedo;$("bKeys").onclick=help;
@@ -224,4 +240,6 @@ if(EMB)rpc("status",[]).then(s=>{
   else if(!s.model)status(I.t("The Basic Pitch model is missing. In the project folder run: npm run models"),true);
 }).catch(()=>{});
 window.__midi={S,roll,openFile,recompute};   // do testów
+// interfejs dla widoku STEMS (stems-ui.js)
+window.MIDIAPP={rpc,analyzeBuffer,openFile,onSource:f=>srcListeners.push(f),get source(){return S.source||null},get busy(){return S.busy},status,fmtT};
 })();

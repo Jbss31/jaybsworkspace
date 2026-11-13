@@ -64,6 +64,17 @@ for(const e of [0,1])for(const r of [0,1]){
  D["Pliki: {0} · gotowe: {1}"+(e?" · błędy: {2}":"")+(r?" · trwa konwersja…":"")]="Files: {0} · done: {1}"+(e?" · errors: {2}":"")+(r?" · conversion in progress…":"");
 }
 /* stan silnika */
+/* nowa okładka z Image Convertera */
+D["Trwa konwersja – poczekaj na koniec i wyślij ponownie."]="Converting now – wait until it finishes and send again.";
+D["Z Beat Renamera: {0} plik(ów) z nowymi nazwami i okładką."]="From Beat Renamer: {0} file(s) with new names and a cover.";
+D["Z Beat Renamera: {0} plik(ów) z nowymi nazwami."]="From Beat Renamer: {0} file(s) with new names.";
+D["Nowa okładka:"]="New cover:";
+D["Okładka wysłana z Image Convertera – zostanie zapisana we wszystkich plikach (MP3, FLAC, M4A), zamiast okładki ze źródła"]="Cover sent from the Image Converter – it is saved in all files (MP3, FLAC, M4A) instead of the source cover";
+D["Usuń nową okładkę – wróć do okładki z pliku źródłowego"]="Remove the new cover – use the cover from the source file again";
+D["Usuń nową okładkę"]="Remove the new cover";
+D["Nowa okładka: {0}."]="New cover: {0}.";
+D["Nowa okładka: {0} (zastępuje okładkę ze źródła)."]="New cover: {0} (replaces the source cover).";
+D["Nie udało się dodać nowej okładki, plik zapisano bez niej."]="Could not add the new cover, the file was saved without it.";
 for(const so of [0,1])for(const mi of [0,1]){
  const k="ffmpeg {0} · resampler: "+(so?"soxr (najwyższa jakość)":"swr (wysoka jakość)")+(mi?" · niedostępne: {1}":" · wszystkie formaty dostępne");
  D[k]="ffmpeg {0} · resampler: "+(so?"soxr (highest quality)":"swr (high quality)")+(mi?" · unavailable: {1}":" · all formats available");

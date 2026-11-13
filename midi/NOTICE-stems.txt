@@ -1,0 +1,17 @@
+Stem Extractor models (downloaded on first use, not included in the program or in the Git repository)
+
+HT-Demucs / HT-Demucs fine-tuned ("htdemucs", "htdemucs_ft")
+Copyright (c) Meta Platforms, Inc. and affiliates.
+Simon Rouard, Francisco Massa, Alexandre Defossez, "Hybrid Transformers for Music Source Separation", ICASSP 2023.
+Source: https://github.com/facebookresearch/demucs - MIT License.
+
+ONNX export (STFT/iSTFT inside the graph): StemSplitio (https://huggingface.co/StemSplitio), MIT License.
+
+MIT License: Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to
+whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission
+notice shall be included in all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.
+
+The overlap-add, normalization and chunking in modules/midi/core/demucs.js follow demucs/apply.py and demucs/separate.py (MIT).
