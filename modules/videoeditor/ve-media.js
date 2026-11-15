@@ -215,6 +215,7 @@ let aseq=0;
 const aid=()=>"a"+(++aseq).toString(36)+Math.random().toString(36).slice(2,5);
 VE.importFiles=async function(files){
  files=[...files];const out=[];
+ if(VE.isSubFile){const sub=files.filter(VE.isSubFile);files=files.filter(f=>!VE.isSubFile(f));for(const f of sub)await VE.importSubs(f)} // napisy .srt/.vtt -> klipy tekstowe (ve-napisy.js)
  let paths=[];
  const vf=files.filter(f=>VE.kindOfFile(f)!=="image");
  if(EMB&&files.length){try{paths=await rpc("pathsFor",[files])}catch{paths=[]}}

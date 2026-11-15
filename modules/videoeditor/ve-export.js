@@ -152,7 +152,8 @@ VE.openExport=async function(){
  let updN=0;
  [fm,rg,gw,gf,en,vc,fit,ln].forEach(s=>s.onchange=upd);
  [rs,fp,q,ab].forEach(s=>s.onchange=()=>{toCustom();upd()});upd();
- const go=await VE.modal("Eksport wideo (MP4 / GIF)",body,[{label:"Anuluj",val:false},{label:"Eksportuj…",val:true,pri:true}]);
+ const go=await VE.modal("Eksport wideo (MP4 / GIF)",body,[{label:"Napisy .srt",val:"srt",title:"Zapisz klipy tekstowe z wybranego zakresu jako plik napisów .srt (czasy pasują do eksportowanego filmu, np. do wgrania na YouTube)"},{label:"Anuluj",val:false},{label:"Eksportuj…",val:true,pri:true}]);
+ if(go==="srt"){upd();VE.exportSrt&&VE.exportSrt(VE.expInfo.r[0],VE.expInfo.r[1]);return}
  if(!go)return;
  upd();lastFmt=fm.value;lastEnc=en.value;lastPreset=pr.value;lastVc=vc.value;lastFit=fit.value;lastLufs=ln.value;
  return runExport({fmt:VE.expInfo.fmt,w:VE.expInfo.sz.w,h:VE.expInfo.sz.h,fps:VE.expInfo.fps,q:q.value,abr:+ab.value,enc:en.value,vc:vc.value,fit:VE.expInfo.fit,lufs:ln.value==="off"?null:+ln.value,r0:VE.expInfo.r[0],r1:VE.expInfo.r[1]});

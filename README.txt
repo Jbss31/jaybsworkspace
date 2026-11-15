@@ -172,3 +172,9 @@ EKSPORT SERYJNY BITÓW (2026-11-12)
 - Zaznacz klip bitu i w panelu po prawej włącz "Bit (podmieniany w eksporcie seryjnym)"; obraz, który ma się zmieniać, oznacz jako "Okładka".
 - Przycisk "Seria" (obok "Eksport"): dodaj bity (i obrazy o tych samych nazwach - okładki), zaznacz formaty (np. projekt + Shorts), wybierz folder.
 - Nazwy z Beat Renamera ("@jaybs 140 Cmin - "Tytuł"") same wypełnią tytuł, BPM, klucz i producenta. Każdy film trwa tyle co bit (albo wybrany fragment).
+
+NAPISY SRT I WYSOKOŚĆ KRZYWYCH (2026-11-13)
+- Plik napisów .srt (albo .vtt) wczytasz przyciskiem "Importuj" lub przeciągając go do programu: powstaje ścieżka "Napisy" ze zwykłymi klipami
+  tekstowymi (wygląd zmienisz w panelu po prawej). Działają też stare polskie pliki (kodowanie Windows-1250).
+- Zapis: okno "Eksport" → przycisk "Napisy .srt" - zapisuje klipy tekstowe z wybranego zakresu; czasy pasują do eksportowanego filmu (np. YouTube).
+- Edytor krzywych (G): przeciągnij kropkowany uchwyt nad nim, aby zmienić wysokość; dwuklik w uchwyt = wysokość domyślna.

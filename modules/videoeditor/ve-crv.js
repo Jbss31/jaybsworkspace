@@ -53,6 +53,27 @@ CRV.open=function(c,key){
 };
 CRV.close=function(){if(!CRV.on)return;CRV.on=false;box.classList.remove("on");setTlh(-CRV.H);CRV.drag=null;VE.redraw()};
 CRV.toggle=()=>CRV.on?CRV.close():CRV.open(VE.selClips()[0]||null,null);
+// zmiana wysokości edytora krzywych (uchwyt nad paskiem; 2026-11-13): oś rośnie razem z edytorem, ścieżki zostają; zapamiętane
+const CRVH0=210,CRVMIN=110;
+function setCrvH(h,keep){
+ const tlh=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--tlh"))||300,mx=Math.max(120,innerHeight-330);
+ const bar=($("tlbar")||{}).offsetHeight||30;
+ h=Math.round(Math.max(CRVMIN,h));let nt=tlh+(CRV.on?h-CRV.H:0);
+ if(nt>mx){nt=mx;h=Math.min(h,Math.max(CRVMIN,mx-bar-90))} // przy maksymalnej osi edytor bierze miejsce ścieżkom (zostaje min. 90 px)
+ if(CRV.on)document.documentElement.style.setProperty("--tlh",Math.round(nt)+"px");
+ CRV.H=h;document.documentElement.style.setProperty("--crvh",h+"px");
+ if(keep)try{localStorage.setItem("ve.crvh",String(h))}catch{}
+ VE.redraw();
+}
+CRV.setH=setCrvH;
+{const h=+(()=>{try{return localStorage.getItem("ve.crvh")}catch{return 0}})();if(h>=CRVMIN)setCrvH(h,false)}
+{const gr=$("crvg");let dr=null;
+ gr.addEventListener("pointerdown",e=>{if(e.button!==0)return;dr={y:e.clientY,h:CRV.H};gr.setPointerCapture(e.pointerId);gr.classList.add("drag");e.preventDefault()});
+ gr.addEventListener("pointermove",e=>{if(dr)setCrvH(dr.h-(e.clientY-dr.y),false)});
+ const up=e=>{if(!dr)return;dr=null;gr.classList.remove("drag");try{gr.releasePointerCapture(e.pointerId)}catch{}setCrvH(CRV.H,true)};
+ gr.addEventListener("pointerup",up);gr.addEventListener("pointercancel",up);
+ gr.addEventListener("dblclick",()=>setCrvH(CRVH0,true));
+}
 // zakres wartości dopasowany do klatek (i wartości bez klatek); minimalna rozpiętość: 5 % zakresu parametru
 function fitRange(c,k){
  const d=defOf(c,k);if(!d)return[0,1];const a=arr(c,k);let lo=Infinity,hi=-Infinity;

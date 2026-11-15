@@ -6,7 +6,7 @@
 > Praca nad Video Editorem wznowiona 2026-11-06 (etap 27: eksport GIF). Zacznij od sekcji 0 i sekcji 7 („Foldery i gałęzie”).
 > Sekcje 0–10: Video Editor (gałąź `video-editor`); sekcja 11: MIDI Extractor; sekcja 12: Image Converter (obie z `main`).
 
-## 0. Stan bieżący (2026-11-12)
+## 0. Stan bieżący (2026-11-13)
 
 **Seria A3 = eksport „profesjonalny” (plan ZAAKCEPTOWANY 2026-11-09: „Akceptuje”; powtórzone 2026-11-12).** Kroki:
 - **0 — testy na komputerze użytkownika** (Windows, prawdziwy Electron, jego karta graficzna; decyzja z 2026-11-06 19:52, wcześniej niewdrożona) —
@@ -372,6 +372,18 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
     zamiast 22, „Dopasuj” = skala do klatek); `t_scen` nowa kontrola „podgląd w 3 s pokazuje właściwą klatkę źródła”.
   - Nie zrobione (świadomie): automatyka całej ścieżki (track keyframes) — klatki są na klipach; głośność w dB (skala liniowa jak suwak).
 
+- Etap 41 (2026-11-13; użytkownik: „Zrób tak żeby można było resizować okno automatyzacji”, napisy SRT: „Oba”, maskotka w Visualizerze+: NIE —
+  „wywalone możesz mieć w nią”, szybszy podgląd: TAK — plan do akceptacji). Test u użytkownika etapu 40 (2026-11-13 00:45): **236 OK, 0 BŁĄD** (5,4 min).
+  (a) **Wysokość edytora krzywych**: kropkowany uchwyt `#crvg` nad paskiem edytora (`index.html`, `ve-crv.js`: `CRV.setH`, zmienna CSS `--crvh`).
+  Przeciąganie zmienia wysokość edytora (min. 110 px), oś czasu rośnie o tyle samo, więc ścieżki zostają tej samej wysokości; gdy oś osiąga maksimum
+  okna, edytor bierze miejsce ścieżkom (zostaje im min. 90 px). Wysokość zapamiętana (`localStorage ve.crvh`), dwuklik w uchwyt = 210 px.
+  Test: `t_mapa` +5 kontroli. (b) **Napisy SRT** (`ve-napisy.js` nowy): wczytanie .srt / .vtt przez „Importuj”, przeciągnięcie do okna lub na oś
+  (`VE.importFiles` oddziela pliki napisów) → nowa ścieżka „Napisy” na górze, zwykłe klipy tekstowe (Arial, 5,5 % wysokości, biały z czarnym
+  obrysem, na dole kadru, bez animacji); znaczniki `<i>`, `{\an8}`, `&amp;` usuwane, wiele wierszy zachowane, zachodzące napisy skracane do początku
+  następnego, błędne czasy pomijane; kodowanie UTF-8 / UTF-16 / Windows-1250 (stare polskie pliki); jedno Ctrl+Z cofa całość; plik nie trafia do
+  listy mediów. Zapis: okno „Eksport” → przycisk **„Napisy .srt”** (`VE.exportSrt`): klipy tekstowe z widocznych ścieżek, przycięte do zakresu
+  eksportu, czasy liczone od jego początku (pasują do filmu), pola {tytuł} itd. wypełnione, UTF-8 z BOM, końce wierszy Windows, nazwa = nazwa projektu.
+  `VE.modal`: przycisk może mieć podpowiedź (`title`). Test `t_napisy` (10 kontroli). Przy okazji: t_app w chmurze jest pomijany (tylko Electron).
 - Etap 40 (2026-11-12, seria D — małe ułatwienia z listy „po testach”; użytkownik: „działaj dalej, rób to co masz”). Zadanie 3 (przebudowa automatyzacji)
   było już zrobione w etapie 33 (seria C) — nic do zrobienia. (a) **Mapa projektu** w pasku nad osią czasu, w miejscu pustego odstępu między „Ścieżki A S M L” a powiększeniem (`ve-mini.js` nowy,
   `index.html`: płótno `#tlmini`, 22 px wys.; najpierw była osobnym paskiem nad osią, ale zabierała ścieżkom wysokość — test `t_linia` wykazał za cienką
@@ -528,9 +540,10 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
 - **A2** szybkość renderu VE — [ZROBIONE w etapie 32 na zgłoszenie użytkownika 2026-11-07: ffmpeg po kolei]. Dawny opis: Gdy wrócimy: potrzebne liczby z linii „Średnio na klatkę”. Kandydaci: enkoder GPU (NVENC/QSV/AMF z awaryjnym x264), szybsza korekcja kolorów.
 - **A3 — eksport „profesjonalny”** — PLAN ZAAKCEPTOWANY 2026-11-09, kroki w sekcji 0 (krok 0 zrobiony w etapie 35). Pierwotny opis: (życzenie użytkownika 2026-11-07: „jak najlepiej zoptymalizowany i zrobiony profesjonalnie”; robić PO zadaniu C). Obecny limit: przesył 8 MB na klatkę 1080p w obie strony między procesami. Do planu (wymaga akceptacji): dekodowanie i składanie klatek bez kopiowania (WebCodecs / VideoFrame albo składanie w procesie ffmpeg), enkoder sprzętowy (NVENC/QSV/AMF z awaryjnym x264), pomiar na komputerze użytkownika.
 - **A4**: drobne bezpieczne dodatki (propozycje: eksport GIF / H.265, napisy SRT) — każdy do akceptacji. Poza zakresem na razie: proxy, mikser/EQ, maski, tracking, multicam, zagnieżdżone klipy.
-- Po testach użytkownika: Visualizer+ (obrazy/maskotka, szybszy podgląd) — do zaplanowania. [ZROBIONE: skok do poprzedniego / następnego cięcia = ↑ / ↓
-  (był już wcześniej), mapa projektu nad osią (etap 40), skrót G do edytora krzywych (etap 40).] Napisy SRT — pytanie do użytkownika: import SRT jako
-  napisy na osi, eksport napisów do pliku .srt obok filmu, czy oba.
+- Po testach użytkownika: Visualizer+ — **obrazy/maskotka: ODRZUCONE** przez użytkownika (2026-11-13); **szybszy podgląd: TAK — plan wysłany
+  2026-11-13, czeka na akceptację** (etap 1 pomiar, 2 tanie poprawki przesyłu klatek, 3 opcjonalnie render w tle do pamięci, 4 opcjonalnie osobny proces).
+  [ZROBIONE: skok do poprzedniego / następnego cięcia = ↑ / ↓ (był już wcześniej), mapa projektu nad osią (etap 40), skrót G do edytora krzywych
+  (etap 40), napisy SRT — wczytanie i zapis (etap 41), wysokość edytora krzywych (etap 41).]
 - Tłumaczenie natywnych tytułów okien dialogowych (proces główny).
 
 ## 5. Znane błędy i ryzyka
@@ -781,6 +794,7 @@ Cel: Claude testuje sam, użytkownik sprawdza tylko na końcu serii zmian.
 | 2026-11-12 | 38 | `modules/videoeditor/ve-export.js`, `converter/video.js`, `shared/lang/en.videoeditor.js`, `tests/ve/t_glosnosc.js` (nowy), `run.js`, `run.sh`, `PROJEKT.md` | Seria A3 krok 3: wyrównanie głośności (−14/−16 LUFS, dwa przebiegi loudnorm), pomiar głośności pliku po eksporcie. |
 | 2026-11-12 | 39 | `modules/videoeditor/ve-seria.js` (nowy), `ve-export.js`, `ve-core.js`, `ve-insp.js`, `ve-fx.js`, `ve-app.js`, `index.html`, `main.js`, `hub/index.html`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_seria.js` (nowy), `harness.js`, `run.js`, `run.sh`, `PROJEKT.md` | Seria B: eksport seryjny bitów z szablonu (bit, okładka, pola w napisach, formaty, fragment, folder). |
 | 2026-11-12 | 40 | `modules/videoeditor/ve-mini.js` (nowy), `index.html`, `ve-app.js`, `shared/lang/en.videoeditor.js`, `tests/ve/t_mapa.js` (nowy), `run.js`, `run.sh`, `PROJEKT.md` | Seria D: mapa projektu nad osią czasu, skrót G = edytor krzywych. |
+| 2026-11-13 | 41 | `modules/videoeditor/ve-napisy.js` (nowy), `ve-crv.js`, `ve-media.js`, `ve-export.js`, `ve-insp.js`, `index.html`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_napisy.js` (nowy), `t_mapa.js`, `run.js`, `run.sh`, `PROJEKT.md` | Wysokość edytora krzywych (uchwyt), napisy SRT: wczytanie i zapis. |
 | 2026-11-07 | 33 | `modules/videoeditor/ve-kdr.js`, `ve-kln.js`, `ve-rytm.js` (nowe), `ve-crv.js`, `ve-tl.js`, `ve-core.js`, `ve-app.js`, `ve-insp.js`, `ve-render.js`, `index.html`, `converter/video.js`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_szuflada.js`, `t_linia.js`, `t_krzywe2.js`, `t_rytm.js` (nowe), `t_crv.js`, `t_scen.js`, `run.sh`, `PROJEKT.md` | Seria C: szuflada, linia na klipie, głośność z klatkami, edytor krzywych 2.0, automatyka z rytmu; poprawka podglądu po przewinięciu. |
 
 ## 10. Zmiany we wspólnych plikach
@@ -822,6 +836,8 @@ konfiguracja repozytorium) — plik, co zmieniono i po co. Ułatwia łączenie z
 | 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 39: 44 tłumaczenia na końcu. | Interfejs po angielsku. |
 | 2026-11-12 | `README.txt` | Etap 39: akapit na końcu (eksport seryjny). | Instrukcja dla użytkownika. |
 | 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 40: 3 tłumaczenia na końcu. | Interfejs po angielsku. |
+| 2026-11-13 | `shared/lang/en.videoeditor.js` | Etap 41: 9 tłumaczeń na końcu. | Interfejs po angielsku. |
+| 2026-11-13 | `README.txt` | Etap 41: akapit na końcu (napisy SRT, wysokość edytora krzywych). | Instrukcja dla użytkownika. |
 | 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 38: 7 tłumaczeń na końcu. | Interfejs po angielsku. |
 | 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 37: 15 tłumaczeń na końcu. | Interfejs po angielsku. |
 | 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 36: 11 tłumaczeń na końcu (pole „Koder” i komunikaty). | Interfejs po angielsku. |

@@ -454,5 +454,15 @@ JI18N.add("en",{
 // mapa projektu i skrót edytora krzywych (seria D, 2026-11-12)
 "Mapa projektu: przeciągnij ramkę, aby przesunąć widok osi · dwuklik = cały projekt":"Project map: drag the frame to move the timeline view · double-click = whole project",
 "edytor krzywych automatyzacji (pokaż / ukryj)":"automation curve editor (show / hide)",
-"Edytor krzywych automatyzacji (pod osią czasu) (G)":"Automation curve editor (below the timeline) (G)"
+"Edytor krzywych automatyzacji (pod osią czasu) (G)":"Automation curve editor (below the timeline) (G)",
+// wysokość edytora krzywych i napisy SRT (2026-11-13)
+"Przeciągnij, aby zmienić wysokość edytora krzywych · dwuklik = wysokość domyślna":"Drag to change the curve editor height · double-click = default height",
+"Importuj pliki wideo, audio i obrazy (oraz napisy .srt / .vtt jako klipy tekstowe)":"Import video, audio and image files (and .srt / .vtt subtitles as text clips)",
+"Napisy .srt":"Subtitles .srt",
+"Zapisz klipy tekstowe z wybranego zakresu jako plik napisów .srt (czasy pasują do eksportowanego filmu, np. do wgrania na YouTube)":"Save the text clips from the selected range as an .srt subtitle file (timing matches the exported video, e.g. for uploading to YouTube)",
+"Wczytano napisy ({0}) z „{1}” na ścieżkę „Napisy” (zwykłe klipy tekstowe — wygląd zmienisz w inspektorze).":"Loaded subtitles ({0}) from “{1}” onto the “Napisy” track (regular text clips — change their look in the inspector).",
+"W pliku „{0}” nie ma napisów do wczytania.":"The file “{0}” has no subtitles to load.",
+"Nie udało się wczytać napisów: {0}":"Could not load the subtitles: {0}",
+"W projekcie (w tym zakresie) nie ma klipów tekstowych — nie ma czego zapisać jako napisy.":"The project (in this range) has no text clips — nothing to save as subtitles.",
+"Zapisano napisy ({0}) jako {1}.":"Saved subtitles ({0}) as {1}."
 },"pl");

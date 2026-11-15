@@ -16,7 +16,7 @@ VE.modal=function(title,body,buttons,opts){
   const ft=E("div","mfoot");
   const close=v=>{ov.remove();document.removeEventListener("keydown",onk,true);res(v)};
   x.onclick=()=>close(null);
-  for(const b of buttons||[]){const bt=E("button",b.pri?"pri":"",b.label);bt.onclick=()=>{if(b.fn&&b.fn(close)===false)return;if(!b.keep)close(b.val)};ft.append(bt)}
+  for(const b of buttons||[]){const bt=E("button",b.pri?"pri":"",b.label);if(b.title)bt.title=b.title;bt.onclick=()=>{if(b.fn&&b.fn(close)===false)return;if(!b.keep)close(b.val)};ft.append(bt)}
   const onk=e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();close(null)}else if(e.key==="Enter"&&e.target.tagName!=="TEXTAREA"&&e.target.tagName!=="BUTTON"&&opts&&opts.enter){e.preventDefault();const p=(buttons||[]).find(b=>b.pri);if(p){const bt=ft.querySelector("button.pri");bt&&bt.click()}}};
   document.addEventListener("keydown",onk,true);
   box.append(hd,body,ft);ov.append(box);document.body.append(ov);
