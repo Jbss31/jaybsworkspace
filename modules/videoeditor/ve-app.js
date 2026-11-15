@@ -135,6 +135,7 @@ $("bsave").onclick=()=>VE.saveProject();
 $("bundo").onclick=()=>{VE.undo()};$("bredo").onclick=()=>{VE.redo()};
 $("btext").onclick=()=>VE.opAddText();
 $("bsolid").onclick=()=>VE.opAddSolid();
+$("bprog").onclick=()=>VE.opAddProgress();
 $("bviz2").onclick=()=>{VE.opAddViz2?VE.opAddViz2():VE.toast("Pełny Visualizer jest niedostępny.")};
 {const sel=$("bfx");for(const k of Object.keys(FX.FXD)){const o=E("option",null,FX.FXD[k].l);o.value=k;sel.append(o)}sel.onchange=()=>{if(sel.value)VE.opAddFx(sel.value);sel.value=""}}
 $("bsplit").onclick=()=>VE.opSplit();

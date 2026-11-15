@@ -449,7 +449,8 @@ VE.sanitize=function(o){
    const ty=typeof c.type==="string"&&Object.prototype.hasOwnProperty.call(FX.FXD,c.type)?c.type:"grade",D=FX.FXD[ty],pp={};
    (D.ps||[]).forEach(a=>{pp[a[0]]=numIn(c.p&&c.p[a[0]],a[5],a[2],a[3])});if(D.sel)pp[D.sel[0]]=Math.round(numIn(c.p&&c.p[D.sel[0]],0,0,D.sel[2].length-1));
    Object.assign(n,{type:ty,amt:numIn(c.amt,D.amt,0,1),col:isHex(c.col)?c.col:(D.col||"#ffffff"),p:pp});
-  }else if(c.k==="solid"){n.col=isHex(c.col)?c.col:"#202020"}
+  }else if(c.k==="solid"){n.col=isHex(c.col)?c.col:"#202020";
+   if(c.bar&&typeof c.bar==="object")n.bar={y:numIn(c.bar.y,.965,0,1),h:numIn(c.bar.h,.012,.002,.3),m:numIn(c.bar.m,0,0,.45),bg:isHex(c.bar.bg)?c.bar.bg:"#ffffff",bga:numIn(c.bar.bga,.25,0,1),round:c.bar.round!==false,ref:c.bar.ref==="clip"?"clip":"auto"}} // pasek postępu utworu (2026-11-15)
   else if(c.k==="viz2"){n.vz=VE.cleanVz?VE.cleanVz(c.vz):{op:1,blend:"source-over",set:{}};if(c.vsrc==="mix")n.vsrc="mix"}
   n.kf=cleanKf(c.kf,kindGroup(n));
   if(typeof c.grp==="string"&&c.grp){if(!gmap.has(c.grp))gmap.set(c.grp,uid());n.grp=gmap.get(c.grp)}

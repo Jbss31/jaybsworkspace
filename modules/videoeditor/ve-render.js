@@ -239,11 +239,26 @@ function drawMedia(g,c,tm,W,H,pool){
  }
  g.restore();
 }
+// pasek postępu utworu: tor (kolor tła paska) + wypełnienie rosnące od lewej; zakres = bit (albo cały projekt) lub ten klip
+VE.progRange=function(c){
+ if(c&&c.bar&&c.bar.ref==="clip")return[c.s,c.s+c.d];
+ const bc=VE.proj.clips.find(x=>x.k==="audio"&&x.beat);
+ return bc?[bc.s,bc.s+bc.d]:[0,VE.projDur()];
+};
+function drawBar(g,c,tm,W,H,al){
+ if(al<=.002)return;
+ const b=c.bar,[r0,r1]=VE.progRange(c),pr=clamp((tm-r0)/Math.max(.001,r1-r0),0,1);
+ const h=Math.max(1,b.h*H),x=b.m*W,w=Math.max(1,W-2*x),y=clamp(b.y*H-h/2,0,H-h),rr=b.round?h/2:0;
+ const box=(ww)=>{g.beginPath();if(rr&&g.roundRect)g.roundRect(x,y,ww,h,Math.min(rr,ww/2));else g.rect(x,y,ww,h);g.fill()};
+ if(b.bga>.002){g.globalAlpha=al*b.bga;g.fillStyle=b.bg;box(w)}
+ if(pr>0){g.globalAlpha=al;g.fillStyle=c.col;box(Math.max(rr?Math.min(h,w):1,w*pr))}
+}
 function drawLayer(g,c,tm,W,H,pool){
  g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation="source-over";g.filter="none";
  try{
   if(c.k==="text")FX.drawTextItem(g,c,tm,W,H);
-  else if(c.k==="solid"){const al=clamp(VE.val(c,"alpha",tm),0,1);g.globalAlpha=al;g.fillStyle=c.col;g.fillRect(0,0,W,H)}
+  else if(c.k==="solid"){const al=clamp(VE.val(c,"alpha",tm),0,1);
+   if(c.bar)drawBar(g,c,tm,W,H,al);else{g.globalAlpha=al;g.fillStyle=c.col;g.fillRect(0,0,W,H)}}
   else if(c.k==="viz2"){if(R.drawViz2)R.drawViz2(g,c,tm,W,H,pool)}
   else drawMedia(g,c,tm,W,H,pool);
  }finally{g.restore()}

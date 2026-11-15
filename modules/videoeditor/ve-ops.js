@@ -123,6 +123,18 @@ VE.opAddSolid=function(){
  const tr=pickTrack("v",VE.tm,3,null);
  const c=VE.mkSolid(tr.id,VE.tm,3);P().clips.push(c);select([c.id]);VE.commit("add");VE.rerender();
 };
+// pasek postępu utworu + licznik czasu (2026-11-15): dwie nowe ścieżki na górze, na całą długość bitu (albo projektu); jedno cofnięcie
+VE.opAddProgress=function(){
+ const p=P(),bc=p.clips.find(c=>c.k==="audio"&&c.beat),s=bc?bc.s:0,d=bc?bc.d:VE.projDur();
+ if(!(d>.2)){VE.toast("Najpierw dodaj do projektu bit albo inne klipy — pasek pokazuje postęp utworu.",5000);return null}
+ const acc=(getComputedStyle(document.body).getPropertyValue("--acc")||"").trim();
+ const t1=newTrack("v"),bar=VE.mkSolid(t1.id,s,d,/^#[0-9a-f]{6}$/i.test(acc)?acc:"#ff9d2e");
+ bar.name="Postęp";bar.bar={y:.965,h:.012,m:.03,bg:"#ffffff",bga:.25,round:true,ref:"auto"};
+ const t2=newTrack("v"),tx=VE.mkText(t2.id,s,d);
+ Object.assign(tx,{name:"Licznik czasu",txt:"{czas} / {długość}",font:"Arial",size:.03,x:.5,y:.925,col:"#ffffff",col2:"#000000",style:"shadow",anim:"none"});
+ p.clips.push(bar,tx);select([bar.id]);VE.commit("postęp");VE.rerender();VE.redraw();
+ return{bar:bar.id,text:tx.id};
+};
 VE.opAddFx=function(type){
  // klip efektu (warstwa korekcyjna) trafia na najwyzsza wolna sciezke wideo; efekt dziala na wszystko, co lezy pod nim
  const p=P(),tops=p.tracks.filter(t=>t.k==="v");

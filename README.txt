@@ -178,3 +178,11 @@ NAPISY SRT I WYSOKOŚĆ KRZYWYCH (2026-11-13)
   tekstowymi (wygląd zmienisz w panelu po prawej). Działają też stare polskie pliki (kodowanie Windows-1250).
 - Zapis: okno "Eksport" → przycisk "Napisy .srt" - zapisuje klipy tekstowe z wybranego zakresu; czasy pasują do eksportowanego filmu (np. YouTube).
 - Edytor krzywych (G): przeciągnij kropkowany uchwyt nad nim, aby zmienić wysokość; dwuklik w uchwyt = wysokość domyślna.
+
+PASEK POSTĘPU, MINIATURA, OPIS NA YOUTUBE (2026-11-15)
+- Przycisk z zegarem obok "Kolor" (grupa DODAJ, podpowiedź "Postęp") dodaje pasek postępu utworu i licznik czasu "0:42 / 2:58". Pasek ustawisz w panelu po prawej (położenie,
+  grubość, margines, kolory). Licznik to zwykły napis z polami {czas} / {długość}; jest też {pozostało}.
+- Przycisk "Klatka" pod podglądem zapisuje bieżącą klatkę jako obraz JPG albo PNG - dokładnie taką, jak w wyeksportowanym filmie
+  (np. miniatura na YouTube: 1280×720, JPG, do 2 MB).
+- "Seria": pole "Obok filmu" - miniatura z wybranej chwili i opis na YouTube (.txt) dla każdego bitu, o tej samej nazwie co film.
+  Szablon opisu jest jeden dla całego programu; pola {tytuł} {bpm} {klucz} {producent} {długość}.

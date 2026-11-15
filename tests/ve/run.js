@@ -15,8 +15,8 @@ const WIN = process.platform === "win32";
 
 // ---- zestawy (jak w run.sh) ----
 const STARE = "t_boot t_nav t_vz t_crv t_i18n_nowe t_vz_okno t_vz_przejscia t_vz_miks t_gif t_vz_wiele".split(" ");
-const SZYBKI = "t_boot t_app t_scen t_svg t_przejscia_sciezki t_szuflada t_linia t_krzywe2 t_rytm t_ui1 t_ui2 t_viz_stary t_koder t_presety t_glosnosc t_seria t_mapa t_napisy t_vz_pomiar t_losowe".split(" ");
-const PELNY = [...STARE, ..."t_app t_scen t_svg t_przejscia_sciezki t_szuflada t_linia t_krzywe2 t_rytm t_ui1 t_ui2 t_eksport_klatki t_eksport_szybkosc t_bpm t_motywy t_viz_stary t_koder t_presety t_glosnosc t_seria t_mapa t_napisy t_vz_pomiar t_losowe".split(" ")];
+const SZYBKI = "t_boot t_app t_scen t_svg t_przejscia_sciezki t_szuflada t_linia t_krzywe2 t_rytm t_ui1 t_ui2 t_viz_stary t_koder t_presety t_glosnosc t_seria t_mapa t_napisy t_vz_pomiar t_postep t_publ t_losowe".split(" ");
+const PELNY = [...STARE, ..."t_app t_scen t_svg t_przejscia_sciezki t_szuflada t_linia t_krzywe2 t_rytm t_ui1 t_ui2 t_eksport_klatki t_eksport_szybkosc t_bpm t_motywy t_viz_stary t_koder t_presety t_glosnosc t_seria t_mapa t_napisy t_vz_pomiar t_postep t_publ t_losowe".split(" ")];
 const args = process.argv.slice(2), env = { ...process.env };
 let lista, zestaw = args[0] || "szybki";
 const seedArg = args.find(a => /^seed=\d+$/i.test(a));

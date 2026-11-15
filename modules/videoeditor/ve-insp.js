@@ -262,7 +262,18 @@ function clipPanel(root,top,c){
  }
  if(c.k==="text")textPanel(root,c);
  if(c.k==="fx")fxClipPanel(root,c);
- if(c.k==="solid"){const b=section(root,"Kolor tła");color(b,"Kolor",()=>c.col,v=>{c.col=v})}
+ if(c.k==="solid"&&c.bar){
+  const b=section(root,"Pasek postępu"),q=c.bar,pc={show:v=>+(v*100).toFixed(1),unit:" %",parse:v=>v/100};
+  select(b,"Zakres",[["auto","Bit (bez bitu: cały projekt)"],["clip","Długość tego klipu"]],()=>q.ref,v=>{q.ref=v});
+  slider(b,"Położenie w pionie",Object.assign({min:0,max:1,step:.001,get:()=>q.y,set:v=>{q.y=v},key:"bary",def:.965},pc));
+  slider(b,"Grubość",Object.assign({min:.002,max:.3,step:.001,get:()=>q.h,set:v=>{q.h=v},key:"barh",def:.012},pc));
+  slider(b,"Margines z boków",Object.assign({min:0,max:.45,step:.005,get:()=>q.m,set:v=>{q.m=v},key:"barm",def:.03},pc));
+  color(b,"Kolor paska",()=>c.col,v=>{c.col=v});
+  color(b,"Kolor toru",()=>q.bg,v=>{q.bg=v});
+  slider(b,"Krycie toru",{min:0,max:1,step:.01,get:()=>q.bga,set:v=>{q.bga=v},key:"barbga",def:.25,show:v=>Math.round(v*100),unit:" %",parse:v=>v/100});
+  checkbox(b,"Zaokrąglone końce",()=>q.round,v=>{q.round=v});
+  b.append(E("div","irow note","Licznik czasu to zwykły napis z polami {czas} / {długość} (jest też {pozostało})."));
+ }else if(c.k==="solid"){const b=section(root,"Kolor tła");color(b,"Kolor",()=>c.col,v=>{c.col=v})}
  if(c.k!=="audio"){ // narastanie / zanikanie obrazu (krycie całej warstwy; też przenikanie między ścieżkami - przycisk „Przejście”)
   const b=section(root,"Narastanie i zanikanie obrazu");sum(b,(c.vfi||c.vfo)?(+(c.vfi||0).toFixed(2))+" s / "+(+(c.vfo||0).toFixed(2))+" s":"");
   const mx=Math.max(.1,Math.min(30,c.d));

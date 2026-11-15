@@ -91,12 +91,14 @@ const getVideo = () => {
 const getMedia = () => { getVideo(); if (!vmedia) throw new Error("Brakuje pliku converter/media.js w programie. Wgraj go do repozytorium i zbuduj program ponownie."); return vmedia; };
 const savePaths = new Set(); // sciezki wybrane przez uzytkownika w oknie zapisu (tylko do nich wolno zapisywac)
 // Video Editor, eksport seryjny: foldery wybrane w oknie wyboru folderu - wolno w nich zapisywac tylko pliki .mp4 (bez podfolderow, bez nadpisywania)
+// oraz - przez "saveSide" - pliki obok filmu: miniatura .jpg / .png i opis .txt (2026-11-15)
 const saveDirs = new Set();
-const dirOut = p => {
-  if (typeof p !== "string" || !path.isAbsolute(p) || !/\.mp4$/i.test(p)) return null;
-  const full = path.resolve(p), base = path.basename(full);
+const dirOut = (p, re) => {
+  re = re || /\.mp4$/i;
+  if (typeof p !== "string" || !path.isAbsolute(p) || !re.test(p)) return null;
+  const full = path.resolve(p), base = path.basename(full), ext = path.extname(full);
   if (!saveDirs.has(path.dirname(full)) || /[\\/:*?"<>|]/.test(base) || base.length > 160) return null;
-  let q = full, n = 2; while (fs.existsSync(q) && n < 1000) q = full.replace(/\.mp4$/i, ` (${n++}).mp4`); // istniejący plik zostaje
+  let q = full, n = 2; while (fs.existsSync(q) && n < 1000) q = full.slice(0, full.length - ext.length) + ` (${n++})` + ext; // istniejący plik zostaje
   return q;
 };
 const vidSessions = new Set();
@@ -121,6 +123,14 @@ ipcMain.handle("vid", async (e, name, args) => {
         if (r.canceled || !r.filePaths || !r.filePaths[0]) return { ok: true, value: null };
         const d = path.resolve(r.filePaths[0]); saveDirs.add(d);
         return { ok: true, value: d };
+      }
+      case "saveSide": { // plik obok filmu z eksportu seryjnego: tylko .jpg / .png / .txt, tylko w wybranym folderze, do 40 MB, bez nadpisywania
+        const q = dirOut(args[0], /\.(jpg|png|txt)$/i), d = args[1];
+        if (!q) return { ok: false, err: "Folder nie został wybrany w oknie wyboru folderu." };
+        const buf = typeof d === "string" ? Buffer.from(d, "utf8") : d instanceof ArrayBuffer ? Buffer.from(new Uint8Array(d)) : ArrayBuffer.isView(d) ? Buffer.from(d.buffer, d.byteOffset, d.byteLength) : null;
+        if (!buf || buf.length > 40 * 1048576) return { ok: false, err: "Niepoprawne dane pliku." };
+        fs.writeFileSync(q, buf); madeOutputs.add(q);
+        return { ok: true, value: q };
       }
       case "begin": {
         const o = args[0] || {};

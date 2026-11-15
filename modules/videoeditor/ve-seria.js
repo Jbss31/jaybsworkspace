@@ -24,10 +24,16 @@ function previewVals(){
  const m=VE.beatMeta(a.name);if(!m.bpm&&a.an&&a.an.bpm)m.bpm=String(Math.round(a.an.bpm));
  return Object.assign(m,{name:a.name.replace(/\.[^.]+$/,"")});
 }
-const TOK={"tytuł":"title","tytul":"title","title":"title","bpm":"bpm","klucz":"key","key":"key","producent":"prod","producer":"prod","nazwa":"name","name":"name"};
-VE.fillTokens=function(txt,vals){
+const TOK={"tytuł":"title","tytul":"title","title":"title","bpm":"bpm","klucz":"key","key":"key","producent":"prod","producer":"prod","nazwa":"name","name":"name","długość":"dur","dlugosc":"dur","duration":"dur"};
+// pola czasu (2026-11-15): {czas} - ile minęło, {długość} - ile trwa utwór, {pozostało} - ile zostało; zakres = bit, a bez bitu cały projekt
+const TTOK={"czas":"t","time":"t","długość":"d","dlugosc":"d","duration":"d","pozostało":"l","pozostalo":"l","left":"l"};
+const mss=x=>{x=Math.max(0,Math.floor(x+1e-6));return Math.floor(x/60)+":"+String(x%60).padStart(2,"0")};
+VE.mss=mss;
+VE.fillTokens=function(txt,vals,tm){
+ if(tm!=null&&VE.progRange){const [r0,r1]=VE.progRange(null),d=Math.max(0,r1-r0),t=Math.max(0,Math.min(d,tm-r0));
+  txt=String(txt).replace(/\{([a-ząćęłńóśźż]+)\}/gi,(all,k)=>{const f=TTOK[k.toLowerCase()];return f==="t"?mss(t):f==="d"?mss(d):f==="l"?"-"+mss(Math.ceil(d-t-1e-6)):all})}
  const v=vals||VE.tokVals||previewVals();if(!v)return txt;
- return String(txt).replace(/\{([a-ząćęłńóśźż]+)\}/gi,(all,k)=>{const f=TOK[k.toLowerCase()];return f?String(v[f]==null?"":v[f]):all});
+ return String(txt).replace(/\{([a-ząćęłńóśźż]+)\}/gi,(all,k)=>{const f=TOK[k.toLowerCase()];return f?(v[f]==null?(f==="dur"?all:""):String(v[f])):all});
 };
 // nazwa pliku: wzór z polami; puste nawiasy po braku wartości („[ BPM]”, „()”) usuwane
 function fileName(pattern,vals,suffix){
@@ -66,6 +72,7 @@ VE.batchProject=function(T,beat,cover,start,len){
 };
 
 /* ---------- okno „Eksport seryjny” ---------- */
+let lastThumb=false,lastThumbT=null,lastDesc=false;
 let lastDir="",lastPat="{tytuł} [{bpm} BPM]",lastFmts=["proj"],lastEnc="auto",lastVc="h264",lastLufs="off",lastFit="fit",lastLen="all",lastFrom=0,lastDur=60;
 VE.batchDialog=async function(){
  const p=P();
@@ -130,6 +137,18 @@ VE.batchDialog=async function(){
  const en=row("Koder",sel([["auto","Automatycznie (karta graficzna, jeśli jest)"],["gpu","Karta graficzna (szybko)"],["cpu","Procesor (najwyższa jakość, wolniej)"]],lastEnc));
  const ln=row("Głośność",sel([["off","Bez zmian"],["-14","−14 LUFS (YouTube, Spotify, TikTok)"],["-16","−16 LUFS (Apple Music, podcasty)"]],lastLufs));
  const pat=row("Nazwa pliku",inp(lastPat,"{tytuł}"));
+ // dodatki obok filmu (seria E): miniatura z wybranej chwili i opis na YouTube z szablonu (jeden szablon na cały program)
+ const ck=(id,l,on)=>{const lb=E("label");lb.style.cssText="display:inline-flex;gap:5px;align-items:center;cursor:pointer";const cb=E("input");cb.type="checkbox";cb.id=id;cb.style.cssText="width:auto;margin:0";cb.checked=on;lb.append(cb,E("span",null,l));return[lb,cb]};
+ const exW=E("div");exW.style.cssText="display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center";
+ const [thL,thC]=ck("xsth","Miniatura (JPG) z chwili",lastThumb),thT=inp(String(lastThumbT!=null?lastThumbT:Math.round(VE.tm*10)/10),"","64px");thT.type="number";thT.min=0;thT.step=.1;thT.id="xstht";
+ const [dsL,dsC]=ck("xsds","Opis na YouTube (.txt)",lastDesc);
+ exW.append(thL,thT,E("span",null,"s"),dsL);row("Obok filmu",exW);
+ const dsW=E("div");dsW.style.cssText="display:flex;flex-direction:column;gap:4px;flex:1;min-width:0";
+ const dsT=E("textarea");dsT.id="xsdst";dsT.rows=7;dsT.value=VE.descTpl();dsT.style.cssText="width:100%;resize:vertical;font:inherit";dsT.spellcheck=false;
+ const dsB=E("button",null,"Przywróć domyślny szablon");dsB.style.alignSelf="flex-start";dsB.onclick=()=>{dsT.value=VE.DESC_DEF;VE.setDescTpl(dsT.value);upd()};
+ dsT.oninput=()=>{VE.setDescTpl(dsT.value)};
+ dsW.append(dsT,E("div","irow note","Szablon opisu jest jeden dla całego programu. Pola: {tytuł} {bpm} {klucz} {producent} {długość}. Wiersz z pustym polem jest pomijany."),dsB);
+ const dsRow=row("Szablon opisu",dsW);
  const dirW=E("div");dirW.style.cssText="display:flex;gap:6px;align-items:center;min-width:0";const dirL=E("span",null,lastDir||"(nie wybrano)");dirL.style.cssText="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0";
  const dirB=E("button",null,"Wybierz folder…");dirW.append(dirL,dirB);row("Folder",dirW);
  let dir=lastDir;
@@ -139,6 +158,7 @@ VE.batchDialog=async function(){
  const fmts=()=>fopts.map(f=>f[0]).filter(k=>fcb[k].checked);
  function upd(){
   partW.parentNode.style.display=lenS.value==="part"?"":"none";
+  dsRow.parentNode.style.display=dsC.checked?"":"none";thT.disabled=!thC.checked;
   const ff=fmts(),n=rows.filter(r=>r.on).length,pa=p.w/p.h;
   fit.parentNode.style.display=ff.some(k=>k!=="proj"&&Math.abs(PR[k].w/PR[k].h-pa)/pa>.01)?"":"none";
   const ex=rows.find(r=>r.on);
@@ -147,11 +167,11 @@ VE.batchDialog=async function(){
   info3.textContent="⚠ Wybierz folder na filmy.";info3.style.display=dir?"none":"";
   if(goBtn)goBtn.disabled=!(n&&ff.length&&dir);
  }
- [lenS,vc,en,ln,fit].forEach(s=>s.onchange=upd);pat.oninput=upd;
+ [lenS,vc,en,ln,fit,thC,dsC].forEach(s=>s.onchange=upd);pat.oninput=upd;
  const pr=VE.modal("Eksport seryjny",body,[{label:"Zamknij",val:null},{label:"Eksportuj",pri:true,keep:true,fn:close=>{
-  const job={rows:rows.filter(r=>r.on),fmts:fmts(),dir,pat:pat.value,vc:vc.value,enc:en.value,lufs:ln.value==="off"?null:+ln.value,fit:fit.value,len:lenS.value==="part"?Math.max(1,+dur.value||60):0,from:lenS.value==="part"?Math.max(0,+from.value||0):0,covers};
+  const job={rows:rows.filter(r=>r.on),fmts:fmts(),dir,pat:pat.value,vc:vc.value,enc:en.value,lufs:ln.value==="off"?null:+ln.value,fit:fit.value,len:lenS.value==="part"?Math.max(1,+dur.value||60):0,from:lenS.value==="part"?Math.max(0,+from.value||0):0,covers,thumb:thC.checked?Math.max(0,+thT.value||0):null,desc:dsC.checked?dsT.value:null};
   if(!job.rows.length||!job.fmts.length||!job.dir)return false;
-  lastFmts=job.fmts;lastEnc=en.value;lastVc=vc.value;lastLufs=ln.value;lastFit=fit.value;lastLen=lenS.value;lastFrom=job.from;lastDur=+dur.value||60;lastPat=pat.value;
+  lastFmts=job.fmts;lastEnc=en.value;lastVc=vc.value;lastLufs=ln.value;lastFit=fit.value;lastLen=lenS.value;lastFrom=job.from;lastDur=+dur.value||60;lastPat=pat.value;lastThumb=thC.checked;lastThumbT=+thT.value||0;lastDesc=dsC.checked;
   close("go");setTimeout(()=>runBatch(job),0);
  }}]);
  setTimeout(()=>{const box=body.closest(".mbox");if(box)box.style.width="min(880px,96vw)";goBtn=box&&[...box.querySelectorAll(".mfoot button")].find(b=>b.classList.contains("pri"));draw()},0);
@@ -173,6 +193,25 @@ async function runBatch(job){
    const cover=job.covers.get(r.base)||null;
    let jp;try{jp=VE.batchProject(T,a,cover,job.from,job.len)}catch(e){res.push({title:r.title,fmt:"",ok:false,msg:String(e.message||e)});k+=job.fmts.length;continue}
    const vals={title:r.title,bpm:r.bpm,key:r.key,prod:r.prod,name:r.name};
+   // pliki obok filmu: miniatura (klatka projektu bitu w rozmiarze szablonu) i opis - raz na bit, nazwa jak film bez dopisku formatu
+   if(job.thumb!=null||job.desc!=null){
+    const sep=job.dir.includes("\\")?"\\":"/",base=job.dir.replace(/[\\/]+$/,"")+sep+fileName(job.pat,vals,"").replace(/\.mp4$/i,"");
+    VE.VZ&&VE.VZ.pauseAll&&VE.VZ.pauseAll();
+    VE.proj=JSON.parse(JSON.stringify(jp));VE.tokVals=vals;VE.renderPool&&VE.renderPool();
+    const dur=VE.projDur();vals.dur=VE.mss(dur);
+    if(job.thumb!=null){
+     let x={title:r.title||r.name,fmt:"Miniatura",ok:false,side:true,dur};
+     try{const blob=await VE.frameBlob(Math.min(job.thumb,Math.max(0,dur-.05)),Math.round(T.w/2)*2,Math.round(T.h/2)*2,"jpg");x.out=await VE.rpc("saveSide",[base+".jpg",await blob.arrayBuffer()]);x.ok=true}
+     catch(e){x.msg=String(e&&e.message||e)}
+     res.push(x);
+    }
+    if(job.desc!=null){
+     let x={title:r.title||r.name,fmt:"Opis",ok:false,side:true,dur};
+     try{x.out=await VE.rpc("saveSide",[base+".txt","\uFEFF"+VE.fillDesc(job.desc,vals).replace(/\n/g,"\r\n")]);x.ok=true}
+     catch(e){x.msg=String(e&&e.message||e)}
+     res.push(x);
+    }
+   }
    for(const f of job.fmts){
     k++;
     const pp=f==="proj"?{w:Math.round(T.w/2)*2,h:Math.round(T.h/2)*2,q:"high",ab:"256",n:"Jak w projekcie"}:PR[f];
@@ -198,12 +237,13 @@ async function runBatch(job){
  }
  VE.lastBatch=res;
  // podsumowanie
- const body=E("div","mbody"),okN=res.filter(x=>x.ok).length;
+ const body=E("div","mbody"),okN=res.filter(x=>x.ok&&!x.side).length,sideN=res.filter(x=>x.ok&&x.side).length;
  body.append(E("p",null,stop?`Przerwano. Gotowe: ${okN} z ${total}.`:`Gotowe: ${okN} z ${total}.`));
  const ul=E("div","xlist");ul.style.cssText="max-height:300px;overflow:auto";
- for(const x of res){const d=E("div","irow"+(x.ok?"":" bad"));d.textContent=(x.ok?"✓ ":"✗ ")+x.title+" · "+x.fmt+(x.ok?` · ${VE.fmtT(x.dur,P().fps)}`+(x.loud?` · ${x.loud.lufs} LUFS`:""):" · "+x.msg);if(x.out)d.title=x.out;ul.append(d)}
+ for(const x of res){const d=E("div","irow"+(x.ok?"":" bad"));d.textContent=(x.ok?"✓ ":"✗ ")+x.title+" · "+x.fmt+(x.ok?(x.side?"":` · ${VE.fmtT(x.dur,P().fps)}`+(x.loud?` · ${x.loud.lufs} LUFS`:"")):" · "+x.msg);if(x.out)d.title=x.out;ul.append(d)}
  body.append(ul);
- const last=res.filter(x=>x.ok).pop();
+ if(sideN)body.append(E("p","irow note",`Plików obok filmów (miniatury, opisy): ${sideN}.`));
+ const last=res.filter(x=>x.ok&&!x.side).pop();
  VE.modal("Eksport seryjny zakończony",body,[...(last?[{label:"Pokaż w folderze",keep:true,fn:()=>{VE.rpc("reveal",[last.out]).catch(()=>{});return false}}]:[]),{label:"Zamknij",val:null,pri:true}]);
 }
 })();

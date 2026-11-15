@@ -178,7 +178,7 @@ function animVals(an,r,d,pulse,tm){
 function drawTextItem(ctx,it,tm,EW,EH){
  const r=tm-it.s,alpha=iv(it,"alpha",it.alpha,tm),size=iv(it,"size",it.size,tm),x=iv(it,"x",it.x,tm),y=iv(it,"y",it.y,tm),rot=iv(it,"rot",it.rot,tm);
  const av=animVals(it.anim,r,it.d,iv(it,"pulse",it.pulse,tm),tm),a=alpha*av.a;if(a<=.002)return;
- let txt=it.txt||"";if(txt.includes("{")&&window.VE&&VE.fillTokens)txt=VE.fillTokens(txt); // pola {tytuł} {bpm} {klucz} {producent} (eksport seryjny)
+ let txt=it.txt||"";if(txt.includes("{")&&window.VE&&VE.fillTokens)txt=VE.fillTokens(txt,null,tm); // pola {tytuł} {bpm} {klucz} {producent} (eksport seryjny)
  if(it.anim==="type"){txt=txt.slice(0,Math.ceil(txt.length*av.prog))}
  if(!txt)return;
  const px=Math.max(4,size*EH),lines=txt.split("\n"),lh=px*1.15;

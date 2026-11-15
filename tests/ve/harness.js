@@ -72,6 +72,11 @@ async function vid(name, args) {
       case "caps": return { ok: true, value: await vexp.capabilities() };
       case "pickSave": return { ok: true, value: path.join(OUT, String(args[0] || "out.mp4").replace(/[\\/]/g, "_")) };
       case "pickDir": return { ok: true, value: OUT }; // eksport seryjny: folder wyników testów
+      case "saveSide": { // jak w main.js: tylko w folderze wyników, .jpg / .png / .txt, bez nadpisywania
+        const p = String(args[0] || ""), ext = path.extname(p); if (path.dirname(path.resolve(p)) !== path.resolve(OUT) || !/^\.(jpg|png|txt)$/i.test(ext)) return { ok: false, err: "harness: saveSide poza folderem wyników" };
+        let q = p, n = 2; while (fs.existsSync(q)) q = p.slice(0, p.length - ext.length) + ` (${n++})` + ext;
+        fs.writeFileSync(q, typeof args[1] === "string" ? Buffer.from(args[1], "utf8") : Buffer.from(args[1])); return { ok: true, value: q };
+      }
       case "begin": return { ok: true, value: await vexp.begin(args[0]) };
       case "start": return { ok: true, value: await vexp.start(args[0]) };
       case "frame": return { ok: true, value: await vexp.frame(args[0], new Uint8Array(args[1]).buffer) };

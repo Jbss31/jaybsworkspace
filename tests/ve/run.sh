@@ -11,8 +11,8 @@ export NODE_PATH="${NODE_PATH:-$(npm root -g)}"
 export LANG=C.UTF-8 LC_ALL=C.UTF-8
 STARE="t_boot t_nav t_vz t_crv t_i18n_nowe t_vz_okno t_vz_przejscia t_vz_miks t_gif t_vz_wiele"
 case "${1:-szybki}" in
-  szybki) LISTA="t_boot t_app t_scen t_svg t_przejscia_sciezki t_szuflada t_linia t_krzywe2 t_rytm t_ui1 t_ui2 t_viz_stary t_koder t_presety t_glosnosc t_seria t_mapa t_napisy t_vz_pomiar t_losowe"; export SZYBKO=1 KROTKO=1 ;;
-  pelny)  LISTA="$STARE t_app t_scen t_svg t_przejscia_sciezki t_szuflada t_linia t_krzywe2 t_rytm t_ui1 t_ui2 t_eksport_klatki t_eksport_szybkosc t_bpm t_motywy t_viz_stary t_koder t_presety t_glosnosc t_seria t_mapa t_napisy t_vz_pomiar t_losowe"; export LOSOWE_N="${LOSOWE_N:-5}" ;;
+  szybki) LISTA="t_boot t_app t_scen t_svg t_przejscia_sciezki t_szuflada t_linia t_krzywe2 t_rytm t_ui1 t_ui2 t_viz_stary t_koder t_presety t_glosnosc t_seria t_mapa t_napisy t_vz_pomiar t_postep t_publ t_losowe"; export SZYBKO=1 KROTKO=1 ;;
+  pelny)  LISTA="$STARE t_app t_scen t_svg t_przejscia_sciezki t_szuflada t_linia t_krzywe2 t_rytm t_ui1 t_ui2 t_eksport_klatki t_eksport_szybkosc t_bpm t_motywy t_viz_stary t_koder t_presety t_glosnosc t_seria t_mapa t_napisy t_vz_pomiar t_postep t_publ t_losowe"; export LOSOWE_N="${LOSOWE_N:-5}" ;;
   losowe) LISTA="t_losowe" ;;
   stare)  LISTA="$STARE" ;;
   *)      LISTA="$*" ;;

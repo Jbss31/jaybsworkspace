@@ -113,7 +113,7 @@ body[data-theme="10"]{text-shadow:0 0 5px #ff9a0055}
  <button id="bundo" title="Cofnij (Ctrl+Z)">↶</button><button id="bredo" title="Ponów (Ctrl+Y)">↷</button></div>
  <div class="grp"><span class="gl">DODAJ</span>
  <button data-ico="import" id="bimp" title="Importuj pliki wideo, audio i obrazy (oraz napisy .srt / .vtt jako klipy tekstowe)">Importuj</button>
- <button data-ico="text" id="btext" title="Dodaj napis">Tekst</button><button data-ico="square" id="bsolid" title="Dodaj kolorowe tło">Kolor</button>
+ <button data-ico="text" id="btext" title="Dodaj napis">Tekst</button><button data-ico="square" id="bsolid" title="Dodaj kolorowe tło">Kolor</button><button data-ico="clock" id="bprog" title="Postęp: dodaj pasek postępu utworu i licznik czasu (0:42 / 2:58)"></button>
  <select id="bfx" title="Dodaj efekt jako warstwę korekcyjną"><option value="">✦ Efekt…</option></select>
  <button data-ico="music" id="bviz2" title="Dodaj pełny Visualizer (wszystkie tryby i ustawienia Jaybs Audio Visualizera)">Visualizer+</button></div>
  <div class="grp"><span class="gl">EDYCJA</span>
@@ -145,6 +145,7 @@ body[data-theme="10"]{text-shadow:0 0 5px #ff9a0055}
    <button id="tnext" title="Następne cięcie (↓)">⏩</button><button id="tend" title="Koniec (End)">⏭</button>
    <div id="tcbox" class="inset"><span id="tc">00:00:00</span> <small>/ <span id="tdur">00:00:00</span></small></div>
    <span style="flex:1"></span>
+   <button id="tshot" data-ico="image" title="Zapisz bieżącą klatkę jako obraz JPG / PNG (np. miniatura na YouTube)">Klatka</button>
    <label>Głośność&nbsp;<input type="range" id="tvol" min="0" max="1" step="0.01" value="1" style="width:90px;flex:none" title="Głośność odsłuchu w podglądzie"></label>
    <label>Podgląd&nbsp;<select id="tq" title="Jakość podglądu (niższa = płynniej na wolnym komputerze)"><option value="auto">Auto</option><option value="1">Pełny</option><option value="0.5">1/2</option><option value="0.25">1/4</option></select></label>
   </div>
@@ -177,6 +178,7 @@ body[data-theme="10"]{text-shadow:0 0 5px #ff9a0055}
 <script src="ve-export.js"></script>
 <script src="ve-seria.js"></script>
 <script src="ve-napisy.js"></script>
+<script src="ve-publ.js"></script>
 <script src="ve-crv.js"></script>
 <script src="ve-mini.js"></script>
 <script src="ve-kdr.js"></script>

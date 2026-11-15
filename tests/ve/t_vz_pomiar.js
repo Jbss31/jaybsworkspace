@@ -27,7 +27,7 @@ const TRYBY = CHCE.length >= 3 ? CHCE : ALL.slice(0, 6);
       if (r.tFirst) { const Ta = VE.tm, head = r.start + r.count / r.fps; if (!r.done) maxLag = Math.max(maxLag, Ta - head); }
     }
     const r = VE.VZ.sess.get("pv:" + id).run, dt = (performance.now() - got0.at) / 1000; on = false;
-    const out = { tryb: r.mode, w: r.w, h: r.h, fps: r.fps, stopien: r.tier, dec: r.decLoad != null ? +r.decLoad.toFixed(2) : null, n: r.msN || 0, ms: r.msAvg != null ? +r.msAvg.toFixed(1) : null,
+    const out = { tryb: r.mode, w: r.w, h: r.h, fps: r.fps, stopien: r.tier, dec: r.decLoad != null ? +r.decLoad.toFixed(4) : null, n: r.msN || 0, ms: r.msAvg != null ? +r.msAvg.toFixed(1) : null,
       obc: r.msAvg != null ? +(r.msAvg * r.fps / 1000).toFixed(2) : null, opoznienie: +Math.max(0, maxLag).toFixed(2), ekran: Math.round(rafs / T), wgrania: +(((VE.VZ.puts || 0) - puts0) / T).toFixed(1),
       nastepny: VE.VZ.tier.get(r.mode) || 0, poziom: VE.VZ.pvLevel, err: r.err || "" };
     VE.pause(); await new Promise(r => setTimeout(r, 150)); return out;

@@ -386,6 +386,32 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
   (360 / 240 px, `VZ.pvLevel`) działa bez zmian na stopniu 0. Zapas klatek = 2 s niezależnie od kl./s. `VZ.tierMax = 0` wyłącza stopnie.
   (c) Klatka Visualizera+ jest wgrywana do podglądu raz, a nie przy każdym odświeżeniu ekranu (osobne płótno na klip, `CVS`).
   W chmurze (2 rdzenie, bez karty): obciążenie 480 px 15–55 %, 640 px 30–90 % — liczby z komputera użytkownika dopiero po `npm run test:ve`.
+- Etap 43 (2026-11-15, **seria E** — użytkownik: „Tak zamykamy temat [szybkości podglądu] jest okej, Zacznij wedle swojej kolejności, Jeden na
+  cały program [szablon opisu]”). Test u użytkownika etapu 42b jeszcze nie odczytany (wysłany razem z planem).
+  (a) **Pasek postępu utworu + licznik czasu**: przycisk z ikoną zegara obok „Kolor” (`#bprog`, sama ikona — z napisem pasek narzędzi nie mieścił się w jednym rzędzie przy 1600 px; `VE.opAddProgress`) dodaje na dwóch nowych ścieżkach klip „Kolor”
+  z polem `bar` {y, h, m, bg, bga, round, ref} (rysowanie `drawBar` w `ve-render.js`: tor + wypełnienie rosnące od lewej; zakres `VE.progRange`
+  = klip oznaczony „Bit”, bez niego cały projekt, albo długość samego klipu) oraz napis „{czas} / {długość}”. Nowe pola napisów zależne od
+  czasu: {czas} {długość} {pozostało} (`VE.fillTokens(txt, vals, tm)`; `drawTextItem` podaje czas). Inspektor: sekcja „Pasek postępu”.
+  Zapis / odczyt: `sanitize` zachowuje `bar` z ograniczeniem wartości. W eksporcie seryjnym pasek i licznik dopasowują się do długości bitu.
+  Test `t_postep` (9). (b) **Klatka jako obraz** (`ve-publ.js` nowy): `VE.frameShot(tm, W, H)` rysuje klatkę tą samą drogą co eksport
+  (`R.seekPlan` + `R.render` z `exPool`, Visualizer+ z silnika w pełnym rozmiarze) i sprząta jak eksport; przycisk „Klatka” (`#tshot`) pod
+  podglądem → okno (JPG / PNG, rozmiar projektu albo 1280 px) → zapis jak projekt (pobranie). (c) **Opis na YouTube**: szablon jeden na cały
+  program (`localStorage ve.opisTpl`, domyślny `VE.DESC_DEF`), `VE.fillDesc` pomija wiersze i fragmenty „| … |” z pustymi polami; pole {długość}.
+  (d) **Seria**: wiersz „Obok filmu” — miniatura JPG z wybranej chwili (rozmiar projektu-szablonu, z okładką danego bitu) i opis .txt, raz na
+  bit, nazwa jak film bez dopisku formatu. Wymagało zapisu do wybranego folderu: **`main.js` — nowa funkcja `saveSide`** (tylko .jpg / .png /
+  .txt, tylko bezpośrednio w folderze wybranym w oknie, do 40 MB, bez nadpisywania; `dirOut` przyjmuje wzorzec rozszerzenia) i
+  **`hub/index.html` — `saveSide` na liście dozwolonych funkcji VE**. Test `t_publ` (13). Tłumaczenia: 38 na końcu `en.videoeditor.js`.
+  Nie sprawdzone poza chmurą: okno zapisu „Klatki” w prawdziwym Electronie, `saveSide` przez prawdziwy `main.js` (test u użytkownika to pokaże).
+- Etap 42b (2026-11-15, po teście użytkownika etapu 42: **258 OK, 1 BŁĄD**, 7,2 min). Błąd był w teście: obciążenie 0,376 zaokrąglone do 0,38
+  i porównane z progiem 0,38 (`t_vz_pomiar` podaje teraz 4 miejsca). **Liczby z komputera użytkownika (Ryzen 5 5600X, Electron, ekran ~170 kl./s):**
+  480 px @ 20: obciążenie silnika 14–32 %; 640 px @ 30: 20–46 %; 960 px @ 30: 24–60 %; opóźnienie obrazu ≤ 0,17 s. 6 z 10 trybów doszło samo do
+  960 px, 2 do 640 px; vortex / vapor / pillars zostały na 480 px, bo pierwsze 30 klatek (z rozruchem silnika) dało 41–49 %, choć potem 17–32 %.
+  Poprawka: decyzja liczona z klatek 11–30 (bez rozruchu). **Wniosek: punkty 3 (render w tle) i 4 (osobny proces) planu NIE są potrzebne** —
+  silnik ma duży zapas; propozycja dla użytkownika: zamknąć temat szybkości podglądu Visualizera+.
+  **Plan dalszych prac wysłany użytkownikowi 2026-11-15 — ZAAKCEPTOWANY w proponowanej kolejności (E → F → G → porządki); seria E zrobiona w etapie 43:** seria E — miniatura z klatki (PNG/JPG, też w Serii), pasek postępu utworu
+  + licznik czasu, opis na YouTube (.txt) w Serii; seria F — kopiuj / wklej wygląd klipu, presety efektów, ostatnie projekty; seria G — strefy
+  bezpieczne i prowadnice w podglądzie, powolne zbliżenie obrazu jednym kliknięciem, zmiana kolejności ścieżek; porządki — zaległe testy ręczne
+  i pierwszy test prawdziwego `.exe`. Sprawdzone w kodzie, że tych funkcji dziś nie ma.
 - Etap 41 (2026-11-13; użytkownik: „Zrób tak żeby można było resizować okno automatyzacji”, napisy SRT: „Oba”, maskotka w Visualizerze+: NIE —
   „wywalone możesz mieć w nią”, szybszy podgląd: TAK — plan do akceptacji). Test u użytkownika etapu 40 (2026-11-13 00:45): **236 OK, 0 BŁĄD** (5,4 min).
   (a) **Wysokość edytora krzywych**: kropkowany uchwyt `#crvg` nad paskiem edytora (`index.html`, `ve-crv.js`: `CRV.setH`, zmienna CSS `--crvh`).
@@ -810,6 +836,7 @@ Cel: Claude testuje sam, użytkownik sprawdza tylko na końcu serii zmian.
 | 2026-11-12 | 40 | `modules/videoeditor/ve-mini.js` (nowy), `index.html`, `ve-app.js`, `shared/lang/en.videoeditor.js`, `tests/ve/t_mapa.js` (nowy), `run.js`, `run.sh`, `PROJEKT.md` | Seria D: mapa projektu nad osią czasu, skrót G = edytor krzywych. |
 | 2026-11-13 | 41 | `modules/videoeditor/ve-napisy.js` (nowy), `ve-crv.js`, `ve-media.js`, `ve-export.js`, `ve-insp.js`, `index.html`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_napisy.js` (nowy), `t_mapa.js`, `run.js`, `run.sh`, `PROJEKT.md` | Wysokość edytora krzywych (uchwyt), napisy SRT: wczytanie i zapis. |
 | 2026-11-15 | 42 | `modules/videoeditor/ve-vz.js`, `ve-diag.js`, `modules/visualizer/vzhost.js`, `shared/lang/en.videoeditor.js`, `tests/ve/t_vz_pomiar.js` (nowy), `run.js`, `run.sh`, `PROJEKT.md` | Szybszy podgląd Visualizera+: pomiar obciążenia silnika, stopnie 640/960 px @ 30 kl./s, klatka wgrywana raz. |
+| 2026-11-15 | 43 | `modules/videoeditor/ve-publ.js` (nowy), `ve-render.js`, `ve-core.js`, `ve-fx.js`, `ve-ops.js`, `ve-insp.js`, `ve-app.js`, `ve-seria.js`, `index.html`, `main.js`, `hub/index.html`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_postep.js` i `t_publ.js` (nowe), `harness.js`, `run.js`, `run.sh`, `PROJEKT.md` | Seria E: pasek postępu + licznik czasu, klatka jako obraz, opis na YouTube i miniatura w Serii. |
 | 2026-11-07 | 33 | `modules/videoeditor/ve-kdr.js`, `ve-kln.js`, `ve-rytm.js` (nowe), `ve-crv.js`, `ve-tl.js`, `ve-core.js`, `ve-app.js`, `ve-insp.js`, `ve-render.js`, `index.html`, `converter/video.js`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_szuflada.js`, `t_linia.js`, `t_krzywe2.js`, `t_rytm.js` (nowe), `t_crv.js`, `t_scen.js`, `run.sh`, `PROJEKT.md` | Seria C: szuflada, linia na klipie, głośność z klatkami, edytor krzywych 2.0, automatyka z rytmu; poprawka podglądu po przewinięciu. |
 
 ## 10. Zmiany we wspólnych plikach
@@ -855,6 +882,10 @@ konfiguracja repozytorium) — plik, co zmieniono i po co. Ułatwia łączenie z
 | 2026-11-13 | `README.txt` | Etap 41: akapit na końcu (napisy SRT, wysokość edytora krzywych). | Instrukcja dla użytkownika. |
 | 2026-11-15 | `modules/visualizer/vzhost.js` | Etap 42: do wiadomości `vz-frame` dopisane pole `ms` (czas policzenia klatki). Działa tylko w ramce Video Editora (`?vz=1`); samodzielny Visualizer bez zmian. | Pomiar i stopnie podglądu Visualizera+. |
 | 2026-11-15 | `shared/lang/en.videoeditor.js` | Etap 42: 1 tłumaczenie na końcu. | Interfejs po angielsku. |
+| 2026-11-15 | `main.js` | Etap 43: funkcja `saveSide` w obsłudze „vid” (plik .jpg / .png / .txt obok filmu, tylko w folderze wybranym przez `pickDir`, bez nadpisywania, do 40 MB); `dirOut(p, re)` — drugi, opcjonalny parametr (wzorzec rozszerzenia), dotychczasowe wywołanie bez zmian. | Miniatura i opis obok filmów w eksporcie seryjnym. |
+| 2026-11-15 | `hub/index.html` | Etap 43: `"saveSide"` dopisane na końcu listy `OKE` (funkcje dozwolone dla Video Editora). | Jak wyżej. |
+| 2026-11-15 | `shared/lang/en.videoeditor.js` | Etap 43: 38 tłumaczeń na końcu. | Interfejs po angielsku. |
+| 2026-11-15 | `README.txt` | Etap 43: akapit na końcu (pasek postępu, klatka, opis). | Instrukcja dla użytkownika. |
 | 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 38: 7 tłumaczeń na końcu. | Interfejs po angielsku. |
 | 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 37: 15 tłumaczeń na końcu. | Interfejs po angielsku. |
 | 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 36: 11 tłumaczeń na końcu (pole „Koder” i komunikaty). | Interfejs po angielsku. |
