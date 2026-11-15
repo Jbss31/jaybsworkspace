@@ -186,3 +186,10 @@ PASEK POSTĘPU, MINIATURA, OPIS NA YOUTUBE (2026-11-15)
   (np. miniatura na YouTube: 1280×720, JPG, do 2 MB).
 - "Seria": pole "Obok filmu" - miniatura z wybranej chwili i opis na YouTube (.txt) dla każdego bitu, o tej samej nazwie co film.
   Szablon opisu jest jeden dla całego programu; pola {tytuł} {bpm} {klucz} {producent} {długość}.
+
+SZYBSZA PRACA: WYGLĄD, PRESETY, OSTATNIE PROJEKTY (2026-11-15)
+- Kopiuj wygląd (Ctrl+Alt+C albo prawy przycisk na klipie) i Wklej wygląd (Ctrl+Alt+V): położenie i kadr, kolory oraz efekty z jednego klipu
+  przenosisz na inne zaznaczone klipy. Przy wklejaniu wybierasz, które części. Dla napisów: położenie i wygląd (czcionka, kolory, styl).
+- Presety efektów: w panelu po prawej, sekcja "Efekty klipu" → lista "Presety efektów…": zapisz efekty klipu pod nazwą i dodawaj je
+  jednym kliknięciem w każdym projekcie.
+- Ostatnie projekty: okno "Nowy projekt" pokazuje listę 8 ostatnio zapisanych lub otwartych projektów (przycisk "Otwórz ostatni").

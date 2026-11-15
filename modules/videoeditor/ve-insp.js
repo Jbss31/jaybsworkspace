@@ -316,6 +316,7 @@ function fxList(root,c){
  for(const k of Object.keys(FX.FXD)){if(k==="fade")continue;const o=E("option",null,FX.FXD[k].l);o.value=k;sel.append(o)}
  sel.onchange=()=>{const k=sel.value;if(!k)return;const D=FX.FXD[k],p={};(D.ps||[]).forEach(q=>p[q[0]]=q[5]);if(D.sel)p[D.sel[0]]=0;c.fx.push({type:k,amt:D.amt,col:D.col||"#ffffff",p});VE.commit("fx");VE.inspect();VE.rerender()};
  const row=E("div","irow");row.append(sel);b.append(row);
+ if(VE.fxPresetRow)VE.fxPresetRow(b,c);
  b.append(E("div","irow note","Efekty „na beat” reagują na uderzenia wykryte w dźwięku klipów na osi."));
 }
 function textPanel(root,c){
@@ -396,6 +397,7 @@ VE.showCtx=function(x,y,h,t){
  const items=[];
  if(h.c){
   items.push(["Podziel w kursorze  (B)",()=>VE.opSplit()],["Usuń  (Del)",()=>VE.opDelete()],["Usuń i zamknij lukę  (Shift+Del)",()=>VE.opDelete(true)],["Duplikuj  (Ctrl+D)",()=>VE.opDuplicate()],["Kopiuj  (Ctrl+C)",()=>VE.opCopy()]);
+  if(VE.opCopyLook&&h.c.k!=="audio"&&h.c.k!=="fx")items.push(["Kopiuj wygląd  (Ctrl+Alt+C)",()=>VE.opCopyLook()],["Wklej wygląd…  (Ctrl+Alt+V)",()=>VE.opPasteLook(),!VE.look]);
   if(h.c.k==="video"||h.c.k==="audio")items.push(["Odwróć",()=>VE.opReverse()]);
   if(h.c.k==="video")items.push(["Klatka stop",()=>VE.opFreeze()],["Odłącz / rozłącz audio",()=>VE.opDetach()]);
  }else if(h.k==="head"){

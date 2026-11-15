@@ -55,7 +55,9 @@ async function newDialog(first){
  const fp=E("select");VE.FPS.forEach(f=>{const o=E("option",null,f+" kl./s");o.value=f;fp.append(o)});fp.value="30";row("Klatki/s",fp);
  body.append(E("div","irow note","Format i liczbę klatek można później zmienić w ustawieniach projektu (zaznacz pustą przestrzeń na osi)."));
  let auto=null;try{auto=localStorage.jaybs_ve_auto||null}catch{}
+ const rec=VE.recentRow?VE.recentRow(row):null; // ostatnie projekty (ve-styl.js)
  const btns=[{label:first?"Zostaw domyślny":"Anuluj",val:false}];
+ if(rec)btns.push({label:"Otwórz ostatni",val:"recent",title:"Otwiera projekt wybrany na liście „Ostatnie projekty” (stan z ostatniego zapisu lub otwarcia w tym programie)"});
  btns.push({label:"Otwórz projekt…",val:"open"});
  if(auto)btns.push({label:"Przywróć autosave",val:"auto"});
  btns.push({label:"Utwórz",val:true,pri:true});
@@ -64,6 +66,8 @@ async function newDialog(first){
   if(!first&&!await confirmDiscard())return;
   const pr=VE.PRESETS[+ps.value];VE.newProj(pr[1],pr[2],+fp.value,nm.value.trim()||"Bez nazwy");
  }else if(r==="open")$("fproj").click();
+ else if(r==="recent"){const q=rec&&rec();if(!q){VE.toast("Wybierz projekt z listy „Ostatnie projekty”.",3500);return}
+  if(!first&&!await confirmDiscard())return;openText(q.txt).catch(e=>VE.toast("⚠ "+e.message,5000))}
  else if(r==="auto")restoreAuto();
 }
 VE.newDialog=newDialog;
@@ -207,6 +211,8 @@ const KEYS=[
  {id:"cut",label:"wytnij",keys:["Ctrl+X"],group:GK.ed},
  {id:"paste",label:"wklej",keys:["Ctrl+V"],group:GK.ed},
  {id:"dup",label:"duplikuj",keys:["Ctrl+D"],group:GK.ed},
+ {id:"copyLook",label:"kopiuj wygląd klipu (położenie, kolory, efekty)",keys:["Ctrl+Alt+C"],group:GK.ed},
+ {id:"pasteLook",label:"wklej wygląd na zaznaczone klipy",keys:["Ctrl+Alt+V"],group:GK.ed},
  {id:"selAll",label:"zaznacz wszystko",keys:["Ctrl+A"],group:GK.ed},
  {id:"undo",label:"cofnij",keys:["Ctrl+Z"],group:GK.ed},
  {id:"redo",label:"ponów",keys:["Ctrl+Y","Ctrl+Shift+Z"],group:GK.ed},
@@ -250,6 +256,7 @@ const KA={
  split:()=>VE.opSplit(),razor:()=>setTool(VE.TL.tool==="blade"?"select":"blade"),select:()=>setTool("select"),
  del:()=>{if(!(VE.KDR&&VE.KDR.del()))VE.opDelete(false)},delGap:()=>{if(!(VE.KDR&&VE.KDR.del()))VE.opDelete(true)}, // zaznaczone klatki w szufladzie mają pierwszeństwo
  copy:()=>{if(VE.KDR&&VE.KDR.copy())return;if(VE.opCopy()){if(VE.KDR)VE.KDR.last="clip";VE.toast("Skopiowano")}},cut:()=>{if(VE.KDR&&VE.KDR.sel.size){if(VE.KDR.copy())VE.KDR.del();return}if(VE.opCopy()){if(VE.KDR)VE.KDR.last="clip";VE.opDelete(false)}},paste:()=>{if(!(VE.KDR&&VE.KDR.paste()))VE.opPaste()},dup:()=>VE.opDuplicate(),
+ copyLook:()=>VE.opCopyLook&&VE.opCopyLook(),pasteLook:()=>VE.opPasteLook&&VE.opPasteLook(),
  selAll:()=>VE.select(VE.proj.clips.map(c=>c.id)),undo:()=>VE.undo(),redo:()=>VE.redo(),
  marker:()=>VE.opMarker(),snap:()=>{VE.snap=!VE.snap;$("bsnap").classList.toggle("on",VE.snap);VE.toast("Przyciąganie: "+(VE.snap?"włączone":"wyłączone"),1200)},
  ioIn:()=>VE.opIO("in"),ioOut:()=>VE.opIO("out"),ioClear:()=>VE.opIO("clear"),trimS:()=>VE.opTrimToPlayhead("start"),trimE:()=>VE.opTrimToPlayhead("end"),

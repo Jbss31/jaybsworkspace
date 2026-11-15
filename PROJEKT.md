@@ -386,6 +386,22 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
   (360 / 240 px, `VZ.pvLevel`) działa bez zmian na stopniu 0. Zapas klatek = 2 s niezależnie od kl./s. `VZ.tierMax = 0` wyłącza stopnie.
   (c) Klatka Visualizera+ jest wgrywana do podglądu raz, a nie przy każdym odświeżeniu ekranu (osobne płótno na klip, `CVS`).
   W chmurze (2 rdzenie, bez karty): obciążenie 480 px 15–55 %, 640 px 30–90 % — liczby z komputera użytkownika dopiero po `npm run test:ve`.
+- Etap 44 (2026-11-15, **seria F**; użytkownik: „testy sie skonczyly, lec dalej”). Test u użytkownika etapu 43: **281 OK, 0 BŁĄD** (7,5 min; w tym
+  `t_postep` 9, `t_publ` 13 — `saveSide` działa przez prawdziwy `main.js`). Podgląd Visualizera+ po poprawce 42b: vortex i plasma dochodzą do
+  960 px; fireworks, vapor, pillars zostają na 480 px (obciążenie z klatek 11–30 nadal > 38 %) — zostawione, bez znaczenia dla pracy.
+  Nowy moduł `ve-styl.js` (ładowany po `ve-app.js`): (a) **Kopiuj / wklej wygląd** — `VE.opCopyLook` (Ctrl+Alt+C, menu klipu) zapamiętuje
+  z pierwszego zaznaczonego klipu: dla wideo / obrazu / koloru / Visualizera+ części `tf` (położenie, skala, obrót, krycie, kadr), `cc`
+  (kolory), `fx` (efekty) razem z ich klatkami kluczowymi; dla napisu `pos` (x, y, obrót, krycie) i `look` (czcionka, rozmiar, kolory, styl,
+  animacja, puls). `VE.opPasteLook` (Ctrl+Alt+V) → okno z wyborem części → `VE.pasteLook(parts)` na wszystkie zaznaczone klipy tego samego
+  rodzaju (bez zablokowanych ścieżek), jedno cofnięcie. Klatki kluczowe za końcem krótszego klipu są pomijane; głośność, treść napisu,
+  długość i plik klipu nie są ruszane; dopasowanie (`fit`) koloru i Visualizera+ zostaje. (b) **Presety efektów** — jeden zbiór na cały
+  program (`localStorage ve.fxPresets`, do 60): lista „Presety efektów…” w sekcji „Efekty klipu”: dodaj preset (dopisuje efekty, do 12 na
+  klip; korekcja kolorów, jeśli była w presecie), „Zapisz efekty tego klipu jako preset…”, „Usuń preset…”. Odczyt presetu przechodzi przez
+  sprawdzenie typów i zakresów (nieznany efekt pomijany). (c) **Ostatnie projekty** — kopie 8 ostatnio zapisanych / otwartych projektów
+  (`localStorage ve.recent`, do 700 kB każdy; pliki mediów jak zwykle nie są w środku), wiersz „Ostatnie projekty” + przycisk „Otwórz ostatni”
+  w oknie „Nowy projekt” (`VE.recentRow`, haczyk w `newDialog`). Bez zmian we wspólnych plikach poza tłumaczeniami (33) i README.
+  Test `t_styl` (14). **Sprostowanie planu:** zmiana kolejności ścieżek już istnieje (menu pod prawym przyciskiem na nagłówku ścieżki:
+  „Przesuń ścieżkę wyżej / niżej”) — w serii G zostaje do rozważenia tylko przeciąganie myszą.
 - Etap 43 (2026-11-15, **seria E** — użytkownik: „Tak zamykamy temat [szybkości podglądu] jest okej, Zacznij wedle swojej kolejności, Jeden na
   cały program [szablon opisu]”). Test u użytkownika etapu 42b jeszcze nie odczytany (wysłany razem z planem).
   (a) **Pasek postępu utworu + licznik czasu**: przycisk z ikoną zegara obok „Kolor” (`#bprog`, sama ikona — z napisem pasek narzędzi nie mieścił się w jednym rzędzie przy 1600 px; `VE.opAddProgress`) dodaje na dwóch nowych ścieżkach klip „Kolor”
@@ -837,6 +853,7 @@ Cel: Claude testuje sam, użytkownik sprawdza tylko na końcu serii zmian.
 | 2026-11-13 | 41 | `modules/videoeditor/ve-napisy.js` (nowy), `ve-crv.js`, `ve-media.js`, `ve-export.js`, `ve-insp.js`, `index.html`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_napisy.js` (nowy), `t_mapa.js`, `run.js`, `run.sh`, `PROJEKT.md` | Wysokość edytora krzywych (uchwyt), napisy SRT: wczytanie i zapis. |
 | 2026-11-15 | 42 | `modules/videoeditor/ve-vz.js`, `ve-diag.js`, `modules/visualizer/vzhost.js`, `shared/lang/en.videoeditor.js`, `tests/ve/t_vz_pomiar.js` (nowy), `run.js`, `run.sh`, `PROJEKT.md` | Szybszy podgląd Visualizera+: pomiar obciążenia silnika, stopnie 640/960 px @ 30 kl./s, klatka wgrywana raz. |
 | 2026-11-15 | 43 | `modules/videoeditor/ve-publ.js` (nowy), `ve-render.js`, `ve-core.js`, `ve-fx.js`, `ve-ops.js`, `ve-insp.js`, `ve-app.js`, `ve-seria.js`, `index.html`, `main.js`, `hub/index.html`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_postep.js` i `t_publ.js` (nowe), `harness.js`, `run.js`, `run.sh`, `PROJEKT.md` | Seria E: pasek postępu + licznik czasu, klatka jako obraz, opis na YouTube i miniatura w Serii. |
+| 2026-11-15 | 44 | `modules/videoeditor/ve-styl.js` (nowy), `ve-app.js`, `ve-insp.js`, `index.html`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_styl.js` (nowy), `run.js`, `run.sh`, `PROJEKT.md` | Seria F: kopiuj / wklej wygląd, presety efektów, ostatnie projekty. |
 | 2026-11-07 | 33 | `modules/videoeditor/ve-kdr.js`, `ve-kln.js`, `ve-rytm.js` (nowe), `ve-crv.js`, `ve-tl.js`, `ve-core.js`, `ve-app.js`, `ve-insp.js`, `ve-render.js`, `index.html`, `converter/video.js`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_szuflada.js`, `t_linia.js`, `t_krzywe2.js`, `t_rytm.js` (nowe), `t_crv.js`, `t_scen.js`, `run.sh`, `PROJEKT.md` | Seria C: szuflada, linia na klipie, głośność z klatkami, edytor krzywych 2.0, automatyka z rytmu; poprawka podglądu po przewinięciu. |
 
 ## 10. Zmiany we wspólnych plikach
@@ -886,6 +903,8 @@ konfiguracja repozytorium) — plik, co zmieniono i po co. Ułatwia łączenie z
 | 2026-11-15 | `hub/index.html` | Etap 43: `"saveSide"` dopisane na końcu listy `OKE` (funkcje dozwolone dla Video Editora). | Jak wyżej. |
 | 2026-11-15 | `shared/lang/en.videoeditor.js` | Etap 43: 38 tłumaczeń na końcu. | Interfejs po angielsku. |
 | 2026-11-15 | `README.txt` | Etap 43: akapit na końcu (pasek postępu, klatka, opis). | Instrukcja dla użytkownika. |
+| 2026-11-15 | `shared/lang/en.videoeditor.js` | Etap 44: 33 tłumaczenia na końcu. | Interfejs po angielsku. |
+| 2026-11-15 | `README.txt` | Etap 44: akapit na końcu (wygląd, presety, ostatnie projekty). | Instrukcja dla użytkownika. |
 | 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 38: 7 tłumaczeń na końcu. | Interfejs po angielsku. |
 | 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 37: 15 tłumaczeń na końcu. | Interfejs po angielsku. |
 | 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 36: 11 tłumaczeń na końcu (pole „Koder” i komunikaty). | Interfejs po angielsku. |
