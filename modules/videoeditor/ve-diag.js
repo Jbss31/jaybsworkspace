@@ -83,7 +83,8 @@ function engines(){
   if(r){const got=r.got||0;if(e.run!==r.id){e.run=r.id;e.cnt0=got;e.at0=t}else if(t-e.at0>=1000){e.fps=r1((got-e.cnt0)*1000/(t-e.at0));e.cnt0=got;e.at0=t}}
   out.push({clip:c.id,name:nm(c),mode:c.vz&&c.vz.set&&c.vz.set.mode||"spectrum",src:VZ.isMix&&VZ.isMix(c)?"mix":"file",state,
    visible:plan.has(c.id),covered:inTime&&!plan.has(c.id),inTime,fps:r&&!r.done?e.fps:0,lag,starts:e.starts,restarts:Math.max(0,e.starts-1),errs:e.errs,lastErr:e.lastErr,
-   w:r?r.w:0,frames:r?r.frames.size:0});
+   w:r?r.w:0,frames:r?r.frames.size:0,
+   outFps:r?r.fps:0,tier:r?r.tier||0:0,engMs:r&&r.msAvg!=null?r1(r.msAvg):null,load:r&&r.msAvg!=null?r2(r.msAvg*r.fps/1000):null});
  }
  return out;
 }
@@ -149,7 +150,7 @@ function paint(){
   L.push(`Visualizer+ (${T("sesje")}: ${d.sessions}, ${T("podgląd")} ${[480,360,240][d.preview.vzLevel]||480} px):`);
   for(const e of d.engines){
    const st=e.covered?T("zakryty"):e.inTime?e.state:T("poza zakresem");
-   L.push(`  ${e.name.slice(0,18)} [${e.mode}, ${e.src==="mix"?T("miks"):T("plik")}] ${st}`+(e.inTime&&!e.covered?` · ${e.fps} ${T("kl./s")} · ${T("opóźnienie")} ${e.lag==null?"—":e.lag+" s"}`:"")+` · ${T("restarty")} ${e.restarts} · ${T("błędy")} ${e.errs}`);
+   L.push(`  ${e.name.slice(0,18)} [${e.mode}, ${e.src==="mix"?T("miks"):T("plik")}] ${st}`+(e.inTime&&!e.covered?` · ${e.fps} ${T("kl./s")} · ${T("opóźnienie")} ${e.lag==null?"—":e.lag+" s"}`:"")+(e.w?` · ${e.w} px @ ${e.outFps}`+(e.load!=null?` · ${T("obciążenie silnika")} ${Math.round(e.load*100)}%`:""):"")+` · ${T("restarty")} ${e.restarts} · ${T("błędy")} ${e.errs}`);
    if(e.lastErr)L.push(`    ⚠ ${e.lastErr.slice(0,90)}`);
   }
  }

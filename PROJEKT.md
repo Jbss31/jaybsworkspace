@@ -6,7 +6,7 @@
 > Praca nad Video Editorem wznowiona 2026-11-06 (etap 27: eksport GIF). Zacznij od sekcji 0 i sekcji 7 („Foldery i gałęzie”).
 > Sekcje 0–10: Video Editor (gałąź `video-editor`); sekcja 11: MIDI Extractor; sekcja 12: Image Converter (obie z `main`).
 
-## 0. Stan bieżący (2026-11-13)
+## 0. Stan bieżący (2026-11-15)
 
 **Seria A3 = eksport „profesjonalny” (plan ZAAKCEPTOWANY 2026-11-09: „Akceptuje”; powtórzone 2026-11-12).** Kroki:
 - **0 — testy na komputerze użytkownika** (Windows, prawdziwy Electron, jego karta graficzna; decyzja z 2026-11-06 19:52, wcześniej niewdrożona) —
@@ -372,6 +372,20 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
     zamiast 22, „Dopasuj” = skala do klatek); `t_scen` nowa kontrola „podgląd w 3 s pokazuje właściwą klatkę źródła”.
   - Nie zrobione (świadomie): automatyka całej ścieżki (track keyframes) — klatki są na klipach; głośność w dB (skala liniowa jak suwak).
 
+- Etap 42 (2026-11-15; plan „szybszy podgląd Visualizera+” ZAAKCEPTOWANY: „Testy się skończyły, akceptuję” — etapy 1 i 2; o 3 (render w tle) i 4
+  (osobny proces, zmiana `main.js`) decyzja po pomiarze). Test u użytkownika etapu 41 (2026-11-15 01:58): **251 OK, 0 BŁĄD** (5,1 min).
+  Ustalenie z kodu: silnik Visualizera rysuje zawsze 60 kroków na sekundę dźwięku, a klatka do podglądu to tylko dodatkowy odczyt obrazu — więcej
+  klatek na sekundę kosztuje mało, więcej pikseli kosztuje dużo; bufory klatek były już przekazywane bez kopiowania.
+  (a) **Pomiar**: `vzhost.js` dopisuje do każdej klatki `ms` = czas jej policzenia przez silnik (bez czekania na limit); `ve-vz.js` liczy średnią i
+  „obciążenie silnika” = ms × kl./s / 1000 (100 % = ledwo nadąża za czasem rzeczywistym). Widać je w trybie diagnostycznym (linia klipu:
+  „640 px @ 30 · obciążenie silnika 31%”) i w `VE.diag` (`engines[].engMs/load/tier/outFps`). Nowy test `t_vz_pomiar` (10 trybów; zmienna
+  `VZ_TRYBY=a,b,c` zmienia listę) wypisuje wyniki do `pomiary.txt`. (b) **Stopnie podglądu** (`PV_T`): 0 = 480 px @ 20 kl./s (jak dotąd),
+  1 = 640 px @ 30, 2 = 960 px @ 30. Dla każdego trybu osobno (`VZ.tier`, do zamknięcia programu): po 30 klatkach odtwarzania, gdy obciążenie
+  < 38 %, stopień +1 (stosowany przy następnym starcie silnika: pauza, przewinięcie, nowy klip — bez restartu w trakcie odtwarzania); gdy
+  obciążenie > 85 % albo silnik nie nadąża — stopień −1 i bez ponownych prób w górę dla tego trybu (`VZ.tierCap`). Dawne zmniejszanie
+  (360 / 240 px, `VZ.pvLevel`) działa bez zmian na stopniu 0. Zapas klatek = 2 s niezależnie od kl./s. `VZ.tierMax = 0` wyłącza stopnie.
+  (c) Klatka Visualizera+ jest wgrywana do podglądu raz, a nie przy każdym odświeżeniu ekranu (osobne płótno na klip, `CVS`).
+  W chmurze (2 rdzenie, bez karty): obciążenie 480 px 15–55 %, 640 px 30–90 % — liczby z komputera użytkownika dopiero po `npm run test:ve`.
 - Etap 41 (2026-11-13; użytkownik: „Zrób tak żeby można było resizować okno automatyzacji”, napisy SRT: „Oba”, maskotka w Visualizerze+: NIE —
   „wywalone możesz mieć w nią”, szybszy podgląd: TAK — plan do akceptacji). Test u użytkownika etapu 40 (2026-11-13 00:45): **236 OK, 0 BŁĄD** (5,4 min).
   (a) **Wysokość edytora krzywych**: kropkowany uchwyt `#crvg` nad paskiem edytora (`index.html`, `ve-crv.js`: `CRV.setH`, zmienna CSS `--crvh`).
@@ -540,8 +554,8 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
 - **A2** szybkość renderu VE — [ZROBIONE w etapie 32 na zgłoszenie użytkownika 2026-11-07: ffmpeg po kolei]. Dawny opis: Gdy wrócimy: potrzebne liczby z linii „Średnio na klatkę”. Kandydaci: enkoder GPU (NVENC/QSV/AMF z awaryjnym x264), szybsza korekcja kolorów.
 - **A3 — eksport „profesjonalny”** — PLAN ZAAKCEPTOWANY 2026-11-09, kroki w sekcji 0 (krok 0 zrobiony w etapie 35). Pierwotny opis: (życzenie użytkownika 2026-11-07: „jak najlepiej zoptymalizowany i zrobiony profesjonalnie”; robić PO zadaniu C). Obecny limit: przesył 8 MB na klatkę 1080p w obie strony między procesami. Do planu (wymaga akceptacji): dekodowanie i składanie klatek bez kopiowania (WebCodecs / VideoFrame albo składanie w procesie ffmpeg), enkoder sprzętowy (NVENC/QSV/AMF z awaryjnym x264), pomiar na komputerze użytkownika.
 - **A4**: drobne bezpieczne dodatki (propozycje: eksport GIF / H.265, napisy SRT) — każdy do akceptacji. Poza zakresem na razie: proxy, mikser/EQ, maski, tracking, multicam, zagnieżdżone klipy.
-- Po testach użytkownika: Visualizer+ — **obrazy/maskotka: ODRZUCONE** przez użytkownika (2026-11-13); **szybszy podgląd: TAK — plan wysłany
-  2026-11-13, czeka na akceptację** (etap 1 pomiar, 2 tanie poprawki przesyłu klatek, 3 opcjonalnie render w tle do pamięci, 4 opcjonalnie osobny proces).
+- Po testach użytkownika: Visualizer+ — **obrazy/maskotka: ODRZUCONE** przez użytkownika (2026-11-13); **szybszy podgląd: plan zaakceptowany 2026-11-15** — etapy 1 (pomiar) i 2 (stopnie 640/960 px @ 30) ZROBIONE w etapie 42;
+  3 (render w tle do pamięci) i 4 (osobny proces, zmiana `main.js`) — decyzja po liczbach z komputera użytkownika (`t_vz_pomiar` w `pomiary.txt`).
   [ZROBIONE: skok do poprzedniego / następnego cięcia = ↑ / ↓ (był już wcześniej), mapa projektu nad osią (etap 40), skrót G do edytora krzywych
   (etap 40), napisy SRT — wczytanie i zapis (etap 41), wysokość edytora krzywych (etap 41).]
 - Tłumaczenie natywnych tytułów okien dialogowych (proces główny).
@@ -795,6 +809,7 @@ Cel: Claude testuje sam, użytkownik sprawdza tylko na końcu serii zmian.
 | 2026-11-12 | 39 | `modules/videoeditor/ve-seria.js` (nowy), `ve-export.js`, `ve-core.js`, `ve-insp.js`, `ve-fx.js`, `ve-app.js`, `index.html`, `main.js`, `hub/index.html`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_seria.js` (nowy), `harness.js`, `run.js`, `run.sh`, `PROJEKT.md` | Seria B: eksport seryjny bitów z szablonu (bit, okładka, pola w napisach, formaty, fragment, folder). |
 | 2026-11-12 | 40 | `modules/videoeditor/ve-mini.js` (nowy), `index.html`, `ve-app.js`, `shared/lang/en.videoeditor.js`, `tests/ve/t_mapa.js` (nowy), `run.js`, `run.sh`, `PROJEKT.md` | Seria D: mapa projektu nad osią czasu, skrót G = edytor krzywych. |
 | 2026-11-13 | 41 | `modules/videoeditor/ve-napisy.js` (nowy), `ve-crv.js`, `ve-media.js`, `ve-export.js`, `ve-insp.js`, `index.html`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_napisy.js` (nowy), `t_mapa.js`, `run.js`, `run.sh`, `PROJEKT.md` | Wysokość edytora krzywych (uchwyt), napisy SRT: wczytanie i zapis. |
+| 2026-11-15 | 42 | `modules/videoeditor/ve-vz.js`, `ve-diag.js`, `modules/visualizer/vzhost.js`, `shared/lang/en.videoeditor.js`, `tests/ve/t_vz_pomiar.js` (nowy), `run.js`, `run.sh`, `PROJEKT.md` | Szybszy podgląd Visualizera+: pomiar obciążenia silnika, stopnie 640/960 px @ 30 kl./s, klatka wgrywana raz. |
 | 2026-11-07 | 33 | `modules/videoeditor/ve-kdr.js`, `ve-kln.js`, `ve-rytm.js` (nowe), `ve-crv.js`, `ve-tl.js`, `ve-core.js`, `ve-app.js`, `ve-insp.js`, `ve-render.js`, `index.html`, `converter/video.js`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_szuflada.js`, `t_linia.js`, `t_krzywe2.js`, `t_rytm.js` (nowe), `t_crv.js`, `t_scen.js`, `run.sh`, `PROJEKT.md` | Seria C: szuflada, linia na klipie, głośność z klatkami, edytor krzywych 2.0, automatyka z rytmu; poprawka podglądu po przewinięciu. |
 
 ## 10. Zmiany we wspólnych plikach
@@ -838,6 +853,8 @@ konfiguracja repozytorium) — plik, co zmieniono i po co. Ułatwia łączenie z
 | 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 40: 3 tłumaczenia na końcu. | Interfejs po angielsku. |
 | 2026-11-13 | `shared/lang/en.videoeditor.js` | Etap 41: 9 tłumaczeń na końcu. | Interfejs po angielsku. |
 | 2026-11-13 | `README.txt` | Etap 41: akapit na końcu (napisy SRT, wysokość edytora krzywych). | Instrukcja dla użytkownika. |
+| 2026-11-15 | `modules/visualizer/vzhost.js` | Etap 42: do wiadomości `vz-frame` dopisane pole `ms` (czas policzenia klatki). Działa tylko w ramce Video Editora (`?vz=1`); samodzielny Visualizer bez zmian. | Pomiar i stopnie podglądu Visualizera+. |
+| 2026-11-15 | `shared/lang/en.videoeditor.js` | Etap 42: 1 tłumaczenie na końcu. | Interfejs po angielsku. |
 | 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 38: 7 tłumaczeń na końcu. | Interfejs po angielsku. |
 | 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 37: 15 tłumaczeń na końcu. | Interfejs po angielsku. |
 | 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 36: 11 tłumaczeń na końcu (pole „Koder” i komunikaty). | Interfejs po angielsku. |

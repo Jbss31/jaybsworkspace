@@ -10,6 +10,28 @@ const BLENDS=[["source-over","Normalny"],["screen","Ekran (jasne na ciemnym)"],[
 VE.VZ_BLENDS=BLENDS;
 const PV_FPS=20,PV_WS=[480,360,240]; // podglad: 20 kl./s; szerokosc maleje, gdy silnik nie nadaza (koszt rysowania ~ liczba pikseli)
 VZ.pvLevel=0;            // 0 = 480 px, 1 = 360 px, 2 = 240 px (uczy sie w trakcie odtwarzania, wraca do 0 po pauzie)
+// Szybszy / ostrzejszy podglad (2026-11-15): gdy silnik ma zapas, podglad danego trybu przechodzi na wyzszy stopien.
+// Stopien 0 = jak dotad (480 px, 20 kl./s). Silnik i tak rysuje 60 krokow na sekunde dzwieku - wiecej klatek to tylko wiecej odczytow obrazu.
+// Uczenie: sredni czas klatki silnika (vz-frame.ms) -> "obciazenie" = ms * kl./s / 1000 (1 = silnik ledwo nadaza za czasem rzeczywistym).
+const PV_T=[[480,20],[640,30],[960,30]];
+const UP=.38,DOWN=.85;    // obciazenie < UP: stopien w gore (koszt rosnie ok. 2x); > DOWN: w dol
+VZ.tier=new Map();       // tryb Visualizera -> stopien (0..2), na czas dzialania programu
+VZ.tierCap=new Map();    // tryb -> najwyzszy stopien, ktory sie sprawdzil (po zejsciu w dol)
+VZ.tierMax=2;            // testy / diagnostyka: 0 wylacza wyzsze stopnie
+const modeOf=c=>String(c&&c.vz&&c.vz.set&&c.vz.set.mode||"");
+const tierOf=c=>VZ.pvLevel>0?0:Math.min(VZ.tierMax,VZ.tier.get(modeOf(c))||0);
+function learn(s,r,ms){
+ if(!r.pv||!(ms>=0))return;
+ r.msN=(r.msN||0)+1;r.msSum=(r.msSum||0)+ms;r.msAvg=r.msAvg==null?ms:r.msAvg+(ms-r.msAvg)*.1; // srednia kroczaca (do wyswietlania i zejscia w dol)
+ if(r.msN<30||r.tierSet)return;                        // decyzja po 30 klatkach (1-1,5 s odtwarzania)
+ const m=r.mode,t=VZ.tier.get(m)||0,cap=VZ.tierCap.has(m)?VZ.tierCap.get(m):VZ.tierMax;
+ if(r.msN===30){const load=r.msSum/r.msN*r.fps/1000;r.decLoad=load;
+  if(load<UP&&t<Math.min(cap,VZ.tierMax)&&r.tier===t&&VZ.pvLevel===0){VZ.tier.set(m,t+1);r.tierSet=true;return}}
+ if(r.msAvg*r.fps/1000>DOWN&&t>0&&r.tier===t)tierDown(r);
+}
+// stopien okazal sie za ciezki: nizej i juz bez ponownych prob dla tego trybu (do zamkniecia programu) - bez skakania tam i z powrotem
+function tierDown(r){const t=Math.max(0,r.tier-1);VZ.tier.set(r.mode,t);VZ.tierCap.set(r.mode,t);r.tierSet=true}
+
 const AHEAD=4;           // o tyle sekund wczesniej przygotowywany jest nastepny klip Visualizer+ (dzwiek + pierwsze klatki)
 const KEEP_S=90,KEEP_N=4; // sesje podgladu: zamykane po 90 s nieuzywania albo gdy jest ich wiecej niz 4 (najdawniej uzywane)
 const lang=()=>{try{return(window.JI18N&&JI18N.lang)||new URLSearchParams(location.search).get("lang")||"pl"}catch{return"pl"}};
@@ -72,6 +94,7 @@ addEventListener("message",e=>{
  else if(d.type==="vz-audio-err"){const w=s.audio.get(d.key);if(w&&w.rej)w.rej(new Error(d.err||"Błąd dźwięku"))}
  else if(d.type==="vz-frame"){const r=s.run;if(!r||r.id!==d.id)return;
   r.frames.set(d.n,new ImageData(new Uint8ClampedArray(d.buf),d.w,d.h));r.count=Math.max(r.count,d.n+1);if(!r.tFirst)r.tFirst=performance.now();r.got=(r.got||0)+1;r.wake();
+  if(d.n>0)learn(s,r,+d.ms);
   if(r.pv&&VE.rerender)VE.rerender()}
  else if(d.type==="vz-done"){const r=s.run;if(r&&r.id===d.id){r.done=true;r.wake()}}
  else if(d.type==="vz-err"){const r=s.run;s.err=d.err||"Błąd";if(VZ.onErr)VZ.onErr(s,s.err);if(r&&(r.id===d.id||true)){r.err=s.err;r.wake()}if(VE.rerender)VE.rerender()}
@@ -225,7 +248,7 @@ function ensureAudio(s,src){
 function startRun(s,c,src,o){
  if(s.run){post(s,{type:"vz-cancel",id:s.run.id});}
  const id=++s.nid+":"+s.key;
- const r={id,key:src.key,tEnd:src.tEnd,end:src.end!=null?src.end:src.tEnd,setKey:setKey(c),start:o.start,fps:o.fps,w:o.w,h:o.h,frames:new Map(),count:0,done:false,err:"",limit:0,pv:!!o.pv,wk:[],t0:performance.now(),tFirst:0};
+ const r={id,mode:modeOf(c),tier:o.tier||0,key:src.key,tEnd:src.tEnd,end:src.end!=null?src.end:src.tEnd,setKey:setKey(c),start:o.start,fps:o.fps,w:o.w,h:o.h,frames:new Map(),count:0,done:false,err:"",limit:0,pv:!!o.pv,wk:[],t0:performance.now(),tFirst:0};
  r.wake=()=>{const w=r.wk;r.wk=[];w.forEach(f=>f())};
  r.wait=()=>new Promise(res=>r.wk.push(res));
  r.fail=()=>{r.err=r.err||"przerwano";r.wake()};
@@ -241,14 +264,14 @@ function setLimit(s,r,max){if(max>r.limit){r.limit=max;post(s,{type:"vz-limit",i
 const clipAudioT=(c,tm)=>isMix(c)?tm:c.in+(tm-c.s)*(c.speed||1); // dla miksu: czas osi
 
 /* ---------- podglad ---------- */
-function pvSize(){const p=VE.proj,W=PV_WS[VZ.pvLevel]||PV_WS[0];return{w:W,h:Math.max(2,Math.round(W*p.h/p.w))}}
+function pvSize(c){const p=VE.proj,t=c?tierOf(c):0,W=t>0?PV_T[t][0]:(PV_WS[VZ.pvLevel]||PV_WS[0]);return{w:W,h:Math.max(2,Math.round(W*p.h/p.w)),fps:t>0?PV_T[t][1]:PV_FPS,tier:t}}
 const okClip=c=>{if(isMix(c))return true;const a=assetOf(c);return a&&a.state==="ready"&&a.hasA?a:null};
 // start (lub restart) podgladu klipu od chwili Ta w dzwieku
 function pvStart(s,c,Ta,playing){
- const src=srcOf(c,Ta),sz=pvSize();
+ const src=srcOf(c,Ta),sz=pvSize(c);
  const st=Math.max(src.tMin,Math.min(src.tEnd-.05,Ta));
- const n=Math.max(1,Math.ceil((src.tEnd-st)*PV_FPS)+1);
- return startRun(s,c,src,{start:Math.max(0,st),fps:PV_FPS,w:sz.w,h:sz.h,n,limit0:playing?12:3,pv:true});
+ const n=Math.max(1,Math.ceil((src.tEnd-st)*sz.fps)+1);
+ return startRun(s,c,src,{start:Math.max(0,st),fps:sz.fps,w:sz.w,h:sz.h,tier:sz.tier,n,limit0:playing?12:3,pv:true});
 }
 // czy klatka dla chwili Ta zostala juz policzona i usunieta (silnik liczy tylko do przodu, wiec trzeba zaczac od nowa)
 function gone(r,Ta){
@@ -272,7 +295,7 @@ VZ.sync=function(tm,playing){
   for(const c of cs){
    if(c.k!=="viz2")continue;if(!okClip(c))continue;vis.add(c.id);
    const s=getSess("pv:"+c.id);s.used=now;
-   const Ta=clampTa(c,clipAudioT(c,tm)),sz=pvSize();
+   const Ta=clampTa(c,clipAudioT(c,tm)),sz=pvSize(c);
    let r=s.run;
    const sk=setKey(c);
    const sKey=isMix(c)&&r&&!mixSettled?r.key:srcOf(c,Ta).key; // plik albo okno miksu (zmienia sie po edycji dzwieku na osi)
@@ -292,14 +315,16 @@ VZ.sync=function(tm,playing){
     // Gdy silnik jest wolniejszy niz czas rzeczywisty: mniejszy podglad wlacza sie przy nastepnym naturalnym starcie (nowy klip, przewiniecie),
     // a przy duzym opoznieniu (np. klik daleko na osi) - przeskok do przodu z zapasem na rozbieg.
     const lag=Ta-head,age=r.tFirst?now-r.tFirst:0;              // licz od pierwszej klatki (bez wczytywania dzwieku i rozbiegu)
-    if(!r.done&&age>1500&&!r.slowNoted&&r.count/(age/1000)<PV_FPS*.85&&lag>.3){r.slowNoted=true;if(VZ.pvLevel<PV_WS.length-1)VZ.pvLevel++}
+    if(!r.done&&age>1500&&!r.slowNoted&&r.count/(age/1000)<r.fps*.85&&lag>.3){r.slowNoted=true;
+     if(r.tier>0)tierDown(r);                              // wyzszy stopien okazal sie za ciezki: wroc nizej
+     else if(VZ.pvLevel<PV_WS.length-1)VZ.pvLevel++}
     if(!r.done&&r.tFirst&&lag>2.5)restart=true,lead=1.5;
     else if(!r.done&&!r.tFirst&&Ta>r.start+4)restart=true,lead=1.5; // jeszcze sie wczytuje, a kursor odjechal daleko
    }
    if(restart){r=pvStart(s,c,Ta+lead,playing);if(lead>0&&playing)r.ahead=lead}
    if(r&&!r.err){
     const i2=Math.max(0,Math.floor((Ta-r.start)*r.fps+1e-6));
-    setLimit(s,r,Math.max(0,i2)+(playing?40:3));
+    setLimit(s,r,Math.max(0,i2)+(playing?r.fps*2:3));
     for(const k of r.frames.keys())if(k<i2-1)r.frames.delete(k);
    }
   }
@@ -325,7 +350,7 @@ VZ.sync=function(tm,playing){
    const s=getSess("pv:"+c.id);s.used=now;vis.add(c.id);
    const Ta=clampTa(c,clipAudioT(c,tm));let r=s.run;
    if(!r||r.err&&now-(r.errAt||(r.errAt=now))>4000||r.setKey!==setKey(c)||r.key!==srcOf(c,Ta).key||Ta<r.start-1e-3||(!r.done&&Ta>r.start+r.count/r.fps+2.5))r=pvStart(s,c,Ta,true);
-   if(r&&!r.err){const i2=Math.max(0,Math.floor((Ta-r.start)*r.fps+1e-6));setLimit(s,r,i2+40);for(const k of r.frames.keys())if(k<i2-1)r.frames.delete(k)}
+   if(r&&!r.err){const i2=Math.max(0,Math.floor((Ta-r.start)*r.fps+1e-6));setLimit(s,r,i2+r.fps*2);for(const k of r.frames.keys())if(k<i2-1)r.frames.delete(k)}
   }
  }
  // sesje podgladu: zamykane dopiero po KEEP_S s nieuzywania albo gdy jest ich za duzo (dzwiek i tak zostaje w pamieci podrecznej VE)
@@ -377,12 +402,12 @@ VZ.exFrame=async function(c,tm,W,H){
 };
 VZ.endExport=function(){VZ.exCur.clear();for(const [k,s] of [...VZ.sess])if(k.startsWith("ex:"))destroy(s)};
 VZ.pauseAll=function(){for(const [k,s] of [...VZ.sess])if(k.startsWith("pv:"))destroy(s);if(VZ.spare)destroy(VZ.spare)};
-VZ.drop=function(id){for(const k of ["pv:"+id,"ex:"+id]){const s=VZ.sess.get(k);if(s)destroy(s)}VZ.exCur.delete(id)};
+VZ.drop=function(id){CVS.delete(id);for(const k of ["pv:"+id,"ex:"+id]){const s=VZ.sess.get(k);if(s)destroy(s)}VZ.exCur.delete(id)};
 // czy w przedziale klatek planu jest klip viz2 (eksport wywoluje exFrame tylko wtedy)
 VZ.planClips=tm=>{const out=[];for(const it of R.plan(tm)){for(const c of(it.kind==="clip"?[it.c]:[it.a,it.b]))if(c&&c.k==="viz2")out.push(c)}return out};
 
 /* ---------- rysowanie klipu ---------- */
-const CV=document.createElement("canvas");
+const CVS=new Map();VZ.PV_T=PV_T;
 R.drawViz2=function(g,c,tm,W,H,pool){
  const v=c.vz;let f=null;
  if(pool===R.exPool)f=VZ.exCur.get(c.id)||null;else f=pvPick(c,tm);
@@ -392,8 +417,10 @@ R.drawViz2=function(g,c,tm,W,H,pool){
   const T=x=>{try{return window.JI18N?JI18N.t(x):x}catch{return x}};
   g.fillText(!isMix(c)&&(!a||!a.hasA)?T("Visualizer: wybierz źródło dźwięku"):(s&&s.err)?"Visualizer: "+T(String(s.err)).slice(0,90):T("Visualizer: liczenie klatek…"),W/2,H/2);g.restore();return;
  }
- if(CV.width!==f.width||CV.height!==f.height){CV.width=f.width;CV.height=f.height}
- CV.getContext("2d").putImageData(f,0,0);
+ // kazdy klip ma wlasne plotno z ostatnia klatka: ta sama klatka nie jest wgrywana ponownie przy kazdym odswiezeniu ekranu
+ let K=CVS.get(c.id);if(!K){K={cv:document.createElement("canvas"),f:null};CVS.set(c.id,K);if(CVS.size>12)CVS.delete(CVS.keys().next().value)}
+ const CV=K.cv;
+ if(K.f!==f){if(CV.width!==f.width||CV.height!==f.height){CV.width=f.width;CV.height=f.height}CV.getContext("2d").putImageData(f,0,0);K.f=f;VZ.puts=(VZ.puts||0)+1}
  const al=clamp(v.op,0,1)*clamp(VE.val(c,"alpha",tm),0,1);if(al<=0)return;
  g.globalAlpha=al;g.globalCompositeOperation=v.blend||"source-over";
  // pozycja / skala / obrót klipu (Inspektor → Transformacja); bez zmian = cały kadr

@@ -5,7 +5,7 @@
                                  vz-limit {id,max}   zezwol na klatki o numerze < max (kontrola przeplywu)    vz-cancel {id}
                                  vz-get {req} / vz-set {settings}   odczyt / zapis ustawien (okno wyboru wygladu)    vz-play {audio:ArrayBuffer,name}  wczytaj dzwiek do odtwarzacza (okno wyboru)
                                  vz-pcm {key,sr,len,ch:[Float32Array]}   vz-forget {keys}  zwolnij dzwiek o tych kluczach   gotowe probki dzwieku (Video Editor dekoduje plik raz)
-   Visualizer -> VE:  vz-hello, vz-audio-ok {key,dur}, vz-audio-err {key,err}, vz-frame {id,n,w,h,buf}, vz-done {id,n}, vz-err {id,err}, vz-settings {req,settings} */
+   Visualizer -> VE:  vz-hello, vz-audio-ok {key,dur}, vz-audio-err {key,err}, vz-frame {id,n,w,h,buf,ms}, vz-done {id,n}, vz-err {id,err}, vz-settings {req,settings} */
 (function(){
 "use strict";
 if(window.parent===window||!/[?&]vz=1/.test(location.search))return; // tylko w trybie ?vz=1 (ramka Video Editora)
@@ -37,12 +37,14 @@ function startRender(d){
    const o={w:d.w|0,h:d.h|0,fps:d.fps,warm:d.warm!=null?Math.max(0,Math.min(5,+d.warm||0)):undefined};
    const start=Math.max(0,Math.min(d.start,Math.max(0,buf.duration-.05)));
    xs=xFrameSource(o,buf,start,Math.max(1,d.frames|0),false,snap,{cancelled:()=>me.cancel});
-   let n=0;
+   let n=0,tA=performance.now();
    for await(const fb of xs.gen){
     if(me.cancel)break;
-    post({type:"vz-frame",id:d.id,n,w:o.w,h:o.h,buf:fb},[fb]);n++;
+    // ms = czas policzenia tej klatki przez silnik (bez czekania na limit); klatka 0 zawiera rozbieg
+    post({type:"vz-frame",id:d.id,n,w:o.w,h:o.h,buf:fb,ms:performance.now()-tA},[fb]);n++;
     while(n>=me.limit&&!me.cancel)await sleep(6);
     if(me.cancel)break;
+    tA=performance.now();
    }
    if(!me.cancel)post({type:"vz-done",id:d.id,n});
   }catch(e){if(!me.cancel)post({type:"vz-err",id:d.id,err:String(e&&e.message||e)})}

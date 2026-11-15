@@ -464,5 +464,7 @@ JI18N.add("en",{
 "W pliku „{0}” nie ma napisów do wczytania.":"The file “{0}” has no subtitles to load.",
 "Nie udało się wczytać napisów: {0}":"Could not load the subtitles: {0}",
 "W projekcie (w tym zakresie) nie ma klipów tekstowych — nie ma czego zapisać jako napisy.":"The project (in this range) has no text clips — nothing to save as subtitles.",
-"Zapisano napisy ({0}) jako {1}.":"Saved subtitles ({0}) as {1}."
+"Zapisano napisy ({0}) jako {1}.":"Saved subtitles ({0}) as {1}.",
+// szybszy podgląd Visualizera+ (2026-11-15)
+"obciążenie silnika":"engine load"
 },"pl");
