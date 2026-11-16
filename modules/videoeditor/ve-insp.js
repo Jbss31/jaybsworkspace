@@ -255,7 +255,8 @@ function clipPanel(root,top,c){
    const k=section(root,"Kadrowanie",false);sum(k,["cl","ct","cr","cb"].some(q=>VE.baseVal(c,q)>0||(c.kf[q]&&c.kf[q].length))?"✓":"");
    for(const [key,lb] of[["cl","Lewo"],["ct","Góra"],["cr","Prawo"],["cb","Dół"]])slider(k,lb,{min:0,max:.9,step:.005,get:()=>VE.val(c,key,VE.tm),set:v=>VE.setParam(c,key,v,VE.tm),kf:key,clip:c,show:v=>Math.round(v*100),unit:" %",parse:v=>v/100,key:"crop"+key});
   }
-  buttons(b,[{label:"Resetuj transformację",fn:()=>{Object.assign(c.tf,{x:.5,y:.5,sc:1,rot:0,alpha:1});for(const k of["x","y","sc","rot","alpha"])delete c.kf[k];VE.commit("tf");VE.inspect();VE.rerender();VE.redraw()}}]);
+  if(VE.camRow)VE.camRow(b,c);
+  buttons(b,[{label:"Resetuj transformację",fn:()=>{Object.assign(c.tf,{x:.5,y:.5,sc:1,rot:0,alpha:1});for(const k of["x","y","sc","rot","alpha"])delete c.kf[k];delete c.cam;VE.commit("tf");VE.inspect();VE.rerender();VE.redraw()}}]);
  }
  if(c.k==="video"||c.k==="image"){
   if(VE.lookSection)VE.lookSection(section(root,"Gotowe style",false),c,sum);

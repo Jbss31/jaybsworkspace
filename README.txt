@@ -208,3 +208,9 @@ WIĘCEJ SUWAKÓW KOLORU, STYLE WEDŁUG PRZEPISÓW, LFO (2026-11-16)
 - "Gotowe style": 20 stylów; 15 z nich ustawia suwaki według przepisów (Vintage Polaroid, Vintage, Warm Glow, Lata 90., Stare VHS, Pastel,
   Cottagecore, Zielony filtr, Webcam, Angelcore, Daydream, Love, Aesthetic, Soft, Double Vision).
 - Automatyka z rytmu (jak LFO): przycisk "♪" przy każdym suwaku z klatkami kluczowymi oraz "♪ LFO / rytm…" w pasku edytora krzywych (G).
+
+LINIE POMOCNICZE I RUCH KAMERY (2026-11-16)
+- Pod podglądem, lista "Bez linii": środek i trójpodział, bezpieczny tytuł (90 %) albo strefa bezpieczna filmów pionowych (Shorts / Reels /
+  TikTok - przyciemnione miejsca, gdzie aplikacje rysują swoje przyciski i opisy; wartości orientacyjne). Linie nigdy nie trafiają do eksportu.
+- Panel po prawej, sekcja "Transformacja", lista "Ruch kamery…": powolne zbliżenie, oddalenie albo przesuw na całą długość klipu
+  (wideo i obrazy). To zwykłe klatki kluczowe - możesz je poprawić; "Usuń ruch kamery" przywraca stan sprzed ruchu.

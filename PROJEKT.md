@@ -386,6 +386,18 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
   (360 / 240 px, `VZ.pvLevel`) działa bez zmian na stopniu 0. Zapas klatek = 2 s niezależnie od kl./s. `VZ.tierMax = 0` wyłącza stopnie.
   (c) Klatka Visualizera+ jest wgrywana do podglądu raz, a nie przy każdym odświeżeniu ekranu (osobne płótno na klip, `CVS`).
   W chmurze (2 rdzenie, bez karty): obciążenie 480 px 15–55 %, 640 px 30–90 % — liczby z komputera użytkownika dopiero po `npm run test:ve`.
+- Etap 47 (2026-11-16, **seria G**; użytkownik: „testy się skończyły, eksport działa dobrze, brak obwódki przy krawedziach kadru”).
+  Test u użytkownika etapu 46: **329 OK, 0 BŁĄD** (8,0 min). **Koszt nowych suwaków w programie na karcie użytkownika (1080p):** klip bez
+  korekcji 0,3 ms · nowe suwaki koloru 1,0 ms · wyrazistość + ostrość 3,1 ms · pełny styl 3,2 ms na klatkę — bez wpływu na płynność.
+  Nowy moduł `ve-kadr.js`: (a) **Linie pomocnicze na podglądzie** — lista `#tguide` pod podglądem (bez linii / środek i trójpodział /
+  bezpieczny tytuł 90 % / strefa Shorts-Reels-TikTok: góra 14 %, dół 25 %, lewo 6 %, prawo 16 % — wartości orientacyjne, nie z oficjalnych
+  specyfikacji platform); osobne płótno `#pvg` nad `#pv` (`pointer-events:none`), więc linie nie trafiają do eksportu, zapisu klatki ani
+  do testów czytających piksele podglądu; wybór pamiętany (`localStorage ve.guide`), warstwa śledzi rozmiar podglądu. (b) **Ruch kamery
+  jednym kliknięciem** — lista „Ruch kamery…” w sekcji „Transformacja” (wideo i obrazy), `VE.opCamMove`: zbliżenie / oddalenie = klatki
+  skali +12 % na całą długość klipu, przesuw = skala +10 % i pozycja X ±4 % (obraz zawsze zakrywa kadr); wartości sprzed ruchu w `c.cam`
+  (kolejne kliknięcia nie mnożą powiększenia; „Usuń ruch kamery” je przywraca; `sanitize` zachowuje). Działa na wszystkie zaznaczone klipy,
+  jedno cofnięcie. Przeciąganie ścieżek myszą (trzeci punkt serii G) zrobione wcześniej, w etapie 45. Test `t_kadr` (15). Tłumaczenia: 13.
+  **Z planu z 2026-11-15 zostały porządki:** jedna lista zaległych testów ręcznych i pierwszy test prawdziwego `.exe`.
 - Etap 46 (2026-11-16). Przebieg: użytkownik „Tak dodaj brakujące suwaki” → plan + test-pomiar → „Akceptuje plan, ale wolałbym mieć pełną
   kontrolę nad efektami. Postaraj się odtworzyć efekty brilliance i definition z iphone. Do tego nie podoba mi się jak resizuje się timeline
   zoom i reszta jak zmieniam z ruler na under clips, do tego dodaj jakis guzik zeby latwiej mozna bylo dostac się do edycji automatyzacji tej
@@ -903,6 +915,7 @@ Cel: Claude testuje sam, użytkownik sprawdza tylko na końcu serii zmian.
 | 2026-11-15 | 45 | `modules/videoeditor/ve-styl.js`, `ve-insp.js`, `ve-core.js`, `ve-tl.js`, `ve-ops.js`, `index.html`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_style.js` (nowy), `run.js`, `run.sh`, `PROJEKT.md` | Panel boczny nie skacze; gotowe style obrazu (16); przeciąganie ścieżek myszą. |
 | 2026-11-16 | 46 (pomiar) | `tests/ve/t_kolor_pomiar.js` (nowy), `run.js`, `run.sh`, `PROJEKT.md` | Pomiar kosztu nowych suwaków koloru (filtr SVG / WebGL) — bez zmian w programie. |
 | 2026-11-16 | 46 | `modules/videoeditor/ve-kolor.js` (nowy), `ve-core.js`, `ve-render.js`, `ve-insp.js`, `ve-styl.js`, `ve-crv.js`, `index.html`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_kolor.js` (nowy), `t_style.js`, `t_szuflada.js`, `run.js`, `run.sh`, `PROJEKT.md` | Rozszerzona korekcja kolorów (9 suwaków), style według przepisów, stała szerokość przełącznika beatów, przyciski LFO. |
+| 2026-11-16 | 47 | `modules/videoeditor/ve-kadr.js` (nowy), `ve-insp.js`, `ve-core.js`, `index.html`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_kadr.js` (nowy), `run.js`, `run.sh`, `PROJEKT.md` | Seria G: linie pomocnicze na podglądzie, ruch kamery jednym kliknięciem. |
 | 2026-11-07 | 33 | `modules/videoeditor/ve-kdr.js`, `ve-kln.js`, `ve-rytm.js` (nowe), `ve-crv.js`, `ve-tl.js`, `ve-core.js`, `ve-app.js`, `ve-insp.js`, `ve-render.js`, `index.html`, `converter/video.js`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_szuflada.js`, `t_linia.js`, `t_krzywe2.js`, `t_rytm.js` (nowe), `t_crv.js`, `t_scen.js`, `run.sh`, `PROJEKT.md` | Seria C: szuflada, linia na klipie, głośność z klatkami, edytor krzywych 2.0, automatyka z rytmu; poprawka podglądu po przewinięciu. |
 
 ## 10. Zmiany we wspólnych plikach
@@ -958,6 +971,8 @@ konfiguracja repozytorium) — plik, co zmieniono i po co. Ułatwia łączenie z
 | 2026-11-15 | `README.txt` | Etap 45: akapit na końcu (gotowe style, przeciąganie ścieżek). | Instrukcja dla użytkownika. |
 | 2026-11-16 | `shared/lang/en.videoeditor.js` | Etap 46: 14 tłumaczeń na końcu. | Interfejs po angielsku. |
 | 2026-11-16 | `README.txt` | Etap 46: akapit na końcu (suwaki koloru, style, LFO). | Instrukcja dla użytkownika. |
+| 2026-11-16 | `shared/lang/en.videoeditor.js` | Etap 47: 13 tłumaczeń na końcu. | Interfejs po angielsku. |
+| 2026-11-16 | `README.txt` | Etap 47: akapit na końcu (linie pomocnicze, ruch kamery). | Instrukcja dla użytkownika. |
 | 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 38: 7 tłumaczeń na końcu. | Interfejs po angielsku. |
 | 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 37: 15 tłumaczeń na końcu. | Interfejs po angielsku. |
 | 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 36: 11 tłumaczeń na końcu (pole „Koder” i komunikaty). | Interfejs po angielsku. |

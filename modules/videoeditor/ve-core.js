@@ -442,6 +442,7 @@ VE.sanitize=function(o){
   if(c.cc&&typeof c.cc==="object"){const q=n.cc;q.bri=numIn(c.cc.bri,0,-100,100);q.con=numIn(c.cc.con,0,-100,100);q.sat=numIn(c.cc.sat,0,-100,100);q.hue=numIn(c.cc.hue,0,-180,180);q.tmp=numIn(c.cc.tmp,0,-100,100);
    for(const k of["exp","bril","hil","shd","blk","vib","tin"])q[k]=numIn(c.cc[k],0,-100,100);q.def=numIn(c.cc.def,0,0,100);q.shp=numIn(c.cc.shp,0,0,100)}
   if(typeof c.look==="string"&&/^[a-z0-9]{1,24}$/.test(c.look))n.look=c.look; // gotowy styl obrazu (ve-styl.js)
+  if(c.cam&&typeof c.cam==="object")n.cam={sc:numIn(c.cam.sc,1,.02,8),x:numIn(c.cam.x,.5,-1,2)}; // wartości sprzed „ruchu kamery” (ve-kadr.js)
   if(Array.isArray(c.fx))for(const f of c.fx.slice(0,12)){
    if(!f||typeof f.type!=="string"||!Object.prototype.hasOwnProperty.call(FX.FXD,f.type)||f.type==="fade")continue;
    const D=FX.FXD[f.type],pp={};(D.ps||[]).forEach(a=>{pp[a[0]]=numIn(f.p&&f.p[a[0]],a[5],a[2],a[3])});if(D.sel)pp[D.sel[0]]=Math.round(numIn(f.p&&f.p[D.sel[0]],0,0,D.sel[2].length-1));

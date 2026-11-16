@@ -565,5 +565,19 @@ JI18N.add("en",{
 "♪ LFO / rytm…":"♪ LFO / rhythm…",
 "Automatyka z rytmu (jak LFO): puls, fala, schody, piła albo losowo — wstawia klatki kluczowe na beatach dla wybranego parametru":"Rhythm automation (like an LFO): pulse, wave, steps, saw or random — inserts keyframes on the beats for the selected parameter",
 "Automatyka z rytmu (jak LFO): puls, fala, schody… na beatach — dla tego suwaka":"Rhythm automation (like an LFO): pulse, wave, steps… on the beats — for this slider",
-"Zaznacz klip i wybierz parametr — wtedy wstawię automatykę z rytmu.":"Select a clip and choose a parameter — then rhythm automation can be inserted."
+"Zaznacz klip i wybierz parametr — wtedy wstawię automatykę z rytmu.":"Select a clip and choose a parameter — then rhythm automation can be inserted.",
+// seria G (2026-11-16): linie pomocnicze, ruch kamery
+"Bez linii":"No guides",
+"Środek i trójpodział":"Centre and thirds",
+"Bezpieczny tytuł (90 %)":"Title safe (90%)",
+"Strefa Shorts / Reels / TikTok":"Shorts / Reels / TikTok safe zone",
+"Linie pomocnicze na podglądzie: środek i trójpodział, bezpieczny tytuł, strefa bezpieczna filmów pionowych. Nie trafiają do eksportu.":"Preview guides: centre and thirds, title safe, vertical-video safe zone. Never exported.",
+"Ruch kamery…":"Camera move…",
+"Powolne zbliżenie":"Slow zoom in",
+"Powolne oddalenie":"Slow zoom out",
+"Przesuw w prawo":"Pan right",
+"Przesuw w lewo":"Pan left",
+"Usuń ruch kamery":"Remove camera move",
+"Powolny ruch na całą długość klipu (zwykłe klatki kluczowe skali i pozycji — możesz je potem poprawić)":"A slow move over the whole clip (regular scale and position keyframes — you can adjust them afterwards)",
+"Zaznacz klip wideo albo obraz — ruch kamery działa na nich.":"Select a video clip or an image — camera moves work on those."
 },"pl");

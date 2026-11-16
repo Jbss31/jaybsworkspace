@@ -70,7 +70,7 @@ textarea{resize:vertical}
 #bar .gl{font-size:9px;letter-spacing:1px;color:var(--pacc,var(--acc));opacity:.85;writing-mode:vertical-rl;transform:rotate(180deg);line-height:1;margin-right:1px;user-select:none}
 #bfx{max-width:118px}#bar button{white-space:nowrap}
 #tlbar{display:flex;align-items:center;gap:4px;padding:3px 6px;border-bottom:2px groove var(--hi);flex:none;flex-wrap:wrap}
-#tlbar .lab{opacity:.8;margin-left:6px}#bbeatm{min-width:17ch;text-align:left;white-space:nowrap}/* stała szerokość: zmiana „linijka” / „pod klipami” nie przesuwa mapy projektu i suwaka powiększenia */#tlbar input[type=range]{width:150px}
+#tlbar .lab{opacity:.8;margin-left:6px}#tguide{width:96px;flex:none}/* wąska lista linii pomocniczych: pasek pod podglądem zostaje w jednym rzędzie */#bbeatm{min-width:17ch;text-align:left;white-space:nowrap}/* stała szerokość: zmiana „linijka” / „pod klipami” nie przesuwa mapy projektu i suwaka powiększenia */#tlbar input[type=range]{width:150px}
 #tlbar button.on,#bar button.on{color:var(--pacc,var(--acc))}
 #status{display:flex;gap:18px;align-items:center;margin:0 6px 4px;padding:2px 8px;font-size:calc(11px*var(--fs,1));white-space:nowrap;overflow:hidden}
 #status #st4{margin-left:auto;opacity:.75;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -147,6 +147,7 @@ body[data-theme="10"]{text-shadow:0 0 5px #ff9a0055}
    <span style="flex:1"></span>
    <button id="tshot" data-ico="image" title="Zapisz bieżącą klatkę jako obraz JPG / PNG (np. miniatura na YouTube)">Klatka</button>
    <label>Głośność&nbsp;<input type="range" id="tvol" min="0" max="1" step="0.01" value="1" style="width:90px;flex:none" title="Głośność odsłuchu w podglądzie"></label>
+   <select id="tguide" title="Linie pomocnicze na podglądzie: środek i trójpodział, bezpieczny tytuł, strefa bezpieczna filmów pionowych. Nie trafiają do eksportu."></select>
    <label>Podgląd&nbsp;<select id="tq" title="Jakość podglądu (niższa = płynniej na wolnym komputerze)"><option value="auto">Auto</option><option value="1">Pełny</option><option value="0.5">1/2</option><option value="0.25">1/4</option></select></label>
   </div>
  </div>
@@ -180,6 +181,7 @@ body[data-theme="10"]{text-shadow:0 0 5px #ff9a0055}
 <script src="ve-napisy.js"></script>
 <script src="ve-publ.js"></script>
 <script src="ve-kolor.js"></script>
+<script src="ve-kadr.js"></script>
 <script src="ve-crv.js"></script>
 <script src="ve-mini.js"></script>
 <script src="ve-kdr.js"></script>
