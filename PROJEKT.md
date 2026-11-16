@@ -5,8 +5,10 @@
 > Ostatnia aktualizacja: 2026-11-12 (noc) — seria D: mapa projektu + skrót G (etap 40); seria B: eksport seryjny bitów (etap 39); seria A3 ZAKOŃCZONA: krok 3 wyrównanie głośności (etap 38); krok 2: ustawienia pod platformy, H.265, dopasowanie proporcji (etap 37); krok 1: eksport przez kartę graficzną (etap 36, u użytkownika 3,2× szybciej); wcześniej krok 0: testy na komputerze użytkownika (`npm run test:ve`) + usunięty prosty Visualizer (etap 35); wcześniej 2026-11-07 (wieczór) — seria UI (etap 34: czytelność interfejsu, 4 kroki); wcześniej seria C (etap 33: C1–C4, nowa automatyzacja) + poprawka podglądu po przewinięciu; wcześniej etap 32b: beaty idą za przesuniętym klipem; etap 32: szybszy eksport (klatki źródła z ffmpeg po kolei); wcześniej seria B (etap 31) i etap 30/30c; gałąź `video-editor` w `F:\JAYBS-WORKSPACE\jaybsworkspace-video`.
 > Praca nad Video Editorem wznowiona 2026-11-06 (etap 27: eksport GIF). Zacznij od sekcji 0 i sekcji 7 („Foldery i gałęzie”).
 > Sekcje 0–10: Video Editor (gałąź `video-editor`); sekcja 11: MIDI Extractor; sekcja 12: Image Converter (obie z `main`).
+> **2026-11-16: Video Editor ZAKOŃCZONY (etapy do 49).** Zasady pracy dla wszystkich czatów: **`ZASADY-PRACY.md`**.
+> Stan końcowy VE, mechanizmy wspólne, wskazówki dla nowych modułów (Sample Library), pułapki, znane błędy: **sekcja 13**.
 
-## 0. Stan bieżący (2026-11-16)
+## 0. Stan bieżący (2026-11-16) — Video Editor zakończony, przekazanie: sekcja 13
 
 **Seria A3 = eksport „profesjonalny” (plan ZAAKCEPTOWANY 2026-11-09: „Akceptuje”; powtórzone 2026-11-12).** Kroki:
 - **0 — testy na komputerze użytkownika** (Windows, prawdziwy Electron, jego karta graficzna; decyzja z 2026-11-06 19:52, wcześniej niewdrożona) —
@@ -956,6 +958,7 @@ Cel: Claude testuje sam, użytkownik sprawdza tylko na końcu serii zmian.
 | 2026-11-16 | 47 | `modules/videoeditor/ve-kadr.js` (nowy), `ve-insp.js`, `ve-core.js`, `index.html`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_kadr.js` (nowy), `run.js`, `run.sh`, `PROJEKT.md` | Seria G: linie pomocnicze na podglądzie, ruch kamery jednym kliknięciem. |
 | 2026-11-16 | 48 | `tests/ve/harness.js`, `tests/ve/run.js`, `PROJEKT.md` | Porządki: testy na zbudowanym programie (`npm run test:ve -- exe`), zbiorcza lista testów ręcznych. |
 | 2026-11-16 | 49 | `modules/videoeditor/ve-czcionki.js` (nowy), `ve-insp.js`, `ve-export.js`, `ve-publ.js`, `index.html`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_czcionki.js` (nowy), `run.js`, `run.sh`, `PROJEKT.md` | Czcionki napisów: z paczki programu, systemowe, własne z pliku. |
+| 2026-11-16 | 50 (przekazanie) | `ZASADY-PRACY.md` (nowy), `PROJEKT.md` (sekcja 13, nagłówek), `modules/videoeditor/ve-vz.js` (tylko dodanie do commita — zmiana z etapu 42b, wcześniej pominięta w bloku Gita) | Zasady pracy dla wszystkich czatów; stan końcowy VE i przekazanie wiedzy dla Sample Library. |
 | 2026-11-07 | 33 | `modules/videoeditor/ve-kdr.js`, `ve-kln.js`, `ve-rytm.js` (nowe), `ve-crv.js`, `ve-tl.js`, `ve-core.js`, `ve-app.js`, `ve-insp.js`, `ve-render.js`, `index.html`, `converter/video.js`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_szuflada.js`, `t_linia.js`, `t_krzywe2.js`, `t_rytm.js` (nowe), `t_crv.js`, `t_scen.js`, `run.sh`, `PROJEKT.md` | Seria C: szuflada, linia na klipie, głośność z klatkami, edytor krzywych 2.0, automatyka z rytmu; poprawka podglądu po przewinięciu. |
 
 ## 10. Zmiany we wspólnych plikach
@@ -1548,3 +1551,94 @@ zmienne globalne w module obrazu: `window.JIMGF`, `JIMGG`, `JIMGP`, `JIMGPR`.
 w tych samych miejscach, co ewentualne zmiany innych gałęzi: zachować OBA dopiski), `main.js` (rejestracje silników jedna pod drugą),
 `preload.js` (kolejne funkcje w `exposeInMainWorld`), `package.json` (listy `files`/`asarUnpack`/`dependencies` - połączyć listy),
 `PROJEKT.md` (każda gałąź ma własną sekcję - zostawić wszystkie), `modules/visualizer/index.html` (jeśli `video-editor` go zmienia).
+
+## 13. Video Editor — stan końcowy i przekazanie wiedzy (2026-11-16)
+
+Zasady pracy dla wszystkich czatów i modułów: **`ZASADY-PRACY.md`** (foldery i gałęzie, Git, pliki wspólne, testy, tryb diagnostyczny,
+wymagania dla modułów, komunikacja). Ta sekcja: co z Video Editora mogą wykorzystać inne moduły (pierwszy: **Sample Library**).
+
+### 13.1 Stan końcowy
+- Gałąź `video-editor`, etapy do 49. Na GitHubie (`origin/video-editor` = `ca01d72`, etap 49) **brakowało jednej zmiany**:
+  `modules/videoeditor/ve-vz.js` z etapu 42b (stopień podglądu Visualizera+ liczony bez rozruchu silnika) — jest na dysku użytkownika,
+  nie było jej w bloku Gita etapu 43. Do dodania w commicie przekazania.
+- `video-editor` zawiera cały `origin/main` (`49927a5`, 0 commitów różnicy) → Pull Request `video-editor` → `main` **bez konfliktów**
+  (sprawdzone `git merge-tree`). Późniejsze łączenie `midi-extractor` (3 commity nad `main`) z `main` po VE: konflikt tylko w `PROJEKT.md`
+  (`hub/index.html` łączy się sam — zmiany w różnych wierszach).
+- Ostatnie testy użytkownika: szybki zestaw 350 OK / 2 BŁĄD (oba w niestabilnym `t_szuflada`, patrz 13.6); zbudowany program 106 OK / 0.
+- Testy ręczne użytkownika (lista zbiorcza w etapie 48) — jeszcze niezrobione.
+
+### 13.2 Mechanizmy wspólne, z których nowy moduł MA korzystać
+| Mechanizm | Gdzie | Jak użyć |
+|---|---|---|
+| Tryb diagnostyczny | `modules/videoeditor/ve-diag.js` (wzór), skrót w `ve-app.js` (`code==="KeyD"` + Ctrl + Shift) | `ZASADY-PRACY.md` p. 6. W VE jest „Zapisz log”, **nie ma** „Kopiuj raport” — w nowym module dodać (`navigator.clipboard.writeText`). |
+| Testy | `tests/ve/harness.js`, `run.js`, `run.sh`, `narzedzia.js`, `t_*.js` | Skopiować układ do `tests/<moduł>/`; `package.json` → `"test:<moduł>": "node tests/<moduł>/run.js"` (plik wspólny — wpis do sekcji 10). `harness.launchApp()` uruchamia cały program (hub) i zwraca `{app, page, close}`; ramka modułu: `page.evaluate(() => show("<moduł>"))`, potem ramka z `page.frames()` po adresie (wewnętrzna `waitFrame` w `harness.js` — do wyeksportowania lub skopiowania); `harness.launch()` = od razu VE. Seed: `narzedzia.rng(seed)`. Zrzuty / wzorce: `narzedzia.wzorzec()`, `arkusz()`. Płynność: `ocenPlynnosc()`. Zbudowany program: zmienna `JEXE`. |
+| Skróty | `shared/keys.js` (`JKEYS.define / is / actionFor / open`) | Lista akcji z `id, label, keys, group, fixed`; zapis użytkownika `localStorage jaybs_keys_<moduł>`; zarezerwowane F1 F2 F3 F8 F11 + Ctrl+Shift+D. Wzór użycia: `ve-app.js` (`KEYS`, `GK`). |
+| Podpowiedzi | `shared/tips.js` (`JTIPS`) | `title` / `data-tip` na elementach; tryb ustawia hub i rozsyła (`jaybs-tips`). |
+| Ikony | `shared/icons.js` (`JICON`) | `data-ico="nazwa"`; `JICON.svg("nazwa")`. |
+| Suwaki / pola liczb | `shared/scrub.js` (`JSCRUB.value`, `JSCRUB.range`) | Przeciąganie, Shift / Ctrl, dwuklik = domyślna. |
+| Motywy | `shared/themes.js` (`JTHEMES`: `names`, `vars`, `values`) | Zmienne CSS: `--bg --pg --hi --lo --lcd --lcdbg --acc --tx --tbar --tbt --r --font --pacc --lacc --fs --glow`. Moduł odbiera `jaybs-theme` (wzór: `setTheme` w `ve-app.js`). |
+| Tłumaczenia | `shared/i18n.js` (`JI18N`), `shared/lang/*` | VE ma źródło po polsku (`<html lang="pl">`) + `en.videoeditor.js`; moduły z Image / MIDI — źródło angielskie + `pl.*.js`. Nowe klucze na końcu pliku; wzorce `{0}`; `JI18N.t()` w kodzie. Nowy plik języka trzeba podpiąć w `i18n.js` / stronie modułu (sprawdzić, jak robi to `pl.image.js`). |
+| „Wyślij do…” | `hub/index.html`: `SEND={image:[…],renamer:[…]}`, wiadomości `jaybs-send` → `jaybs-receive` | Nowy moduł: dopisać do `SEND` (kto → dokąd) i obsłużyć `jaybs-receive` (wzór: `modules/visualizer/index.html` ~277, `modules/renamer/index.html` ~649). Pliki jako ścieżka (`File` → `pathsFor`) albo bajty (do 20 × 64 MB). |
+| Most do procesu głównego | `preload.js` (`window.jaybs.host/conv/vid/midi/img/pathsFor`), `main.js` (`ipcMain.handle`), hub przekazuje (`jaybs-vid` + lista `OKE`) | Moduł w ramce NIE ma `window.jaybs` — prosi hub wiadomością; hub sprawdza moduł źródłowy i listę dozwolonych funkcji. Nowa funkcja = zmiana `main.js` + `hub/index.html` (pliki wspólne). |
+| Ustawienia i presety | `localStorage` (klucze z prefiksem modułu, np. `ve.recent`, `ve.fxPresets`, `ve.opisTpl`, `ve.guide`, `ve.crvh`, `jaybs_keys_videoeditor`), IndexedDB dla większych danych (`jaybs-ve-fonts`) | Zawsze `try/catch` przy odczycie i walidacja (zakresy, typy) — wzór: `VE.fxPresets()`, `VE.recents()`, `sanitize` w `ve-core.js`. Image Converter ma eksport / import presetów do pliku (sekcja 12). |
+
+### 13.3 Dla Sample Library — co już jest, co trzeba zbudować
+**Jest i można wykorzystać:**
+- **Odtwarzanie audio:** w VE przez elementy `<audio>`/`<video>` (`ve-render.js`, `ve-media.js`); Beat Renamer i LUFS Meter dekodują
+  przez Web Audio (`decodeAudioData`). Dla biblioteki sampli wystarczy jeden `AudioContext` + `AudioBufferSourceNode` (szybki odsłuch,
+  pętla) albo `<audio>` (długie pliki).
+- **Waveform:** VE — `peaks` w `converter/media.js` (proces główny, ffmpeg → szczyty) i rysowanie na płótnie w `ve-tl.js`; w przeglądarce
+  — z `AudioBuffer` (min/max na piksel). Dla krótkich sampli wystarczy dekodowanie w module.
+- **Analiza BPM i tonacji:** Beat Renamer, `modules/renamer/index.html`: `analyzeBPM(x, sr, opt)` (~309, autokorelacja obwiedni + DFT, 13/13
+  bitów użytkownika ±1 BPM), `analyzeKey(x, sr, opt)` (~355, chroma + profile tonacji, zwraca `key, alt, margin, unsure, tuning`),
+  `foldBpm`, `decode`, `toMono`. Funkcje są wewnątrz strony (nie moduł) — testy VE wyciągają je z pliku strony przez `narzedzia.bpmRenamer(plik)` / `narzedzia._eng()`.
+  Dla Sample Library: wydzielić do `shared/` (np. `shared/audio-analysis.js`) **za zgodą** (zmiana pliku Beat Renamera) albo skopiować.
+  VE ma własną analizę beatów (`ve-media.js`, `analyzeBuf`: siatka, fazy, `bpm`).
+- **Przeciąganie plików DO programu:** w ramce zwykłe `drop` + `window.jaybs.pathsFor` przez hub (wzór: `VE.importFiles` w `ve-media.js`).
+- **Wiele plików naraz, kolejka:** Beat Renamer (`runQueue`), Image Converter (kolejka + `utilityProcess` w `image/engine`).
+- **Praca w tle:** Web Worker (MIDI: `modules/midi/app.js` `getWorker`), `utilityProcess` w procesie głównym (Image Converter),
+  silnik w ukrytej ramce (Visualizer+ w VE — patrz pułapki). Długie pętle w module dzielić (`await` co N elementów), żeby okno nie zamarzało.
+
+**Nie ma — trzeba zbudować:**
+- **Przeciąganie Z programu do FL Studio / Eksploratora:** wymaga `webContents.startDrag({file, icon})` w procesie głównym (nowa funkcja
+  w `main.js` + `preload.js` + lista w hubie). Z ramki: `dragstart` → wiadomość do huba → `startDrag`. Nie istnieje nigdzie w programie.
+- Indeks / baza biblioteki (tysiące plików): IndexedDB albo plik w `app.getPath("userData")`; skanowanie folderów w procesie głównym
+  (`fs` + strumieniowanie wyników), miniatury waveformów w pamięci podręcznej.
+- Tagi, wyszukiwanie, filtrowanie po BPM / tonacji, ulubione, podobne sample.
+
+### 13.4 Zmiany we wspólnych plikach z gałęzi `video-editor` (względem `main`, nie zepsuć)
+- `main.js` (obsługa `vid`): `pickSave` z drugim argumentem `"gif"`; `pickDir` (wybór folderu na serię, folder trafia do `saveDirs`);
+  `saveSide` (plik .jpg / .png / .txt obok filmu, tylko w wybranym folderze, bez nadpisywania, do 40 MB); `begin` przyjmuje ścieżkę
+  w wybranym folderze (`dirOut`); `frStart` / `frRead` / `frStop` (klatki źródła z ffmpeg do eksportu).
+- `hub/index.html`: lista `OKE` (funkcje `vid` dozwolone dla VE) + `frStart`, `frRead`, `frStop`, `pickDir`, `saveSide`.
+- `converter/video.js` (eksport VE: koder karty graficznej `venc`, kolory `vcolor`, głośność `loudnorm` + pomiar, GIF),
+  `converter/media.js` (`peaks`, `compat*`, `fr*`).
+- `modules/visualizer/vzhost.js` (silnik klatek Visualizera dla VE: `vz-frame` z polem `ms`; działa tylko z `?vz=1`).
+- `package.json`: skrypt `test:ve`, devDependency `playwright-core ^1.63.0`. `.gitignore`: `tests/dane-lokalne/`.
+- `shared/lang/en.videoeditor.js` (tłumaczenia VE). README.txt — akapity VE na końcu.
+- Pełna lista z datami: sekcja 10.
+
+### 13.5 Pułapki i lekcje
+- **Testy w chmurze ≠ u użytkownika.** Chmura: 2 rdzenie, bez karty graficznej — wszystko, co zależy od szybkości (rozmycie SVG: 8 s na klatkę
+  w chmurze, ~1 ms u użytkownika), mierzyć u użytkownika (`t_*_pomiar`). Decyzje o drodze technicznej — dopiero po pomiarze.
+- **Visualizer+:** silnik w ukrytej ramce z tego samego źródła = ten sam wątek co edytor; klatki przesyłane bez kopiowania (transfer bufora);
+  rozruch silnika zawyża pierwsze pomiary (pomijać ~10 klatek). Na komputerze użytkownika zapas duży (obciążenie 14–60 %).
+- **Electron na Windows:** pliki z polskimi znakami / cudzysłowami „ ” w nazwach — Playwright ich nie przekazuje (testy kopiują pod prostą
+  nazwą); w chmurze Linux potrzebne `LANG=C.UTF-8`. Okna systemowe (zapis, folder) w testach podmieniane w `harness.js`.
+- **Budowanie .exe:** `--win portable` z GitHub Actions rozpakowuje się sam (test podłącza się tylko do `--win dir`); w PowerShellu argumenty
+  z kropką (`-c.electronDist=…`) w cudzysłowie; czcionki i modele dokłada build (lokalnie ich nie ma).
+- **Chromium:** `edgeMode` w filtrach SVG nie działa (jasna obwódka na brzegu) — rozmycie robić zmniejszeniem / powiększeniem obrazu;
+  `scroll anchoring` przesuwa przewinięty panel, gdy treść urośnie po przebudowie (`overflow-anchor:none` + jawne przywrócenie przewinięcia).
+- **Testy zawodzą czasem z winy testu:** fałszywe alarmy (cisza w muzyce = obraz stoi; zaokrąglenie przy progu; ramka przy krawędzi osi,
+  która sama się przewija). Najpierw sprawdzić test, potem program; opisać w `PROJEKT.md`.
+- **Bloki Gita obejmujące kilka etapów** — sprawdzić, czy nic nie wypadło (patrz 13.1).
+- **Pliki CRLF** na dysku użytkownika; porównania zawsze bez znaczenia końców linii.
+
+### 13.6 Znane błędy i otwarte sprawy Video Editora
+- `t_szuflada` (zaznaczanie klatek kluczowych ramką): niestabilny — co kilka przebiegów ramka łapie o jedną klatkę za mało / za dużo
+  (ostatnio 2026-11-16: 3 zamiast 2). Prawdopodobnie test (przeciąganie przy krawędzi osi); do zbadania, program działa ręcznie.
+- „808 Wheel” w Visualizerze stoi, gdy nie rozpozna basu (plik Visualizera, nie VE) — sekcja 5.
+- Testy ręczne użytkownika (8 punktów, etap 48) — niezrobione.
+- Na później (lista z 2026-11-16): podmiana pliku w klipie z zachowaniem ustawień, szablony projektów; dodatki — tryby mieszania klipów,
+  gotowe style napisów, maski i kształty. Świadomie pominięte: kluczowanie zielonego tła, stabilizacja, nagrywanie głosu, korektor, proxy.
+- Wzory nowych suwaków koloru (etap 46) to przybliżenie — nie porównywane z iPhone'em.

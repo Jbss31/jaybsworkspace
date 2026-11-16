@@ -22,10 +22,11 @@ const modeOf=c=>String(c&&c.vz&&c.vz.set&&c.vz.set.mode||"");
 const tierOf=c=>VZ.pvLevel>0?0:Math.min(VZ.tierMax,VZ.tier.get(modeOf(c))||0);
 function learn(s,r,ms){
  if(!r.pv||!(ms>=0))return;
- r.msN=(r.msN||0)+1;r.msSum=(r.msSum||0)+ms;r.msAvg=r.msAvg==null?ms:r.msAvg+(ms-r.msAvg)*.1; // srednia kroczaca (do wyswietlania i zejscia w dol)
+ r.msN=(r.msN||0)+1;if(r.msN>10)r.msSum=(r.msSum||0)+ms; // pierwsze 10 klatek to rozruch silnika (zawyzaja pomiar)
+ r.msAvg=r.msAvg==null?ms:r.msAvg+(ms-r.msAvg)*.1; // srednia kroczaca (do wyswietlania i zejscia w dol)
  if(r.msN<30||r.tierSet)return;                        // decyzja po 30 klatkach (1-1,5 s odtwarzania)
  const m=r.mode,t=VZ.tier.get(m)||0,cap=VZ.tierCap.has(m)?VZ.tierCap.get(m):VZ.tierMax;
- if(r.msN===30){const load=r.msSum/r.msN*r.fps/1000;r.decLoad=load;
+ if(r.msN===30){const load=r.msSum/20*r.fps/1000;r.decLoad=load;
   if(load<UP&&t<Math.min(cap,VZ.tierMax)&&r.tier===t&&VZ.pvLevel===0){VZ.tier.set(m,t+1);r.tierSet=true;return}}
  if(r.msAvg*r.fps/1000>DOWN&&t>0&&r.tier===t)tierDown(r);
 }
