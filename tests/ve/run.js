@@ -32,7 +32,7 @@ else if (zestaw === "exe" || /^exe=/.test(zestaw)) {
   let exe = /^exe=/.test(zestaw) ? zestaw.slice(4) : "";
   if (!exe) { const d = path.join(ROOT, "dist", "win-unpacked"); try { exe = fs.readdirSync(d).filter(f => /\.exe$/i.test(f) && !/uninstall|elevate/i.test(f)).map(f => path.join(d, f))[0] || ""; } catch { } }
   if (!exe || !fs.existsSync(exe)) {
-    console.log("\nNie znalazłem zbudowanego programu (dist\\win-unpacked\\Jaybs Workspace.exe). Zbuduj go raz (kilka minut, wynik w folderze dist - nie trafia do Gita):\n\n  npx electron-builder --win dir -c.electronDist=node_modules/electron/dist --publish never\n\nPotem:  npm run test:ve -- exe\n");
+    console.log("\nNie znalazłem zbudowanego programu (dist\\win-unpacked\\Jaybs Workspace.exe). Zbuduj go raz (kilka minut, wynik w folderze dist - nie trafia do Gita):\n\n  npx electron-builder --win dir \"--config.electronDist=node_modules/electron/dist\" --publish never\n\n(cudzysłów jest potrzebny w PowerShellu - bez niego dzieli argument na kropce)\n\nPotem:  npm run test:ve -- exe\n");
     process.exit(2);
   }
   env.JEXE = exe; lista = EXE_LISTA; zestaw = "exe: " + exe;

@@ -391,7 +391,7 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
   `exe=ścieżka`): `harness.js` — zmienna `JEXE` (plik programu, bez folderu projektu w argumentach); `run.js` — zestaw `EXE_LISTA`
   (start, eksport MP4 procesorem i kartą z ffmpeg z `app.asar.unpacked`, GIF, okna zapisu, napisy, seria z miniaturą i opisem, kolory,
   kadr), w raporcie „ZBUDOWANY PROGRAM” i `system.json` → `electron.spakowany / plik`. Gdy programu brak — komunikat z komendą budowania
-  `npx electron-builder --win dir -c.electronDist=node_modules/electron/dist --publish never` (folder `dist/` jest w `.gitignore`;
+  `npx electron-builder --win dir "--config.electronDist=node_modules/electron/dist" --publish never` (w cudzysłowie: PowerShell dzieli argument `-c.electronDist=…` na kropce — pierwsza próba użytkownika 2026-11-16 skończyła się błędem ENOENT `.electronDist=…`) (folder `dist/` jest w `.gitignore`;
   `electronDist` = Electron z `node_modules`, bez pobierania). Plik przenośny `.exe` z GitHub Actions (`npm run dist`, `--win portable`)
   rozpakowuje się sam do folderu tymczasowego — tego Playwright nie podłącza, dlatego test idzie na wersji `--win dir` (te same pliki
   programu, bez opakowania). **Nie sprawdzone w chmurze** (brak Electrona i Windows) — pierwszy wynik da użytkownik.
