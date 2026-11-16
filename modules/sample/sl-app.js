@@ -1,0 +1,64 @@
+/* Sample Library - logika modułu (etap a: szkielet).
+   window.SL = wspólny obiekt modułu (stan, zdarzenia, skróty); sl-diag.js dokłada SL.diag (tryb diagnostyczny Ctrl+Shift+D).
+   Teksty w kodzie po angielsku; polskie tłumaczenie: shared/lang/pl.sample.js. */
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const EMB=window.parent!==window;
+const I=window.JI18N;
+const T=(s,...a)=>{try{return I?I.t(s,...a):s}catch{return s}};
+const SL=window.SL={version:"a",theme:0,folders:[],samples:[],started:performance.now()};
+
+// ---------- zdarzenia i błędy (czyta je tryb diagnostyczny i testy) ----------
+const MAXE=300;SL.events=[];SL.errors=[];
+SL.event=(type,o)=>{SL.events.push(Object.assign({t:+((performance.now()-SL.started)/1000).toFixed(3),type},o||{}));if(SL.events.length>MAXE)SL.events.splice(0,SL.events.length-MAXE)};
+const err=(src,m)=>{SL.errors.push({t:+((performance.now()-SL.started)/1000).toFixed(3),src,msg:String(m).slice(0,300)});if(SL.errors.length>100)SL.errors.shift()};
+addEventListener("error",e=>err("error",(e.message||"")+(e.filename?" @ "+String(e.filename).split("/").pop()+":"+e.lineno:"")));
+addEventListener("unhandledrejection",e=>err("promise",e.reason&&e.reason.message||e.reason));
+
+// ---------- pasek stanu ----------
+SL.status=(s,...a)=>{$("status").textContent=T(s,...a)};
+
+// ---------- motyw (z huba, F8) ----------
+function applyTheme(i){
+  const TH=window.JTHEMES;if(!TH||!TH.values[i])return;
+  TH.vars.forEach((v,k)=>document.documentElement.style.setProperty(v,TH.values[i][k]));
+  document.body.dataset.theme=i;SL.theme=i;SL.event("theme",{i});
+}
+SL.applyTheme=applyTheme;
+
+// ---------- wiadomości z huba ----------
+addEventListener("message",e=>{
+  const d=e.data;if(!d||typeof d!=="object"||e.source!==parent)return;
+  if(d.type==="jaybs-theme"&&Number.isInteger(d.i))applyTheme(d.i);
+  else if(d.type==="jaybs-lang")SL.event("lang",{lang:String(d.lang||"").slice(0,5)});
+  else if(d.type==="jaybs-cmd"){/* mini-odtwarzacz huba: odtwarzanie dochodzi w etapie c */}
+});
+
+// ---------- skróty klawiszowe (wspólny edytor skrótów JKEYS, moduł "sample") ----------
+const G={lib:"Library",sys:"Program"};
+JKEYS.define("sample",[
+ {id:"help",label:"Keyboard shortcuts",keys:["?"],group:G.lib},
+ {id:"x1",label:"Back to hub",keys:["F2"],group:G.sys,fixed:true},
+ {id:"x2",label:"Language",keys:["F3"],group:G.sys,fixed:true},
+ {id:"x3",label:"Theme",keys:["F8"],group:G.sys,fixed:true},
+ {id:"x4",label:"Full screen",keys:["F11"],group:G.sys,fixed:true},
+ {id:"x5",label:"Diagnostic mode",keys:["Ctrl+Shift+D"],group:G.sys,fixed:true}
+]);
+const help=()=>JKEYS.open("sample",{});
+$("bKeys").onclick=help;
+addEventListener("keydown",e=>{
+  // tryb diagnostyczny: stały skrót, poza edytorem skrótów
+  if((e.ctrlKey||e.metaKey)&&e.shiftKey&&!e.altKey&&e.code==="KeyD"){e.preventDefault();if(SL.diag)SL.diag.toggle();return}
+  if(e.key==="F2"||e.key==="F8"){e.preventDefault();if(EMB)parent.postMessage({type:"jaybs-key",key:e.key},"*");return}
+  const el=e.target,typing=el&&(el.tagName==="INPUT"&&el.type!=="range"||el.tagName==="TEXTAREA"||el.isContentEditable);
+  if(typing||document.getElementById("jkeys-ovl"))return;
+  const id=JKEYS.actionFor("sample",e);
+  if(id==="help"){e.preventDefault();help()}
+});
+
+// ---------- start ----------
+SL.status("Ready. Adding folders arrives in the next stage.");
+SL.event("start",{emb:EMB});
+if(EMB)parent.postMessage({type:"jaybs-ready",module:"sample"},"*");else applyTheme(0);
+})();

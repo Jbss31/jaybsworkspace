@@ -8,7 +8,8 @@
     "fonts": "node scripts/get-fonts.js",
     "models": "node scripts/get-models.js",
     "dist": "node scripts/get-models.js && electron-builder --win portable --publish never",
-    "test:ve": "node tests/ve/run.js"
+    "test:ve": "node tests/ve/run.js",
+    "test:sample": "node tests/sample/run.js"
   },
   "dependencies": {
     "ffmpeg-static": "^5.2.0",

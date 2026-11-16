@@ -7,6 +7,7 @@
 > Sekcje 0–10: Video Editor (gałąź `video-editor`); sekcja 11: MIDI Extractor; sekcja 12: Image Converter (obie z `main`).
 > **2026-11-16: Video Editor ZAKOŃCZONY (etapy do 49).** Zasady pracy dla wszystkich czatów: **`ZASADY-PRACY.md`**.
 > Stan końcowy VE, mechanizmy wspólne, wskazówki dla nowych modułów (Sample Library), pułapki, znane błędy: **sekcja 13**.
+> **2026-11-16: Sample Library** (gałąź `sample-library`, folder `F:\JAYBS-WORKSPACE\jaybsworkspace-library`) — **sekcja 14**.
 
 ## 0. Stan bieżący (2026-11-16) — Video Editor zakończony, przekazanie: sekcja 13
 
@@ -1024,6 +1025,9 @@ konfiguracja repozytorium) — plik, co zmieniono i po co. Ułatwia łączenie z
 | 2026-11-07 | `shared/lang/en.videoeditor.js` | Etap 33: ok. 90 tłumaczeń na końcu (szuflada, linia, edytor krzywych, menu suwaka, automatyka z rytmu). | Interfejs po angielsku. |
 | 2026-11-07 | `README.txt` | Etap 33: akapit na końcu (nowa automatyzacja). | Instrukcja dla użytkownika. |
 | 2026-11-07 | `converter/media.js` | Etap 32: funkcje `frStart` / `frRead` / `frStop` (odczyt klatek przez ffmpeg), `dispose` zamyka też te procesy. Plik używany tylko przez Video Editor. | Szybki eksport VE. |
+| 2026-11-16 | `hub/index.html` | Sample Library, etap a (gałąź `sample-library`): skrypt `../shared/lang/pl.sample.js` w `<head>` (po `pl.image.js`); zakładka `#t-sample` „SAMPLE LIBRARY” (po IMAGE CONVERTER); kafelek po Image Converterze; `MODS.sample`, `NAMES.sample` (dopiski na końcu list). | Nowy moduł w hubie. |
+| 2026-11-16 | `package.json` | Sample Library, etap a: skrypt `"test:sample": "node tests/sample/run.js"` (po `test:ve`). Bez nowych bibliotek. | Testy modułu jedną komendą. |
+| 2026-11-16 | `shared/lang/pl.sample.js` (nowy) | Polskie tłumaczenia kafelka i modułu Sample Library. | Język PL. |
 
 Pliki wspólne programu (hub, `shared/*`, `main.js`, `preload.js`, `host.js`, `package.json`, `.github/`) — od przejęcia zmieniony
 `shared/lang/en.videoeditor.js` (etapy 23, 24, 27), `main.js` (etap 27, `pickSave` z opcją GIF), `README.txt` (etap 27) — wpisy w tabeli wyżej;
@@ -1642,3 +1646,54 @@ wymagania dla modułów, komunikacja). Ta sekcja: co z Video Editora mogą wykor
 - Na później (lista z 2026-11-16): podmiana pliku w klipie z zachowaniem ustawień, szablony projektów; dodatki — tryby mieszania klipów,
   gotowe style napisów, maski i kształty. Świadomie pominięte: kluczowanie zielonego tła, stabilizacja, nagrywanie głosu, korektor, proxy.
 - Wzory nowych suwaków koloru (etap 46) to przybliżenie — nie porównywane z iPhone'em.
+
+## 14. Sample Library (gałąź `sample-library`, folder `F:\JAYBS-WORKSPACE\jaybsworkspace-library`)
+
+Gałąź utworzona 2026-11-16 z `main`; tego samego dnia użytkownik dołączył do niej `video-editor` (`git merge video-editor`, bez konfliktów) —
+stąd `ZASADY-PRACY.md`, sekcja 13 i system testów. Innych modułów ten czat nie zmienia.
+
+### Ustalenia (użytkownik, 2026-11-16)
+- Cel: wszystkie sample na jednej liście, odsłuch kliknięciem, fala, BPM i tonacja, wyszukiwanie i filtry, **przeciąganie sampla do FL Studio**.
+- Prośba użytkownika (cytat): „zrob tak żeby sampel można było kliknac i drag&drop do fl, żeby była taka jakby lista i różne filtry tych sampli
+  z podziałami na bpm/gatunki/dlugosci/data wrzucenia/data uploadu na pc itd, fajnie jakby była opcja głośności też”.
+- Biblioteka użytkownika: **kilkadziesiąt tysięcy** sampli → lista wirtualna (rysowane tylko widoczne wiersze), indeks na dysku, analiza w tle.
+- Formaty: WAV, MP3, FLAC, AIFF, OGG, M4A (później ewentualnie kolejne).
+- Silnik BPM / tonacji: **kopia** funkcji z Beat Renamera w module (decyzja czatu po „zrób jak będzie lepiej”): wydzielenie do `shared/`
+  zmieniłoby Beat Renamer i zepsuło `narzedzia.bpmRenamer()` w testach VE (czyta silnik ze strony Renamera). Test ma porównywać kopię z oryginałem.
+- Program **tylko czyta** pliki użytkownika: nic nie przenosi, nie zmienia nazw, nie usuwa.
+- Teksty w kodzie po angielsku, tłumaczenie w `shared/lang/pl.sample.js`. Identyfikator modułu: `sample` (`MODS.sample`, `jaybs_keys_sample`,
+  `tests/sample/`, `npm run test:sample`). Obiekt modułu: `window.SL`.
+- Gatunki: nie da się ich wiarygodnie wykryć z dźwięku — będą z nazw folderów i z tagów użytkownika (do potwierdzenia przy etapie filtrów).
+
+### Etapy (plan zaakceptowany 2026-11-16: „działaj”; kolejność zmieniona wg prośby — przeciąganie do FL zaraz po odsłuchu)
+a) szkielet: zakładka, kafelek, układ okna, motywy, PL/EN, skróty, tryb diagnostyczny, testy — **kod gotowy (2026-11-16), czeka na test użytkownika** ·
+b) biblioteka: dodawanie folderów (okno + przeciąganie), skan w procesie głównym, indeks na dysku (`userData`), lista wirtualna, odświeżanie;
+   test-pomiar szybkości u użytkownika · c) odsłuch, fala, głośność, pętla, mini-odtwarzacz huba · d) przeciąganie do FL Studio / Eksploratora
+   (`webContents.startDrag`), „Pokaż w folderze” · e) BPM i tonacja w tle, długość, typ (pętla / pojedynczy dźwięk) · f) wyszukiwanie, filtry
+   (BPM, tonacja, długość, gatunek, data dodania do biblioteki, data pliku), sortowanie, tagi, ulubione · g) „Wyślij do…”, dopracowanie.
+
+### Etap a — szkielet (2026-11-16)
+Nowe pliki:
+- `modules/sample/index.html` — układ: pasek tytułu, pasek narzędzi (Dodaj folder — jeszcze nieaktywny, szukaj — nieaktywne, licznik sampli, skróty),
+  panel boczny (foldery, filtry), lista (pusty ekran z opisem), odtwarzacz (Graj, fala, głośność — nieaktywne), pasek stanu. Tylko zmienne CSS motywu.
+- `modules/sample/sl-app.js` — `window.SL`: zdarzenia (`SL.event`, `SL.events`), błędy (`SL.errors`: `error`, `unhandledrejection`), pasek stanu
+  (`SL.status`), motyw (`jaybs-theme`), skróty (`JKEYS.define("sample", …)`, `?` = okno skrótów, pozycje stałe F2/F3/F8/F11/Ctrl+Shift+D),
+  F2/F8 przekazywane do huba, `jaybs-ready`.
+- `modules/sample/sl-diag.js` — `SL.diag`: `data()` (biblioteka, odstępy klatek, pamięć, system, zdarzenia, błędy), panel (Ctrl+Shift+D, odświeżanie
+  co 250 ms), **„Kopiuj raport”** (`navigator.clipboard.writeText`, a gdy ramka go blokuje — `document.execCommand("copy")`; bez zmiany huba),
+  „Zapisz log” (JSON), „Wyzeruj”. Odstępy klatek mierzone tylko przy otwartym panelu.
+- `shared/lang/pl.sample.js` — tłumaczenia (hub ładuje wszystkie słowniki `pl.*` naraz: klucz kafelka nie może się powtarzać z innym modułem —
+  wykryta i usunięta kolizja z kafelkiem Beat Renamera „BPM and key detected automatically”; pilnuje tego `t_i18n`).
+- `tests/sample/` — `harness.js` (własny, bez mediów wideo: `launch()` = cały program z otwartym modułem, Electron na Windows / Chromium w chmurze;
+  `waitFrame(page, moduł)` wyeksportowane), `run.js` (kopia układu `tests/ve/run.js`: zestawy `szybki`, `pelny`, `exe`, wybrane testy; wyniki
+  w `tests\dane-lokalne\raporty\<data>_test-sample\` i `raporty\ostatni\`), testy: `t_start` (13), `t_diag` (17), `t_i18n` (14), `t_motywy` (2, zrzut każdego motywu).
+Pliki wspólne: `hub/index.html`, `package.json` — sekcja 10. `main.js` i `preload.js` bez zmian (dojdą w etapie b).
+
+### Sprawdzenia etapu a (2026-11-16, sesja Claude: Chrome + Playwright, bez Electrona)
+- `node tests/sample/run.js pelny`: **46 OK, 0 BŁĄD** (pasek 9 zakładek mieści się przy 900–1280 px w EN/PL i 6 motywach; schowek; plik logu;
+  brak angielskich tekstów po polsku; 18 motywów obejrzanych na arkuszu zrzutów).
+- Fałszywy alarm testu, poprawiony w teście: `t_motywy` liczył kontrast względem przezroczystego tła w motywach z gradientem (`--pg` = gradient) —
+  teraz bierze najgorszy kolor gradientu.
+- Wszystkie 8 modułów huba otwiera się bez błędów konsoli.
+- NIE sprawdzono: prawdziwy Electron na Windows (`npm run test:sample` u użytkownika), schowek w Electronie, testy Video Editora po zmianie huba
+  (w chmurze trwają zbyt długo — do uruchomienia u użytkownika: `npm run test:ve`).

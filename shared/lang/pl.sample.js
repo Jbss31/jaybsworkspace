@@ -1,0 +1,78 @@
+/* Sample Library - polski (klucz = tekst angielski z kodu). Ładowany przez hub (kafelek) i przez moduł modules/sample.
+   Nowe klucze dopisuj NA KOŃCU. */
+(function(){
+const D={
+ /* hub: kafelek */
+ "All your samples in one list: listen with one click, see the waveform, tempo and key, then drag the sample straight into your DAW.":"Wszystkie Twoje sample na jednej liście: odsłuch jednym kliknięciem, fala, tempo i tonacja, a potem przeciągasz sampel prosto do swojego DAW.",
+ "search, filters and tags":"wyszukiwanie, filtry i tagi",
+ "tempo and key shown for every sample":"tempo i tonacja przy każdym samplu",
+ "your files are only read, never changed":"Twoje pliki są tylko czytane, nigdy zmieniane",
+ /* moduł: pasek tytułu i narzędzi */
+ "SAMPLE LIBRARY · BROWSE · LISTEN · DRAG TO DAW":"SAMPLE LIBRARY · PRZEGLĄDAJ · SŁUCHAJ · PRZECIĄGNIJ DO DAW",
+ "Add folder…":"Dodaj folder…",
+ "Add a folder with samples to the library (arrives in the next stage)":"Dodaj folder z samplami do biblioteki (pojawi się w następnym etapie)",
+ "Search samples…":"Szukaj sampli…",
+ "Search samples":"Szukaj sampli",
+ "Search by file name, folder or tag (arrives in a later stage)":"Szukaj po nazwie pliku, folderze albo tagu (pojawi się w późniejszym etapie)",
+ "SAMPLES":"SAMPLE",
+ "Number of samples in the library":"Liczba sampli w bibliotece",
+ "Keyboard shortcuts (?)":"Skróty klawiszowe (?)",
+ "Shortcuts":"Skróty",
+ /* moduł: panel boczny i lista */
+ "Folders and filters":"Foldery i filtry",
+ "FOLDERS":"FOLDERY",
+ "No folders yet.":"Nie ma jeszcze folderów.",
+ "FILTERS":"FILTRY",
+ "BPM, key, type, length, genre, date added and file date – in later stages.":"BPM, tonacja, typ, długość, gatunek, data dodania i data pliku – w późniejszych etapach.",
+ "Sample list":"Lista sampli",
+ "YOUR SAMPLE LIBRARY":"TWOJA BIBLIOTEKA SAMPLI",
+ "Point the program at the folders with your samples. It will list them all here, show the waveform, tempo and key, and let you drag any sample straight into FL Studio.":"Wskaż programowi foldery ze swoimi samplami. Pokaże je tutaj na jednej liście, z falą, tempem i tonacją, a każdy sampel przeciągniesz prosto do FL Studio.",
+ "Your files are only read – nothing is moved, renamed or deleted.":"Twoje pliki są tylko czytane – nic nie jest przenoszone, zmieniane ani usuwane.",
+ "This is the first stage: the screen is ready, adding folders arrives next.":"To pierwszy etap: ekran jest gotowy, dodawanie folderów pojawi się w następnym.",
+ /* moduł: odtwarzacz */
+ "Player":"Odtwarzacz",
+ "Play":"Graj",
+ "Play or stop the selected sample (Space)":"Odtwórz albo zatrzymaj wybrany sampel (Spacja)",
+ "Waveform of the selected sample":"Fala wybranego sampla",
+ "No sample selected":"Nie wybrano sampla",
+ "Volume":"Głośność",
+ "Preview volume – does not change your files":"Głośność odsłuchu – nie zmienia Twoich plików",
+ "Ready. Adding folders arrives in the next stage.":"Gotowe. Dodawanie folderów pojawi się w następnym etapie.",
+ /* skróty */
+ "Library":"Biblioteka",
+ "Program":"Program",
+ "Keyboard shortcuts":"Skróty klawiszowe",
+ "Back to hub":"Powrót do huba",
+ "Language":"Język",
+ "Theme":"Motyw",
+ "Full screen":"Pełny ekran",
+ "Diagnostic mode":"Tryb diagnostyczny",
+ /* tryb diagnostyczny */
+ "DIAGNOSTICS":"DIAGNOSTYKA",
+ "Copy report":"Kopiuj raport",
+ "Copy the diagnostic report to the clipboard (to paste into the chat)":"Skopiuj raport diagnostyczny do schowka (do wklejenia w czacie)",
+ "Save log":"Zapisz log",
+ "Save the diagnostic data to a file (for a bug report)":"Zapisz dane diagnostyczne do pliku (do zgłoszenia błędu)",
+ "Reset":"Wyzeruj",
+ "Reset the diagnostic counters":"Wyzeruj liczniki diagnostyki",
+ "Close diagnostics (Ctrl+Shift+D)":"Zamknij diagnostykę (Ctrl+Shift+D)",
+ "Report copied – paste it into the chat (Ctrl+V).":"Raport skopiowany – wklej go w czacie (Ctrl+V).",
+ "Could not copy the report. Use “Save log” instead.":"Nie udało się skopiować raportu. Użyj „Zapisz log”.",
+ "Diagnostic log saved: {0}":"Log diagnostyczny zapisany: {0}",
+ "folders":"foldery",
+ "samples":"sample",
+ "Window":"Okno",
+ "frame gap":"odstęp klatek",
+ "avg":"śr.",
+ "long (>50 ms)":"długie (>50 ms)",
+ "Memory":"Pamięć",
+ "language":"język",
+ "running":"działa",
+ "Errors":"Błędy",
+ "Recent events":"Ostatnie zdarzenia",
+ "diagnostic report":"raport diagnostyczny",
+ "Stage":"Etap",
+ "cores":"rdzeni"
+};
+JI18N.add("pl",D);
+})();

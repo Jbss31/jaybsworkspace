@@ -1,0 +1,87 @@
+// Wspólne narzędzia testów Sample Library. Układ jak tests/ve/harness.js, ale bez mediów wideo i bez mostu do ffmpeg.
+// Dwa tryby: "electron" (Windows u użytkownika: prawdziwy program, czysty profil) i "chromium" (środowisko Claude: hub w przeglądarce).
+"use strict";
+const path = require("path"), fs = require("fs"), os = require("os");
+let PW; try { PW = require("playwright"); } catch { PW = require("playwright-core"); }
+const { chromium } = PW;
+const ROOT = process.env.JROOT || path.resolve(__dirname, "../..");
+const MODE = process.env.JTEST_MODE || (process.platform === "win32" ? "electron" : "chromium");
+const BASE = process.env.JTEST_DIR || path.join(os.tmpdir(), "jaybs-tests");
+const OUT = path.join(BASE, "out");
+fs.mkdirSync(OUT, { recursive: true });
+
+function findElectron() {
+  if (process.env.JELECTRON) return process.env.JELECTRON;
+  try { const p = require(path.join(ROOT, "node_modules", "electron")); if (typeof p === "string" && fs.existsSync(p)) return p; } catch { }
+  return "";
+}
+const ELECTRON = findElectron(), EXE = process.env.JEXE || "";
+// przeglądarka w środowisku Claude: zmienna JCHROME albo Chrome z systemu (gdy Playwright nie ma własnej)
+function findChrome() {
+  if (process.env.JCHROME) return process.env.JCHROME;
+  for (const p of ["/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"]) if (fs.existsSync(p)) return p;
+  return undefined;
+}
+const zbieraj = (page, errors) => {
+  page.on("pageerror", e => errors.push("PAGEERR " + e.message + " @ " + String(e.stack || "").split("\n").slice(1, 4).map(x => x.trim().replace(/^.*\/(modules|shared|hub)\//, "$1/")).join(" < ")));
+  page.on("console", m => { if (m.type() === "error") errors.push("CONSOLE " + m.text().slice(0, 200)); });
+};
+
+/* ---------- prawdziwy program (Electron): czysty profil, okna systemowe podmienione ---------- */
+async function launchApp(o = {}) {
+  const { _electron } = PW;
+  const temp = !o.profile, userData = o.profile || fs.mkdtempSync(path.join(os.tmpdir(), "jaybs-el-"));
+  const app = await _electron.launch({ executablePath: EXE || ELECTRON, args: EXE ? ["--no-sandbox", "--user-data-dir=" + userData] : ["--no-sandbox", "--user-data-dir=" + userData, ROOT], env: { ...process.env, LANG: "C.UTF-8", LC_ALL: "C.UTF-8", ELECTRON_DISABLE_SECURITY_WARNINGS: "1", ELECTRON_ENABLE_LOGGING: "0" }, timeout: 60000 });
+  const errors = [], main = [];
+  app.process().stderr.on("data", d => { for (const t of String(d).split(/\r?\n/)) if (/Error|Uncaught/.test(t) && !/^\[\d+:\d+\/\d+\.\d+:(ERROR|WARNING|INFO)/.test(t) && !/dbus|Fontconfig|libva|ALSA|pulse/i.test(t)) { const m = t.trim().slice(0, 300); main.push(m); errors.push("MAIN " + m); } });
+  await app.evaluate(({ dialog, session }, out) => {
+    const base = p => String(p || "plik").split(/[\\/]/).pop(), join = (d, f) => d.replace(/[\\/]+$/, "") + "/" + f;
+    globalThis.__dlg = [];
+    dialog.showSaveDialog = async (w, o) => { o = (o && typeof o === "object") ? o : (w || {}); const p = join(out, base(o.defaultPath)); globalThis.__dlg.push(["save", p]); return { canceled: false, filePath: p }; };
+    dialog.showOpenDialog = async (w, o) => { o = (o && typeof o === "object" && o.properties) ? o : (w || {}); const dir = (o.properties || []).includes("openDirectory"); globalThis.__dlg.push(["open", dir ? out : ""]); return dir ? { canceled: false, filePaths: [globalThis.__pickDir || out] } : { canceled: true, filePaths: [] }; };
+    session.defaultSession.on("will-download", (e, item) => { const p = join(out, item.getFilename()); globalThis.__dlg.push(["download", p]); item.setSavePath(p); });
+  }, OUT);
+  const page = await app.firstWindow();
+  await page.setViewportSize({ width: o.w || 1400, height: o.h || 860 }).catch(() => { });
+  zbieraj(page, errors);
+  await page.waitForLoadState("domcontentloaded");
+  if (o.lang) await page.evaluate(l => JI18N.hub(l), o.lang);
+  return { app, page, errors, main, userData, close: async () => { try { await app.close(); } catch { } if (temp) try { fs.rmSync(userData, { recursive: true, force: true }); } catch { } } };
+}
+/* ---------- hub w przeglądarce (środowisko Claude) ---------- */
+async function launchChromium(o = {}) {
+  const browser = await chromium.launch({ executablePath: findChrome(), args: ["--autoplay-policy=no-user-gesture-required", "--allow-file-access-from-files"], env: { ...process.env, LANG: "C.UTF-8", LC_ALL: "C.UTF-8" } });
+  const ctx = await browser.newContext({ viewport: { width: o.w || 1400, height: o.h || 860 }, acceptDownloads: true, permissions: ["clipboard-read", "clipboard-write"] });
+  await ctx.addInitScript(`try{if(!localStorage.getItem("jaybs_ws_lang"))localStorage.setItem("jaybs_ws_lang",${JSON.stringify(o.lang || "en")})}catch{}`);
+  const page = await ctx.newPage(), errors = [];
+  zbieraj(page, errors);
+  await page.goto("file://" + ROOT + "/hub/index.html");
+  return { app: null, page, errors, main: [], close: () => browser.close() };
+}
+async function waitFrame(page, mod) {
+  const re = new RegExp("modules/" + mod + "/index\\.html");
+  for (let i = 0; i < 150; i++) { const f = page.frames().find(x => re.test(x.url())); if (f) return f; await page.waitForTimeout(100); }
+  throw new Error("brak ramki modułu " + mod);
+}
+// cały program z otwartym modułem Sample Library: { page (hub), sl (ramka modułu), errors, close }
+async function launch(o = {}) {
+  const a = MODE === "electron" ? await launchApp({ lang: o.lang || "en", w: o.w, h: o.h, profile: o.profile }) : await launchChromium(o);
+  await a.page.waitForFunction(() => typeof show === "function" && window.JTHEMES, null, { timeout: 30000 });
+  if (o.hubOnly) return { ...a, sl: null };
+  await a.page.evaluate(() => show("sample"));
+  const sl = await waitFrame(a.page, "sample");
+  await sl.waitForFunction(() => window.SL && SL.diag && document.getElementById("status").textContent, null, { timeout: 30000 });
+  await a.page.waitForTimeout(200);
+  return { ...a, sl };
+}
+function checker(name) {
+  let pass = 0, fail = 0; const fails = [];
+  const ok = (cond, msg, extra) => { if (cond) pass++; else { fail++; fails.push(msg); console.log("  ✗ " + msg, extra !== undefined ? JSON.stringify(extra) : ""); } };
+  const done = errors => {
+    if (errors && errors.length) { fail++; console.log("  ✗ błędy konsoli:", errors.slice(0, 5)); }
+    console.log(`${name}: ${pass} OK, ${fail} BŁĄD`); process.exitCode = fail ? 1 : 0; return { pass, fail, fails };
+  };
+  return { ok, done };
+}
+const shot = (page, name) => page.screenshot({ path: path.join(OUT, name) });
+module.exports = { MODE, ROOT, OUT, ELECTRON, launch, launchApp, waitFrame, checker, shot };
