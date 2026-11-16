@@ -394,7 +394,9 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
   `npx electron-builder --win dir "--config.electronDist=node_modules/electron/dist" --publish never` (w cudzysłowie: PowerShell dzieli argument `-c.electronDist=…` na kropce — pierwsza próba użytkownika 2026-11-16 skończyła się błędem ENOENT `.electronDist=…`) (folder `dist/` jest w `.gitignore`;
   `electronDist` = Electron z `node_modules`, bez pobierania). Plik przenośny `.exe` z GitHub Actions (`npm run dist`, `--win portable`)
   rozpakowuje się sam do folderu tymczasowego — tego Playwright nie podłącza, dlatego test idzie na wersji `--win dir` (te same pliki
-  programu, bez opakowania). **Nie sprawdzone w chmurze** (brak Electrona i Windows) — pierwszy wynik da użytkownik.
+  programu, bez opakowania). **Wynik u użytkownika (2026-11-16 12:40): ZBUDOWANY PROGRAM — 106 OK, 0 BŁĄD (2,4 min)**: start, eksport MP4
+  procesorem i kartą (ffmpeg z `app.asar.unpacked`; 1080p karta 51 kl./s, procesor 18 kl./s), −14 LUFS, GIF, napisy, seria z miniaturą
+  i opisem, kolory (pełny styl 2,9 ms / klatkę 1080p), kadr; bez błędów konsoli.
   (b) **Jedna lista zaległych testów ręcznych** — sekcja „Testy ręczne (lista zbiorcza)” poniżej.
 
 **Testy ręczne (lista zbiorcza, 2026-11-16)** — czego testy automatyczne nie sprawdzą (słuch, oko, okna systemowe, prawdziwe pliki):
