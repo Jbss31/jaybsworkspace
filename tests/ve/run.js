@@ -16,10 +16,10 @@ const WIN = process.platform === "win32";
 
 // ---- zestawy (jak w run.sh) ----
 const STARE = "t_boot t_nav t_vz t_crv t_i18n_nowe t_vz_okno t_vz_przejscia t_vz_miks t_gif t_vz_wiele".split(" ");
-const SZYBKI = "t_boot t_app t_scen t_svg t_przejscia_sciezki t_szuflada t_linia t_krzywe2 t_rytm t_ui1 t_ui2 t_viz_stary t_koder t_presety t_glosnosc t_seria t_mapa t_napisy t_vz_pomiar t_postep t_publ t_styl t_style t_kolor_pomiar t_kolor t_kadr t_losowe".split(" ");
+const SZYBKI = "t_boot t_app t_scen t_svg t_przejscia_sciezki t_szuflada t_linia t_krzywe2 t_rytm t_ui1 t_ui2 t_viz_stary t_koder t_presety t_glosnosc t_seria t_mapa t_napisy t_vz_pomiar t_postep t_publ t_styl t_style t_kolor_pomiar t_kolor t_kadr t_czcionki t_losowe".split(" ");
 // zbudowany program: start, eksport MP4 (procesor i karta graficzna, ffmpeg z programu), GIF, okna zapisu, seria z plikami obok filmu, kolory
-const EXE_LISTA = "t_boot t_ui1 t_glosnosc t_koder t_gif t_napisy t_publ t_seria t_kolor t_kadr".split(" ");
-const PELNY = [...STARE, ..."t_app t_scen t_svg t_przejscia_sciezki t_szuflada t_linia t_krzywe2 t_rytm t_ui1 t_ui2 t_eksport_klatki t_eksport_szybkosc t_bpm t_motywy t_viz_stary t_koder t_presety t_glosnosc t_seria t_mapa t_napisy t_vz_pomiar t_postep t_publ t_styl t_style t_kolor_pomiar t_kolor t_kadr t_losowe".split(" ")];
+const EXE_LISTA = "t_boot t_ui1 t_glosnosc t_koder t_gif t_napisy t_publ t_seria t_kolor t_kadr t_czcionki".split(" ");
+const PELNY = [...STARE, ..."t_app t_scen t_svg t_przejscia_sciezki t_szuflada t_linia t_krzywe2 t_rytm t_ui1 t_ui2 t_eksport_klatki t_eksport_szybkosc t_bpm t_motywy t_viz_stary t_koder t_presety t_glosnosc t_seria t_mapa t_napisy t_vz_pomiar t_postep t_publ t_styl t_style t_kolor_pomiar t_kolor t_kadr t_czcionki t_losowe".split(" ")];
 const args = process.argv.slice(2), env = { ...process.env };
 let lista, zestaw = args[0] || "szybki";
 const seedArg = args.find(a => /^seed=\d+$/i.test(a));

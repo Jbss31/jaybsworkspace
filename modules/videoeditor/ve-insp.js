@@ -343,9 +343,10 @@ function textPanel(root,c){
  const b=section(root,"Tekst");
  const row=E("div","irow"),ta=E("textarea");ta.rows=3;ta.maxLength=300;ta.id="txtarea";
  ta.value=c.txt;ta.oninput=()=>{c.txt=ta.value;after("txt")};row.append(ta);b.append(row);
- const fonts=["Impact","Arial Black","Arial","Verdana","Trebuchet MS","Georgia","Times New Roman","Courier New","Comic Sans MS","Segoe UI"];
- if(!fonts.includes(c.font))fonts.unshift(c.font);
- select(b,"Czcionka",fonts.map(f=>[f,f]),()=>c.font,v=>{c.font=v});
+ if(VE.fontRow)VE.fontRow(b,c,select); // czcionki: w programie, systemowe, własne z pliku (ve-czcionki.js)
+ else{const fonts=["Impact","Arial Black","Arial","Verdana","Trebuchet MS","Georgia","Times New Roman","Courier New","Comic Sans MS","Segoe UI"];
+  if(!fonts.includes(c.font))fonts.unshift(c.font);
+  select(b,"Czcionka",fonts.map(f=>[f,f]),()=>c.font,v=>{c.font=v})}
  slider(b,"Rozmiar",{min:.02,max:.6,step:.005,get:()=>VE.val(c,"size",VE.tm),set:v=>VE.setParam(c,"size",v,VE.tm),kf:"size",clip:c,key:"size"});
  slider(b,"Pozycja X",{min:0,max:1,step:.005,get:()=>VE.val(c,"x",VE.tm),set:v=>VE.setParam(c,"x",v,VE.tm),kf:"x",clip:c,key:"tx"});
  slider(b,"Pozycja Y",{min:0,max:1,step:.005,get:()=>VE.val(c,"y",VE.tm),set:v=>VE.setParam(c,"y",v,VE.tm),kf:"y",clip:c,key:"ty"});

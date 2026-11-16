@@ -11,6 +11,7 @@ const P=()=>VE.proj;
 VE.frameShot=async function(tm,W,H){
  const p=P();W=Math.max(2,Math.round(W||p.w));H=Math.max(2,Math.round(H||p.h));
  if(VE.exporting)throw new Error("Trwa eksport.");
+ if(VE.FONTS)await VE.FONTS.waitProject(); // czcionki napisów wczytane przed rysowaniem klatki
  const cv=document.createElement("canvas");cv.width=W;cv.height=H;const g=cv.getContext("2d");
  VE.exporting=true;document.body.classList.add("exporting");
  try{

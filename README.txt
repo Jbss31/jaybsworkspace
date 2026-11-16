@@ -214,3 +214,10 @@ LINIE POMOCNICZE I RUCH KAMERY (2026-11-16)
   TikTok - przyciemnione miejsca, gdzie aplikacje rysują swoje przyciski i opisy; wartości orientacyjne). Linie nigdy nie trafiają do eksportu.
 - Panel po prawej, sekcja "Transformacja", lista "Ruch kamery…": powolne zbliżenie, oddalenie albo przesuw na całą długość klipu
   (wideo i obrazy). To zwykłe klatki kluczowe - możesz je poprawić; "Usuń ruch kamery" przywraca stan sprzed ruchu.
+
+CZCIONKI NAPISÓW (2026-11-16)
+- Panel po prawej, napis → "Czcionka": trzy grupy - "Twoje czcionki", "W programie" (ponad 60 darmowych czcionek z paczki programu, te same
+  co w Audio Visualizerze; są w pliku .exe z GitHuba) i "Systemowe" (zainstalowane w Windows).
+- "＋ Dodaj czcionkę z pliku…": własna czcionka (.ttf, .otf, .woff, .woff2). Zostaje w programie i działa w każdym projekcie.
+  "Usuń tę czcionkę z programu" ją usuwa.
+- Projekt z czcionką, której nie ma na tym komputerze: na liście jest ostrzeżenie "⚠", a w filmie czcionka zastępcza (Impact).

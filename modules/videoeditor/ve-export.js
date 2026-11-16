@@ -166,6 +166,7 @@ async function runExport(o){
  // kontrola plikow
  const bad=p.clips.filter(c=>["video","image","audio"].includes(c.k)).map(c=>VE.asset(c)).filter(a=>!a||a.offline||a.state!=="ready");
  if(bad.length){VE.toast("Nie wszystkie pliki są gotowe: "+[...new Set(bad.map(a=>a?a.name:"?"))].slice(0,3).join(", "),6000);return}
+ if(VE.FONTS){const miss=await VE.FONTS.waitProject();if(miss.length&&!o.batch)VE.toast("⚠ Brak czcionki na tym komputerze: "+miss.slice(0,3).join(", ")+" — w filmie będzie czcionka zastępcza (Impact).",6000)}
  const gif=o.fmt==="gif";
  const name=(p.name||"projekt").replace(/[\\/:*?"<>|]+/g,"_").slice(0,70)+" - "+o.w+"x"+o.h+(gif?".gif":".mp4");
  let out=o.out||null; // o.out: ponowienie na procesorze po błędzie karty graficznej (ten sam plik)

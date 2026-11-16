@@ -386,6 +386,20 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
   (360 / 240 px, `VZ.pvLevel`) działa bez zmian na stopniu 0. Zapas klatek = 2 s niezależnie od kl./s. `VZ.tierMax = 0` wyłącza stopnie.
   (c) Klatka Visualizera+ jest wgrywana do podglądu raz, a nie przy każdym odświeżeniu ekranu (osobne płótno na klip, `CVS`).
   W chmurze (2 rdzenie, bez karty): obciążenie 480 px 15–55 %, 640 px 30–90 % — liczby z komputera użytkownika dopiero po `npm run test:ve`.
+- Etap 49 (2026-11-16; użytkownik po liście „must have / ważne / dodatki”: „Dodaj must have według ciebie a moje testy poźniej zrobie”).
+  Lista z 2026-11-16 (do decyzji użytkownika na później): must have — czcionki napisów (ZROBIONE tu), testy ręczne użytkownika (zrobi
+  później); ważne — podmiana pliku w klipie z zachowaniem ustawień, szablony projektów; dodatki — tryby mieszania klipów, gotowe style
+  napisów, maski i kształty; świadomie pominięte — kluczowanie zielonego tła, stabilizacja, nagrywanie głosu, korektor dźwięku, pliki proxy.
+  **Czcionki napisów** (`ve-czcionki.js` nowy, `VE.FONTS`): napisy miały tylko 10 czcionek systemowych. Teraz lista „Czcionka” (`#fontsel`,
+  grupy w `select`): „Twoje czcionki” (pliki .ttf / .otf / .woff / .woff2 dodane przyciskiem „＋ Dodaj czcionkę z pliku…”, zapis w IndexedDB
+  `jaybs-ve-fonts`, wczytywane przy starcie — jedne dla całego programu; nazwa z pliku, ten sam plik = podmiana, do 15 MB, zepsuty plik =
+  komunikat; „Usuń tę czcionkę z programu”), „W programie” (lista `modules/visualizer/fonts/fonts.js` — te same darmowe czcionki co w Audio
+  Visualizerze, ładowane z `../visualizer/fonts/`; **lokalnie lista jest pusta** — pliki dokłada GitHub Actions do .exe, lokalnie `npm run fonts`,
+  który nadpisuje śledzony przez Gita `fonts.js` — tego pliku nie dodawać do commita), „Systemowe” (10 dotychczasowych + 34 sprawdzane, czy są
+  w systemie). Czcionka, której brak na komputerze: grupa „Brak na tym komputerze” z ostrzeżeniem, rysowanie zastępczą Impact. Eksport
+  (`runExport`, także seria) i zapis klatki (`frameShot`) czekają na wczytanie czcionek projektu (`VE.FONTS.waitProject`), eksport ostrzega
+  o brakujących. Test `t_czcionki` (8, plik czcionki kopiowany z systemu: Georgia na Windows, DejaVu w chmurze); dodany też do zestawu `exe`.
+  Tłumaczenia: 16. Bez zmian we wspólnych plikach poza tłumaczeniami i README.
 - Etap 48 (2026-11-16, **porządki**; użytkownik: „testy się skończyły”). Test u użytkownika etapu 47: **344 OK, 0 BŁĄD** (7,9 min).
   (a) **Test zbudowanego programu**: `npm run test:ve -- exe` uruchamia testy na zbudowanym programie (`dist/win-unpacked/*.exe`, albo
   `exe=ścieżka`): `harness.js` — zmienna `JEXE` (plik programu, bez folderu projektu w argumentach); `run.js` — zestaw `EXE_LISTA`
@@ -941,6 +955,7 @@ Cel: Claude testuje sam, użytkownik sprawdza tylko na końcu serii zmian.
 | 2026-11-16 | 46 | `modules/videoeditor/ve-kolor.js` (nowy), `ve-core.js`, `ve-render.js`, `ve-insp.js`, `ve-styl.js`, `ve-crv.js`, `index.html`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_kolor.js` (nowy), `t_style.js`, `t_szuflada.js`, `run.js`, `run.sh`, `PROJEKT.md` | Rozszerzona korekcja kolorów (9 suwaków), style według przepisów, stała szerokość przełącznika beatów, przyciski LFO. |
 | 2026-11-16 | 47 | `modules/videoeditor/ve-kadr.js` (nowy), `ve-insp.js`, `ve-core.js`, `index.html`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_kadr.js` (nowy), `run.js`, `run.sh`, `PROJEKT.md` | Seria G: linie pomocnicze na podglądzie, ruch kamery jednym kliknięciem. |
 | 2026-11-16 | 48 | `tests/ve/harness.js`, `tests/ve/run.js`, `PROJEKT.md` | Porządki: testy na zbudowanym programie (`npm run test:ve -- exe`), zbiorcza lista testów ręcznych. |
+| 2026-11-16 | 49 | `modules/videoeditor/ve-czcionki.js` (nowy), `ve-insp.js`, `ve-export.js`, `ve-publ.js`, `index.html`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_czcionki.js` (nowy), `run.js`, `run.sh`, `PROJEKT.md` | Czcionki napisów: z paczki programu, systemowe, własne z pliku. |
 | 2026-11-07 | 33 | `modules/videoeditor/ve-kdr.js`, `ve-kln.js`, `ve-rytm.js` (nowe), `ve-crv.js`, `ve-tl.js`, `ve-core.js`, `ve-app.js`, `ve-insp.js`, `ve-render.js`, `index.html`, `converter/video.js`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_szuflada.js`, `t_linia.js`, `t_krzywe2.js`, `t_rytm.js` (nowe), `t_crv.js`, `t_scen.js`, `run.sh`, `PROJEKT.md` | Seria C: szuflada, linia na klipie, głośność z klatkami, edytor krzywych 2.0, automatyka z rytmu; poprawka podglądu po przewinięciu. |
 
 ## 10. Zmiany we wspólnych plikach
@@ -998,6 +1013,8 @@ konfiguracja repozytorium) — plik, co zmieniono i po co. Ułatwia łączenie z
 | 2026-11-16 | `README.txt` | Etap 46: akapit na końcu (suwaki koloru, style, LFO). | Instrukcja dla użytkownika. |
 | 2026-11-16 | `shared/lang/en.videoeditor.js` | Etap 47: 13 tłumaczeń na końcu. | Interfejs po angielsku. |
 | 2026-11-16 | `README.txt` | Etap 47: akapit na końcu (linie pomocnicze, ruch kamery). | Instrukcja dla użytkownika. |
+| 2026-11-16 | `shared/lang/en.videoeditor.js` | Etap 49: 16 tłumaczeń na końcu. | Interfejs po angielsku. |
+| 2026-11-16 | `README.txt` | Etap 49: akapit na końcu (czcionki napisów). | Instrukcja dla użytkownika. |
 | 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 38: 7 tłumaczeń na końcu. | Interfejs po angielsku. |
 | 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 37: 15 tłumaczeń na końcu. | Interfejs po angielsku. |
 | 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 36: 11 tłumaczeń na końcu (pole „Koder” i komunikaty). | Interfejs po angielsku. |

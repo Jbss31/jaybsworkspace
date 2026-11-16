@@ -579,5 +579,22 @@ JI18N.add("en",{
 "Przesuw w lewo":"Pan left",
 "Usuń ruch kamery":"Remove camera move",
 "Powolny ruch na całą długość klipu (zwykłe klatki kluczowe skali i pozycji — możesz je potem poprawić)":"A slow move over the whole clip (regular scale and position keyframes — you can adjust them afterwards)",
-"Zaznacz klip wideo albo obraz — ruch kamery działa na nich.":"Select a video clip or an image — camera moves work on those."
+"Zaznacz klip wideo albo obraz — ruch kamery działa na nich.":"Select a video clip or an image — camera moves work on those.",
+// czcionki napisów (2026-11-16)
+"Twoje czcionki":"Your fonts",
+"W programie":"Built in",
+"Systemowe":"System",
+"Brak na tym komputerze":"Missing on this computer",
+"＋ Dodaj czcionkę z pliku…":"＋ Add font from file…",
+"Własna czcionka (.ttf, .otf, .woff, .woff2) — zostaje w programie i działa w każdym projekcie":"Your own font (.ttf, .otf, .woff, .woff2) — stays in the app and works in every project",
+"Usuń tę czcionkę z programu":"Remove this font from the app",
+"Usuwa plik czcionki z programu. Napisy z tą czcionką pokażą czcionkę zastępczą.":"Removes the font file from the app. Text using this font will show a fallback font.",
+"Usuń czcionkę":"Remove font",
+"Usunąć czcionkę „{0}” z programu? Napisy, które jej używają (także w innych projektach), dostaną czcionkę zastępczą.":"Remove the font “{0}” from the app? Text that uses it (also in other projects) will get a fallback font.",
+"Dodano czcionkę „{0}”.":"Font “{0}” added.",
+"To nie jest plik czcionki (.ttf, .otf, .woff, .woff2).":"This is not a font file (.ttf, .otf, .woff, .woff2).",
+"Plik czcionki jest za duży (ponad 15 MB).":"The font file is too large (over 15 MB).",
+"Nie udało się odczytać czcionki z pliku „{0}” (plik uszkodzony albo nieobsługiwany format).":"Could not read a font from “{0}” (damaged file or unsupported format).",
+"⚠ {0} (brak — zastępcza Impact)":"⚠ {0} (missing — fallback Impact)",
+"⚠ Brak czcionki na tym komputerze: {0} — w filmie będzie czcionka zastępcza (Impact).":"⚠ Font missing on this computer: {0} — the video will use a fallback font (Impact)."
 },"pl");
