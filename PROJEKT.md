@@ -1028,6 +1028,11 @@ konfiguracja repozytorium) — plik, co zmieniono i po co. Ułatwia łączenie z
 | 2026-11-16 | `hub/index.html` | Sample Library, etap a (gałąź `sample-library`): skrypt `../shared/lang/pl.sample.js` w `<head>` (po `pl.image.js`); zakładka `#t-sample` „SAMPLE LIBRARY” (po IMAGE CONVERTER); kafelek po Image Converterze; `MODS.sample`, `NAMES.sample` (dopiski na końcu list). | Nowy moduł w hubie. |
 | 2026-11-16 | `package.json` | Sample Library, etap a: skrypt `"test:sample": "node tests/sample/run.js"` (po `test:ve`). Bez nowych bibliotek. | Testy modułu jedną komendą. |
 | 2026-11-16 | `shared/lang/pl.sample.js` (nowy) | Polskie tłumaczenia kafelka i modułu Sample Library. | Język PL. |
+| 2026-11-17 | `hub/index.html` | Sample Library, etap b: przed `else if(d.type==="jaybs-rpc"){` nowy blok `else if(d.type==="jaybs-sl"){…}` (moduł `sample` → `window.jaybs.sl`, lista dozwolonych: `caps, list, pickFolder, addFolders, removeFolder, rescan, cancel, pathsFor`; odpowiedź `jaybs-sl-result`); przed linią `if(window.jaybs&&window.jaybs.onConv)…` nowa linia `window.jaybs.onSl` → `jaybs-sl-event` do ramki `sample`. | Biblioteka sampli. |
+| 2026-11-17 | `main.js` | Sample Library, etap b: po bloku Image Convertera 3 linie (komentarz + `try { require("./sample/engine").register({ ipcMain, dialog, app, getWin }) } catch …`). Cała logika w `sample/engine.js`, kanał IPC `sl`. | Biblioteka sampli. |
+| 2026-11-17 | `preload.js` | Sample Library, etap b: w `window.jaybs` po `onImg` dopisane `sl(name,args)` (kanał `sl`) i `onSl(cb)` (kanał `sl-event`). | Biblioteka sampli. |
+| 2026-11-17 | `package.json` | Sample Library, etap b: `build.files` + `"sample/**/*"` (na końcu listy) — bez tego silnik nie trafi do .exe. | Zbudowany program. |
+| 2026-11-17 | `shared/lang/pl.sample.js` | Etap b: ok. 75 tłumaczeń na końcu. | Język PL. |
 
 Pliki wspólne programu (hub, `shared/*`, `main.js`, `preload.js`, `host.js`, `package.json`, `.github/`) — od przejęcia zmieniony
 `shared/lang/en.videoeditor.js` (etapy 23, 24, 27), `main.js` (etap 27, `pickSave` z opcją GIF), `README.txt` (etap 27) — wpisy w tabeli wyżej;
@@ -1664,13 +1669,18 @@ stąd `ZASADY-PRACY.md`, sekcja 13 i system testów. Innych modułów ten czat n
 - Teksty w kodzie po angielsku, tłumaczenie w `shared/lang/pl.sample.js`. Identyfikator modułu: `sample` (`MODS.sample`, `jaybs_keys_sample`,
   `tests/sample/`, `npm run test:sample`). Obiekt modułu: `window.SL`.
 - Gatunki: nie da się ich wiarygodnie wykryć z dźwięku — będą z nazw folderów i z tagów użytkownika (do potwierdzenia przy etapie filtrów).
+- **Tagowanie wielu sampli naraz** (prośba użytkownika 2026-11-16 23:51: „może jakaś opcja dodawania masowo tagów do sampli?”) — w etapie f:
+  zaznaczenie wielu sampli (Ctrl/Shift+klik, Ctrl+A na przefiltrowanej liście — zaznaczanie jest już od etapu b) → „Taguj…”: dodaj / usuń
+  tagi dla wszystkich zaznaczonych naraz; przeciągnięcie zaznaczonych sampli na tag w panelu; opcja „tagi z nazw folderów” dla całego folderu
+  (np. `Drums/Kicks` → `drums`, `kicks`); cofanie (Ctrl+Z) operacji na tagach. Tagi zapisywane w bibliotece (po id sampla — id są stałe).
 
 ### Etapy (plan zaakceptowany 2026-11-16: „działaj”; kolejność zmieniona wg prośby — przeciąganie do FL zaraz po odsłuchu)
-a) szkielet: zakładka, kafelek, układ okna, motywy, PL/EN, skróty, tryb diagnostyczny, testy — **kod gotowy (2026-11-16), czeka na test użytkownika** ·
+a) szkielet: zakładka, kafelek, układ okna, motywy, PL/EN, skróty, tryb diagnostyczny, testy — **zrobione, testy u użytkownika 45/1 (fałszywy alarm
+   schowka, poprawiony), commit `1b584a6` (2026-11-16)** ·
 b) biblioteka: dodawanie folderów (okno + przeciąganie), skan w procesie głównym, indeks na dysku (`userData`), lista wirtualna, odświeżanie;
-   test-pomiar szybkości u użytkownika · c) odsłuch, fala, głośność, pętla, mini-odtwarzacz huba · d) przeciąganie do FL Studio / Eksploratora
+   test-pomiar szybkości u użytkownika — **kod gotowy (2026-11-17), czeka na test użytkownika** · c) odsłuch, fala, głośność, pętla, mini-odtwarzacz huba · d) przeciąganie do FL Studio / Eksploratora
    (`webContents.startDrag`), „Pokaż w folderze” · e) BPM i tonacja w tle, długość, typ (pętla / pojedynczy dźwięk) · f) wyszukiwanie, filtry
-   (BPM, tonacja, długość, gatunek, data dodania do biblioteki, data pliku), sortowanie, tagi, ulubione · g) „Wyślij do…”, dopracowanie.
+   (BPM, tonacja, długość, gatunek, data dodania do biblioteki, data pliku), tagi (także wielu sampli naraz), ulubione · g) „Wyślij do…”, dopracowanie.
 
 ### Etap a — szkielet (2026-11-16)
 Nowe pliki:
@@ -1697,3 +1707,53 @@ Pliki wspólne: `hub/index.html`, `package.json` — sekcja 10. `main.js` i `pre
 - Wszystkie 8 modułów huba otwiera się bez błędów konsoli.
 - NIE sprawdzono: prawdziwy Electron na Windows (`npm run test:sample` u użytkownika), schowek w Electronie, testy Video Editora po zmianie huba
   (w chmurze trwają zbyt długo — do uruchomienia u użytkownika: `npm run test:ve`).
+
+### Poprawka testu po teście użytkownika etapu a (2026-11-16)
+Wynik u użytkownika (Windows, Electron 33.4.11, Ryzen 5 5600X): **45 OK, 1 BŁĄD** — `t_diag` „raport jest w schowku”: Windows zapisuje w schowku
+końce linii `\r\n`; raport był skopiowany w całości. Fałszywy alarm testu — porównanie bez znaczenia końców linii. Odstęp klatek w module: śr. 5,9 ms.
+
+### Etap b — biblioteka (2026-11-17)
+Nowe pliki:
+- `sample/core.js` — biblioteka bez Electrona (testowalna w Node): `createLibrary({dir, emit})` → `call(name,args)` (`caps`, `list`, `addFolders`,
+  `removeFolder`, `rescan`, `cancel`), `pathOf(id)` (ścieżka TYLKO dla sampla z indeksu — pod odsłuch i przeciąganie), `autoRescan`.
+  Przeglądanie: `readdir` od folderu w dół (bez ukrytych, `$RECYCLE.BIN`, `System Volume Information`, `node_modules`, `__MACOSX`, bez skrótów/symlinków,
+  głębokość ≤ 40), potem `stat` paczkami po 64 — **program tylko czyta**. Formaty: wav/wave, mp3, flac, aif/aiff/aifc, ogg/oga, opus, m4a.
+  Jeden folder naraz (kolejka), zdarzenia postępu co 200 ms. Znane pliki (po pełnej ścieżce) zachowują **id i datę dodania**; nowe dostają datę
+  sprawdzenia; usunięte z dysku znikają. Folder niedostępny (np. odłączony dysk) → sample ZOSTAJĄ, folder `missing`. Przerwane („Zatrzymaj”) →
+  dopisane tylko nowe, nic nie usunięte, folder `partial`. Foldery nakładające się: ten sam / podfolder dodanego → pominięty z opisem; folder
+  nadrzędny wobec dodanych → przejmuje ich sample (te same id). Limity: 200 folderów, 500 000 sampli.
+  Indeks: `%APPDATA%\Jaybs Workspace\sample-library\library.json` (`{app:"jaybs-sample-library", version:1, nextId, nextFolder, folders, samples}`,
+  sample jako tablice `[id, folder, rel, size, mtime, birthtime, added]`); zapis przez plik `.tmp` + zmianę nazwy; odczyt z pełnym sprawdzeniem
+  wartości; uszkodzony plik → odłożony jako `library.bad-<czas>.json`, pusta biblioteka, komunikat.
+  Po pierwszym otwarciu modułu w danym uruchomieniu programu wszystkie foldery są sprawdzane w tle (nowe / usunięte pliki).
+- `sample/engine.js` — proces główny: kanał IPC `sl` (tylko z głównej ramki huba), zdarzenia `sl-event`, okno wyboru folderów (wiele naraz).
+- `modules/sample/sl-list.js` — lista wirtualna (rysowane tylko widoczne wiersze, pula elementów), kolumny: Nazwa, Położenie (folder/podfolder),
+  Format, Rozmiar, Na tym PC (data utworzenia pliku na tym komputerze = skopiowania/pobrania), Dodano (do biblioteki); sortowanie kliknięciem
+  nagłówka (naturalne: „2” przed „10”; zapamiętane w `localStorage.jaybs_sl_sort`); zaznaczanie: klik, Ctrl+klik, Shift+klik, strzałki
+  (z Shift), PageUp/Down, Home/End, Ctrl+A, Esc; pasek stanu: pełna ścieżka albo „Zaznaczone sample: N”.
+- `modules/sample/sl-lib.js` — rozmowa z silnikiem przez hub (`jaybs-sl` / `jaybs-sl-result` / `jaybs-sl-event`), panel FOLDERY („Wszystkie sample”,
+  folder = filtr listy, ↻ sprawdź folder, ✕ usuń z biblioteki — dwa kliknięcia w 3 s, pliki zostają na dysku), ↻ wszystkie (F5), „Zatrzymaj”,
+  upuszczanie folderów z Eksploratora (nakładka „Upuść tutaj foldery…”; tylko pliki z zewnątrz), pusty ekran w 3 wariantach, komunikaty.
+- `tests/sample/t_biblioteka.js` (43 kontrole), `tests/sample/t_pomiar.js` (10 kontroli + liczby w `pomiary.txt`; 20 000 plików w folderze
+  tymczasowym, potem usuwane; opcjonalnie prawdziwe sample z `tests\dane-lokalne\audio\sample\` — tylko odczyt, opis dopisywany do `CO_TU_WRZUCIC.txt`).
+Zmienione: `sl-app.js` (skróty: Ctrl+O dodaj foldery, F5 sprawdź wszystkie, Ctrl+A, pozycje stałe listy; `SL.load/save` ustawień),
+`sl-diag.js` (biblioteka, czasy: silnik / budowa listy / sortowanie / rysowanie wierszy, ostatnie sprawdzenie z plikami/s), `index.html`,
+`harness.js` (most do `sample/core.js` w trybie Chromium, `pick()` okno wyboru folderów, `dropFolders()`, `idle()`, `wav()`), `t_motywy.js`
+(lista z zaznaczeniem w każdym motywie, kontrast wierszy, nagłówków, folderów), `run.js` (nowe testy w zestawach).
+Pliki wspólne: `hub/index.html`, `main.js`, `preload.js`, `package.json` — sekcja 10. Nowych bibliotek: brak.
+
+**Błędy znalezione przez testy i zrzuty w trakcie etapu (poprawione):** (1) ukryty opis pustej listy przechwytywał kliknięcia (`.empty{display:flex}`
+silniejsze niż atrybut `hidden`); (2) po usunięciu folderu na liście zostawały stare wiersze, choć licznik był dobry (`.row` = `display:grid`
+nadpisywało `hidden`) — wykryte dopiero na zrzucie, test uzupełniony o liczenie wierszy widocznych na ekranie (bez poprawki: 2 błędy);
+(3) Shift+klik zaznaczał przy okazji tekst w wierszach; (4) komunikat po sprawdzeniu folderu i komunikat o uszkodzonym pliku były nadpisywane.
+
+### Sprawdzenia etapu b (2026-11-17, sesja Claude: Chrome + Playwright + silnik w Node, bez Electrona)
+- `node tests/sample/run.js pelny`: **99 OK, 0 BŁĄD** (t_start 13, t_diag 17, t_i18n 14, t_biblioteka 43, t_motywy 2, t_pomiar 10).
+- Pomiar w chmurze (Linux, 2 rdzenie — nie odpowiada Windows): 20 000 plików / 421 folderów: przeglądanie 0,42–0,47 s, od kliknięcia do listy ~2 s
+  (w tym przesłanie listy przez most testowy ~0,8 s), sortowanie kolumny 35–66 ms, przewijanie: 95% odstępów klatek 16,7 ms, rysowanie wierszy
+  śr. 0,8 ms, pamięć modułu 14,5 MB, ponowne sprawdzenie bez zmian 0,5 s.
+- Video Editor po zmianie huba: `t_boot` 2 OK, `t_ui1` 8 OK.
+- 18 motywów z wypełnioną listą i zaznaczeniem obejrzane na arkuszu zrzutów.
+- NIE sprawdzono: Electron na Windows (okno wyboru folderów, kanał IPC, NTFS i Windows Defender przy dziesiątkach tysięcy plików — pomiar `t_pomiar`
+  u użytkownika), **upuszczenie prawdziwego folderu z Eksploratora** (test w Electronie dodaje foldery bez przeciągania — do sprawdzenia ręcznie),
+  dyski sieciowe, ścieżki dłuższe niż 260 znaków.

@@ -25,7 +25,9 @@ const H = require("./harness"), fs = require("fs"), path = require("path");
   c.ok(/copied/i.test(cp.status), "pasek stanu potwierdza skopiowanie", cp.status);
   let clip = null;
   try { clip = s.app ? await s.app.evaluate(({ clipboard }) => clipboard.readText()) : await s.page.evaluate(() => navigator.clipboard.readText()); } catch (e) { clip = "BŁĄD " + e.message; }
-  c.ok(clip === cp.last, "raport jest w schowku systemowym", String(clip).slice(0, 80));
+  // Windows zapisuje w schowku końce linii jako \r\n - porównanie bez znaczenia końców linii (fałszywy alarm z 2026-11-16)
+  const bezCR = x => String(x).replace(/\r\n/g, "\n");
+  c.ok(bezCR(clip) === bezCR(cp.last), "raport jest w schowku systemowym", String(clip).slice(0, 80));
 
   // Zapisz log (plik JSON)
   const dl = s.app ? null : s.page.waitForEvent("download", { timeout: 8000 }).catch(() => null);

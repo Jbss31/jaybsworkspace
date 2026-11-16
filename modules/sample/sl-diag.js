@@ -25,7 +25,10 @@ D.data=function(){
   const mem=performance.memory?{usedMB:r1(performance.memory.usedJSHeapSize/1048576),totalMB:r1(performance.memory.totalJSHeapSize/1048576)}:null;
   return{module:"sample",stage:SL.version,uptime:r1((performance.now()-SL.started)/1000),
     theme:SL.theme,lang:window.JI18N?JI18N.lang:"",
-    library:{folders:SL.folders.length,samples:SL.samples.length},
+    library:{folders:SL.folders.length,samples:SL.samples.length,view:SL.list?SL.list.view.length:0,selected:SL.list?SL.list.sel.size:0,
+      missing:SL.folders.filter(f=>f.state==="missing").length,scanning:SL.scanState?SL.scanState():{},lastScan:SL.stats.lastScan||null,
+      loadMs:SL.stats.loadMs||0,buildMs:SL.stats.buildMs||0,sortMs:SL.stats.sortMs||0},
+    list:(()=>{const r=SL.stats.render||[];return{rows:SL.stats.rows||0,renders:r.length,avgMs:r.length?r1(r.reduce((a,b)=>a+b,0)/r.length*10)/10:0,maxMs:r.length?Math.max(...r):0}})(),
     frames:{n:gaps.length,avg:gaps.length?r1(gaps.reduce((a,b)=>a+b,0)/gaps.length):0,p95:r1(pct(gaps,.95)),max:r1(gaps.length?Math.max(...gaps):0),long:gaps.filter(x=>x>50).length},
     memory:mem,system:system(),
     events:SL.events.slice(-40),errors:SL.errors.slice(-20)};
@@ -35,7 +38,11 @@ D.reset=function(){gaps=[];lastF=0;SL.events.length=0;SL.errors.length=0;SL.even
 // ---------- raport tekstowy (panel i schowek) ----------
 function lines(d){
   const L=[],s=d.system;
-  L.push(`${T("Library")}: ${T("folders")} ${d.library.folders} · ${T("samples")} ${d.library.samples}`);
+  const b=d.library,sc=b.scanning||{},ls=b.lastScan;
+  L.push(`${T("Library")}: ${T("folders")} ${b.folders}`+(b.missing?` (${T("not found")} ${b.missing})`:"")+` · ${T("samples")} ${b.samples} · ${T("shown")} ${b.view} · ${T("selected")} ${b.selected}`);
+  L.push(`${T("Loading")}: ${T("engine")} ${b.loadMs} ms · ${T("list")} ${b.buildMs} ms · ${T("sorting")} ${b.sortMs} ms · ${T("drawing")} ${T("avg")} ${d.list.avgMs} / max ${d.list.maxMs} ms (${d.list.rows} ${T("rows")})`);
+  if(sc.folder!=null)L.push(`${T("Checking folder")} #${sc.folder}: ${sc.phase} · ${sc.found} ${T("found")}`+(sc.phase==="stat"?` · ${sc.done}/${sc.found}`:"")+` · ${T("in queue")} ${sc.queue||0}`);
+  if(ls)L.push(`${T("Last check")}: #${ls.folder} · ${ls.found} ${T("samples")} · +${ls.added||0} / −${ls.removed||0} · ${ls.dirs} ${T("folders")} · ${(ls.ms/1000).toFixed(2)} s`+(ls.found&&ls.ms?` · ${Math.round(ls.found/(ls.ms/1000))} ${T("files/s")}`:"")+(ls.missing?" · "+T("not found"):"")+(ls.cancelled?" · "+T("stopped"):""));
   L.push(`${T("Window")}: ${s.window} · ${T("frame gap")} ${T("avg")} ${d.frames.avg} / 95% ${d.frames.p95} / max ${d.frames.max} ms · ${T("long (>50 ms)")}: ${d.frames.long}`);
   if(d.memory)L.push(`${T("Memory")}: ${d.memory.usedMB} / ${d.memory.totalMB} MB`);
   L.push(`${T("Theme")} ${d.theme} · ${T("language")} ${d.lang} · ${T("running")} ${d.uptime} s`);

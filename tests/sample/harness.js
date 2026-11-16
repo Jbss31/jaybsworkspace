@@ -38,7 +38,7 @@ async function launchApp(o = {}) {
     const base = p => String(p || "plik").split(/[\\/]/).pop(), join = (d, f) => d.replace(/[\\/]+$/, "") + "/" + f;
     globalThis.__dlg = [];
     dialog.showSaveDialog = async (w, o) => { o = (o && typeof o === "object") ? o : (w || {}); const p = join(out, base(o.defaultPath)); globalThis.__dlg.push(["save", p]); return { canceled: false, filePath: p }; };
-    dialog.showOpenDialog = async (w, o) => { o = (o && typeof o === "object" && o.properties) ? o : (w || {}); const dir = (o.properties || []).includes("openDirectory"); globalThis.__dlg.push(["open", dir ? out : ""]); return dir ? { canceled: false, filePaths: [globalThis.__pickDir || out] } : { canceled: true, filePaths: [] }; };
+    dialog.showOpenDialog = async (w, o) => { o = (o && typeof o === "object" && o.properties) ? o : (w || {}); const dir = (o.properties || []).includes("openDirectory"); globalThis.__dlg.push(["open", dir ? out : ""]); if (dir && globalThis.__pickDirs === null) return { canceled: true, filePaths: [] }; return dir ? { canceled: false, filePaths: globalThis.__pickDirs || [out] } : { canceled: true, filePaths: [] }; };
     session.defaultSession.on("will-download", (e, item) => { const p = join(out, item.getFilename()); globalThis.__dlg.push(["download", p]); item.setSavePath(p); });
   }, OUT);
   const page = await app.firstWindow();
@@ -49,14 +49,26 @@ async function launchApp(o = {}) {
   return { app, page, errors, main, userData, close: async () => { try { await app.close(); } catch { } if (temp) try { fs.rmSync(userData, { recursive: true, force: true }); } catch { } } };
 }
 /* ---------- hub w przeglądarce (środowisko Claude) ---------- */
+// most do silnika biblioteki (sample/core.js) w Node - jak window.jaybs.sl w programie; folder danych: o.slDir (zostaje między uruchomieniami)
 async function launchChromium(o = {}) {
+  const { createLibrary } = require(path.join(ROOT, "sample", "core.js"));
+  const slDir = o.slDir || fs.mkdtempSync(path.join(os.tmpdir(), "jaybs-sl-"));
+  let page = null; const bridge = { pick: undefined };
+  const lib = createLibrary({ dir: slDir, emit: ev => { if (page) page.evaluate(ev => window.__slev && window.__slev(ev), ev).catch(() => { }); } });
   const browser = await chromium.launch({ executablePath: findChrome(), args: ["--autoplay-policy=no-user-gesture-required", "--allow-file-access-from-files"], env: { ...process.env, LANG: "C.UTF-8", LC_ALL: "C.UTF-8" } });
   const ctx = await browser.newContext({ viewport: { width: o.w || 1400, height: o.h || 860 }, acceptDownloads: true, permissions: ["clipboard-read", "clipboard-write"] });
   await ctx.addInitScript(`try{if(!localStorage.getItem("jaybs_ws_lang"))localStorage.setItem("jaybs_ws_lang",${JSON.stringify(o.lang || "en")})}catch{}`);
-  const page = await ctx.newPage(), errors = [];
+  await ctx.exposeFunction("__sl", async (name, args) => {
+    try {
+      if (name === "pickFolder") { const d = bridge.pick; if (!d) return { ok: true, value: null }; return { ok: true, value: await lib.addFolders(d) }; }
+      return { ok: true, value: await lib.call(name, args) };
+    } catch (e) { return { ok: false, err: String(e && e.message || e) }; }
+  });
+  await ctx.addInitScript(`if(window===window.top){window.__jp={};window.jaybs={sl:(n,a)=>window.__sl(n,a),onSl:cb=>{window.__slev=cb},pathsFor:f=>[...f].map(x=>window.__jp[x.name]||""),onFullscreen(){}}}`);
+  page = await ctx.newPage(); const errors = [];
   zbieraj(page, errors);
   await page.goto("file://" + ROOT + "/hub/index.html");
-  return { app: null, page, errors, main: [], close: () => browser.close() };
+  return { app: null, page, errors, main: [], lib, bridge, slDir, close: async () => { await lib.idle().catch(() => { }); await browser.close(); if (!o.slDir) try { fs.rmSync(slDir, { recursive: true, force: true }); } catch { } } };
 }
 async function waitFrame(page, mod) {
   const re = new RegExp("modules/" + mod + "/index\\.html");
@@ -66,6 +78,7 @@ async function waitFrame(page, mod) {
 // cały program z otwartym modułem Sample Library: { page (hub), sl (ramka modułu), errors, close }
 async function launch(o = {}) {
   const a = MODE === "electron" ? await launchApp({ lang: o.lang || "en", w: o.w, h: o.h, profile: o.profile }) : await launchChromium(o);
+  if (a.app) await a.app.evaluate(() => { globalThis.__pickDirs = null; });   // domyślnie okno wyboru folderów = „Anuluj”
   await a.page.waitForFunction(() => typeof show === "function" && window.JTHEMES, null, { timeout: 30000 });
   if (o.hubOnly) return { ...a, sl: null };
   await a.page.evaluate(() => show("sample"));
@@ -84,4 +97,33 @@ function checker(name) {
   return { ok, done };
 }
 const shot = (page, name) => page.screenshot({ path: path.join(OUT, name) });
-module.exports = { MODE, ROOT, OUT, ELECTRON, launch, launchApp, waitFrame, checker, shot };
+// okno wyboru folderów: następne „Dodaj folder…” zwróci te foldery (null = użytkownik anulował)
+async function pick(s, dirs) {
+  if (s.app) await s.app.evaluate((_, d) => { globalThis.__pickDirs = d; }, dirs);
+  else s.bridge.pick = dirs;
+}
+// upuszczenie folderów na moduł (tylko Chromium: w Electronie ścieżkę daje system, a test nie umie upuścić prawdziwego folderu)
+async function dropFolders(s, dirs) {
+  await s.page.evaluate(m => Object.assign(window.__jp, m), Object.fromEntries(dirs.map(d => [path.basename(d), d])));
+  await s.sl.evaluate(names => {
+    const dt = new DataTransfer(); for (const n of names) dt.items.add(new File([], n));
+    const w = document.getElementById("work"), r = w.getBoundingClientRect(), o = { bubbles: true, cancelable: true, dataTransfer: dt, clientX: r.left + 50, clientY: r.top + 50 };
+    w.dispatchEvent(new DragEvent("dragenter", o)); w.dispatchEvent(new DragEvent("dragover", o));
+    window.__dropOverlay = document.getElementById("drop").classList.contains("on");
+    w.dispatchEvent(new DragEvent("drop", o));
+  }, dirs.map(d => path.basename(d)));
+}
+// czekanie, aż silnik skończy przeglądać foldery i lista w module się odświeży
+async function idle(s, ms = 120000) {
+  await s.sl.waitForFunction(() => SL.scanState && SL.scanState().folder == null && !document.getElementById("bStop").offsetParent, null, { timeout: ms, polling: 100 });
+  await s.page.waitForTimeout(400);
+  await s.sl.waitForFunction(() => SL.scanState().folder == null, null, { timeout: ms, polling: 100 });
+}
+// małe pliki „audio” (nagłówek WAV + cisza) - lista i silnik nie czytają zawartości w tym etapie
+function wav(p, ms = 50) {
+  const n = Math.round(44.1 * ms) * 2, b = Buffer.alloc(44 + n);
+  b.write("RIFF", 0); b.writeUInt32LE(36 + n, 4); b.write("WAVEfmt ", 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(44100, 24); b.writeUInt32LE(88200, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write("data", 36); b.writeUInt32LE(n, 40);
+  fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, b);
+}
+module.exports = { MODE, ROOT, OUT, ELECTRON, launch, launchApp, waitFrame, checker, shot, pick, dropFolders, idle, wav };

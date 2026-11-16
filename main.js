@@ -169,6 +169,9 @@ catch (e) { console.error("MIDI Extractor: brak silnika midi/engine.js", e); }
 // ---------- Image Converter (sharp w osobnym procesie) - cała logika w image/engine.js ----------
 try { require("./image/engine").register({ ipcMain, dialog, shell, utilityProcess: require("electron").utilityProcess, getWin: () => win }); }
 catch (e) { console.error("Image Converter: brak silnika image/engine.js", e); }
+// ---------- Sample Library (biblioteka sampli: foldery, indeks w userData) - cała logika w sample/engine.js ----------
+try { require("./sample/engine").register({ ipcMain, dialog, app, getWin: () => win }); }
+catch (e) { console.error("Sample Library: brak silnika sample/engine.js", e); }
 
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);

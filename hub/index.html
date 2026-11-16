@@ -200,6 +200,15 @@ addEventListener("message",async e=>{
       const r=await window.jaybs.img(d.name,d.args);r.ok?reply({ok:true,value:r.value}):reply({ok:false,err:r.err})}
     catch(err){reply({ok:false,err:String(err&&err.message||err)})}
   }
+  else if(d.type==="jaybs-sl"){ // Sample Library: biblioteka sampli (sample/engine.js)
+    const reply=o=>e.source.postMessage(Object.assign({type:"jaybs-sl-result",id:d.id},o),"*");
+    if(src!=="sample"||!["caps","list","pickFolder","addFolders","removeFolder","rescan","cancel","pathsFor"].includes(d.name)||!Array.isArray(d.args))return reply({ok:false,err:"Rejected"});
+    if(!window.jaybs||!window.jaybs.sl)return reply({ok:false,err:"The sample library only works inside the Jaybs Workspace app."});
+    try{
+      if(d.name==="pathsFor"){const fl=d.args[0];if(!Array.isArray(fl)||fl.length>1000||!fl.every(f=>f instanceof File))return reply({ok:false,err:"Rejected"});reply({ok:true,value:window.jaybs.pathsFor(fl)});return}
+      const r=await window.jaybs.sl(d.name,d.args);r.ok?reply({ok:true,value:r.value}):reply({ok:false,err:r.err})}
+    catch(err){reply({ok:false,err:String(err&&err.message||err)})}
+  }
   else if(d.type==="jaybs-rpc"){
     const reply=(o)=>e.source.postMessage(Object.assign({type:"jaybs-rpc-result",id:d.id},o),"*");
     if(src!=="renamer"||!RPC.has(d.name)||!Array.isArray(d.args))return reply({ok:false,err:"Rejected"});
@@ -209,6 +218,7 @@ addEventListener("message",async e=>{
   }
 });
 if(window.jaybs&&window.jaybs.onImg)window.jaybs.onImg(ev=>{const f=frames.image;if(f&&f.contentWindow)f.contentWindow.postMessage({type:"jaybs-img-event",ev},"*")});
+if(window.jaybs&&window.jaybs.onSl)window.jaybs.onSl(ev=>{const f=frames.sample;if(f&&f.contentWindow)f.contentWindow.postMessage({type:"jaybs-sl-event",ev},"*")});
 if(window.jaybs&&window.jaybs.onConv)window.jaybs.onConv(ev=>{const f=frames.converter;if(f&&f.contentWindow)f.contentWindow.postMessage({type:"jaybs-conv-event",ev},"*")});
 // F11 toggles window fullscreen. "Stage fullscreen" applies only to the Audio Visualizer module when it is open.
 let isFs=false;

@@ -40,31 +40,81 @@ input[type=range]{accent-color:var(--pacc);width:110px}
 #wave{flex:1 1 200px;min-width:120px;height:44px;background:var(--lcdbg);color:var(--lcd);display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap}
 #status{padding:3px 10px;background:var(--lcdbg);color:var(--lcd);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:24px}
 @media(max-width:700px){#work{grid-template-columns:minmax(0,1fr)}#side{display:none}}
+/* foldery w panelu bocznym */
+#side .hd{display:flex;align-items:center;gap:4px}#side .hd h2{flex:1;margin:0}
+#side .mini{padding:0 6px;min-width:26px;line-height:1.5}
+#folders{display:flex;flex-direction:column;gap:3px}
+.fl{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:3px;align-items:stretch}
+.fl .nm{text-align:left;padding:3px 6px;min-width:0;display:flex;flex-direction:column;gap:1px}
+.fl .nm b{font-weight:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fl .nm small{opacity:.8;font-size:.9em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fl .nm.on{border-color:var(--lo) var(--hi) var(--hi) var(--lo);color:var(--pacc)}
+.fl.all{grid-template-columns:minmax(0,1fr)}
+.fl .warn{color:var(--pacc);font-weight:bold}
+.fl.missing .nm b{text-decoration:line-through}
+/* lista sampli (wirtualna: rysowane są tylko widoczne wiersze) */
+#list{display:grid;grid-template-rows:auto minmax(0,1fr)}
+.cols{display:grid;grid-template-columns:minmax(140px,3fr) minmax(100px,2fr) 58px 80px 132px 132px}
+.hdr{background:var(--pg);color:var(--tx);border-bottom:2px solid var(--lo)}
+.hdr button{border:0;border-radius:0;background:none;padding:3px 6px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:inherit}
+.hdr button.r,.row .r{text-align:right}
+.hdr button[aria-sort=ascending]::after{content:" ▲"}.hdr button[aria-sort=descending]::after{content:" ▼"}
+.hdr button[aria-sort]{color:var(--pacc)}
+#vp{position:relative;overflow:auto;outline:none}
+#vp:focus-visible{outline:1px dashed var(--lacc);outline-offset:-2px}
+#win{position:absolute;left:0;right:0;top:0;will-change:transform}
+.row{height:var(--rh,22px);line-height:var(--rh,22px);white-space:nowrap;cursor:default;user-select:none}
+.row span{overflow:hidden;text-overflow:ellipsis;padding:0 6px}
+.row[hidden]{display:none}
+.row:hover{background:color-mix(in srgb,var(--lcd) 14%,transparent)}
+.row.sel{background:var(--lcd);color:var(--lcdbg);text-shadow:none}
+.row.cur{outline:1px dashed var(--lacc);outline-offset:-1px}
+.row .dim{opacity:.75}
+@media(max-width:1100px){.cols{grid-template-columns:minmax(140px,3fr) minmax(90px,2fr) 54px 76px 132px}.cols>:nth-child(6){display:none}}
+/* upuszczanie folderów z Eksploratora */
+#drop{position:absolute;inset:0;z-index:5;display:none;align-items:center;justify-content:center;background:color-mix(in srgb,var(--lcdbg) 80%,transparent);color:var(--lacc);border:3px dashed var(--lacc);font-size:calc(16px*var(--fs,1));letter-spacing:2px;text-align:center;pointer-events:none;padding:20px}
+#drop.on{display:flex}
+.empty[hidden],.empty [hidden]{display:none}
+.empty .box.click{cursor:pointer}
+#list .empty{top:calc(var(--rh,22px) + 8px)}
+#bStop[hidden]{display:none}
 </style></head><body>
 <main>
 <div id="title" class="bevel">SAMPLE LIBRARY · BROWSE · LISTEN · DRAG TO DAW</div>
 
 <div class="bar bevel" role="toolbar" aria-label="Sample Library">
- <button id="bAdd" data-ico="folder" disabled title="Add a folder with samples to the library (arrives in the next stage)">Add folder…</button>
+ <button id="bAdd" data-ico="folder" title="Add folders with samples to the library (Ctrl+O). You can also drop folders from Explorer onto the list">Add folder…</button>
+ <button id="bStop" data-ico="x" hidden title="Stop checking the folders (what was found so far stays in the library)">Stop</button>
  <input id="q" type="search" disabled placeholder="Search samples…" aria-label="Search samples" title="Search by file name, folder or tag (arrives in a later stage)">
  <span class="sp"></span>
- <span class="ro inset" id="roCount" title="Number of samples in the library"><small>SAMPLES</small><span data-noi18n>0</span></span>
+ <span class="ro inset" id="roCount" title="Number of samples shown in the list"><small>SAMPLES</small><span id="nCount" data-noi18n>0</span></span>
  <button id="bKeys" title="Keyboard shortcuts (?)" aria-label="Shortcuts">⌨ ?</button>
 </div>
 
 <div id="work">
  <aside id="side" class="bevel" aria-label="Folders and filters">
-  <div class="grp"><h2>FOLDERS</h2><span class="none">No folders yet.</span></div>
+  <div class="grp"><div class="hd"><h2>FOLDERS</h2><button id="bRescanAll" class="mini" title="Check all folders for new and removed samples (F5)" aria-label="Check all folders">↻</button></div>
+   <div id="folders"></div><span class="none" id="noFolders">No folders yet.</span></div>
   <div class="grp"><h2>FILTERS</h2><span class="none">BPM, key, type, length, genre, date added and file date – in later stages.</span></div>
  </aside>
  <section id="list" class="inset" tabindex="0" aria-label="Sample list">
-  <div class="empty" id="empty"><div class="box">
-   <b>YOUR SAMPLE LIBRARY</b>
-   <span>Point the program at the folders with your samples. It will list them all here, show the waveform, tempo and key, and let you drag any sample straight into FL Studio.</span>
+  <div class="hdr cols" role="row" id="hdr">
+   <button data-sort="name" role="columnheader" title="Sort by name">Name</button>
+   <button data-sort="dir" role="columnheader" title="Sort by folder">Location</button>
+   <button data-sort="ext" role="columnheader" title="Sort by file format">Format</button>
+   <button data-sort="size" class="r" role="columnheader" title="Sort by file size">Size</button>
+   <button data-sort="bt" role="columnheader" title="Sort by the date the file appeared on this computer (copied or downloaded)">On this PC</button>
+   <button data-sort="add" role="columnheader" title="Sort by the date the sample was added to the library">Added</button>
+  </div>
+  <div id="vp" tabindex="0" role="listbox" aria-multiselectable="true" aria-label="Samples"><div id="sp"></div><div id="win" data-noi18n></div></div>
+  <div class="empty" id="empty"><div class="box" id="emptyBox">
+   <b id="emptyT">YOUR SAMPLE LIBRARY</b>
+   <span id="emptyA">Point the program at the folders with your samples. It will list them all here, show the waveform, tempo and key, and let you drag any sample straight into FL Studio.</span>
+   <span id="emptyB">Click here or use “Add folder…”, or drop folders from Explorer onto this list.</span>
    <span>Your files are only read – nothing is moved, renamed or deleted.</span>
-   <span>This is the first stage: the screen is ready, adding folders arrives next.</span>
   </div></div>
  </section>
+ <div id="drop" aria-hidden="true">Drop folders here to add them to the library</div>
 </div>
 
 <div class="bar bevel" role="group" aria-label="Player">
@@ -76,5 +126,5 @@ input[type=range]{accent-color:var(--pacc);width:110px}
 <div id="status" class="inset" role="status" aria-live="polite"></div>
 </main>
 <script src="../../shared/themes.js"></script><script src="../../shared/icons.js"></script><script src="../../shared/keys.js"></script>
-<script src="sl-app.js"></script><script src="sl-diag.js"></script>
+<script src="sl-app.js"></script><script src="sl-list.js"></script><script src="sl-lib.js"></script><script src="sl-diag.js"></script>
 </body></html>
