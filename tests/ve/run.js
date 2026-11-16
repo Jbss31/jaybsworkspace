@@ -4,6 +4,7 @@
 //   npm run test:ve -- losowe 5         5 losowych testów Visualizer+ (losowe seedy)
 //   npm run test:ve -- seed=12345       jeden losowy test z podanym seedem (powtórzenie znalezionego błędu)
 //   npm run test:ve -- t_app t_scen     wybrane testy
+//   npm run test:ve -- exe              zbudowany program (dist/win-unpacked/*.exe - patrz komunikat, jak go zbudować); exe=ścieżka = inny plik
 // Wyniki: tests/dane-lokalne/raporty/<data_godzina>_test-ve/ i kopia w raporty/ostatni/ (folder ignorowany przez Gita):
 //   raport.txt / raport.json (wyniki, seedy, czasy), logi/<test>.txt (pełne wyjście), zrzuty/<test>/ (zrzuty ekranu i klatki),
 //   pomiary.txt (płynność, kl./s, czasy), konsola.txt (błędy konsoli i procesu głównego), system.json (Windows, Electron, karta graficzna).
@@ -16,6 +17,8 @@ const WIN = process.platform === "win32";
 // ---- zestawy (jak w run.sh) ----
 const STARE = "t_boot t_nav t_vz t_crv t_i18n_nowe t_vz_okno t_vz_przejscia t_vz_miks t_gif t_vz_wiele".split(" ");
 const SZYBKI = "t_boot t_app t_scen t_svg t_przejscia_sciezki t_szuflada t_linia t_krzywe2 t_rytm t_ui1 t_ui2 t_viz_stary t_koder t_presety t_glosnosc t_seria t_mapa t_napisy t_vz_pomiar t_postep t_publ t_styl t_style t_kolor_pomiar t_kolor t_kadr t_losowe".split(" ");
+// zbudowany program: start, eksport MP4 (procesor i karta graficzna, ffmpeg z programu), GIF, okna zapisu, seria z plikami obok filmu, kolory
+const EXE_LISTA = "t_boot t_ui1 t_glosnosc t_koder t_gif t_napisy t_publ t_seria t_kolor t_kadr".split(" ");
 const PELNY = [...STARE, ..."t_app t_scen t_svg t_przejscia_sciezki t_szuflada t_linia t_krzywe2 t_rytm t_ui1 t_ui2 t_eksport_klatki t_eksport_szybkosc t_bpm t_motywy t_viz_stary t_koder t_presety t_glosnosc t_seria t_mapa t_napisy t_vz_pomiar t_postep t_publ t_styl t_style t_kolor_pomiar t_kolor t_kadr t_losowe".split(" ")];
 const args = process.argv.slice(2), env = { ...process.env };
 let lista, zestaw = args[0] || "szybki";
@@ -25,6 +28,15 @@ else if (zestaw === "szybki") { lista = SZYBKI; env.SZYBKO = "1"; env.KROTKO = "
 else if (zestaw === "pelny") { lista = PELNY; env.LOSOWE_N = env.LOSOWE_N || "5"; }
 else if (zestaw === "losowe") { lista = ["t_losowe"]; if (/^\d+$/.test(args[1] || "")) env.LOSOWE_N = args[1]; }
 else if (zestaw === "stare") lista = STARE;
+else if (zestaw === "exe" || /^exe=/.test(zestaw)) {
+  let exe = /^exe=/.test(zestaw) ? zestaw.slice(4) : "";
+  if (!exe) { const d = path.join(ROOT, "dist", "win-unpacked"); try { exe = fs.readdirSync(d).filter(f => /\.exe$/i.test(f) && !/uninstall|elevate/i.test(f)).map(f => path.join(d, f))[0] || ""; } catch { } }
+  if (!exe || !fs.existsSync(exe)) {
+    console.log("\nNie znalazłem zbudowanego programu (dist\\win-unpacked\\Jaybs Workspace.exe). Zbuduj go raz (kilka minut, wynik w folderze dist - nie trafia do Gita):\n\n  npx electron-builder --win dir -c.electronDist=node_modules/electron/dist --publish never\n\nPotem:  npm run test:ve -- exe\n");
+    process.exit(2);
+  }
+  env.JEXE = exe; lista = EXE_LISTA; zestaw = "exe: " + exe;
+}
 else { lista = args.filter(a => /^t_[a-z0-9_]+$/i.test(a)); zestaw = "wybrane"; }
 lista = lista.filter(t => fs.existsSync(path.join(HERE, t + ".js")));
 if (!lista.length) { console.log("Brak testów do uruchomienia. Przykład: npm run test:ve  albo  npm run test:ve -- t_app"); process.exit(2); }
@@ -60,11 +72,11 @@ async function systemInfo() {
   };
   if (info.tryb !== "electron") return info;
   try {
-    for (const k of ["JTEST_MODE", "FFMPEG", "PATH"]) if (env[k]) process.env[k] = env[k];
+    for (const k of ["JTEST_MODE", "FFMPEG", "PATH", "JEXE"]) if (env[k]) process.env[k] = env[k];
     const H = require("./harness");
     const a = await H.launchApp({});
     info.electron = await a.app.evaluate(async ({ app, screen }) => ({
-      wersje: { electron: process.versions.electron, chrome: process.versions.chrome }, gpu: app.getGPUFeatureStatus(),
+      spakowany: app.isPackaged, plik: process.execPath, wersje: { electron: process.versions.electron, chrome: process.versions.chrome }, gpu: app.getGPUFeatureStatus(),
       gpuInfo: await app.getGPUInfo("basic").catch(e => String(e)), ekran: screen.getPrimaryDisplay().size, skala: screen.getPrimaryDisplay().scaleFactor
     }));
     info.webcodecs = await a.page.evaluate(async () => {
@@ -117,7 +129,7 @@ async function systemInfo() {
   }
   const suma = wyniki.reduce((a, w) => ({ ok: a.ok + w.ok, b: a.b + w.bledy }), { ok: 0, b: 0 }), min = ((Date.now() - t00) / 60000).toFixed(1);
   const lines = [
-    `Testy Video Editora — ${stampTxt}`, `Zestaw: ${zestaw} · tryb: ${sys.tryb} · ${sys.platforma} · ${sys.cpu || ""} · RAM ${sys.ram_GB} GB` + (sys.electron ? ` · Electron ${sys.electron.wersje.electron}` : ""),
+    `Testy Video Editora — ${stampTxt}`, `Zestaw: ${zestaw} · tryb: ${sys.tryb} · ${sys.platforma} · ${sys.cpu || ""} · RAM ${sys.ram_GB} GB` + (sys.electron ? ` · Electron ${sys.electron.wersje.electron}` + (sys.electron.spakowany ? " · ZBUDOWANY PROGRAM" : "") : ""),
     `Wynik: ${suma.ok} OK, ${suma.b} BŁĄD · czas ${min} min`, ""
   ];
   for (const w of wyniki) {

@@ -138,11 +138,13 @@ function findElectron() {
   return "/home/claude/el/node_modules/electron/dist/electron";
 }
 const ELECTRON = findElectron();
+// zbudowany program (.exe z „npm run test:ve -- exe”): zmienna JEXE = ścieżka do pliku programu; wtedy bez folderu projektu w argumentach
+const EXE = process.env.JEXE || "";
 // o.lang, o.profile (folder danych programu - zostaje), o.w/o.h; osobny, czysty profil = testy nie zmieniają ustawień użytkownika
 async function launchApp(o = {}) {
   const { _electron } = PW;
   const temp = !o.profile, userData = o.profile || fs.mkdtempSync(path.join(os.tmpdir(), "jaybs-el-"));
-  const app = await _electron.launch({ executablePath: ELECTRON, args: ["--no-sandbox", "--user-data-dir=" + userData, ROOT], env: { ...process.env, LANG: "C.UTF-8", LC_ALL: "C.UTF-8", ELECTRON_DISABLE_SECURITY_WARNINGS: "1", ELECTRON_ENABLE_LOGGING: "0" } /* UTF-8: inaczej nazwy z polskimi literami przy pobieraniu zamieniają się w „download” (tylko Linux) */, timeout: 60000 });
+  const app = await _electron.launch({ executablePath: EXE || ELECTRON, args: EXE ? ["--no-sandbox", "--user-data-dir=" + userData] : ["--no-sandbox", "--user-data-dir=" + userData, ROOT], env: { ...process.env, LANG: "C.UTF-8", LC_ALL: "C.UTF-8", ELECTRON_DISABLE_SECURITY_WARNINGS: "1", ELECTRON_ENABLE_LOGGING: "0" } /* UTF-8: inaczej nazwy z polskimi literami przy pobieraniu zamieniają się w „download” (tylko Linux) */, timeout: 60000 });
   const errors = [], main = [];
   // błędy procesu głównego (JS); wewnętrzne komunikaty Chromium „[pid:…:ERROR:plik.cc]” (GPU, dbus, dekoder) pomijane
   app.process().stderr.on("data", d => { for (const t of String(d).split(/\r?\n/)) if (/Error|Uncaught/.test(t) && !/^\[\d+:\d+\/\d+\.\d+:(ERROR|WARNING|INFO)/.test(t) && !/dbus|Fontconfig|libva|ALSA|pulse/i.test(t)) { const m = t.trim().slice(0, 300); main.push(m); if (o.mainErrors) errors.push("MAIN " + m); } });

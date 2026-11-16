@@ -386,6 +386,28 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
   (360 / 240 px, `VZ.pvLevel`) działa bez zmian na stopniu 0. Zapas klatek = 2 s niezależnie od kl./s. `VZ.tierMax = 0` wyłącza stopnie.
   (c) Klatka Visualizera+ jest wgrywana do podglądu raz, a nie przy każdym odświeżeniu ekranu (osobne płótno na klip, `CVS`).
   W chmurze (2 rdzenie, bez karty): obciążenie 480 px 15–55 %, 640 px 30–90 % — liczby z komputera użytkownika dopiero po `npm run test:ve`.
+- Etap 48 (2026-11-16, **porządki**; użytkownik: „testy się skończyły”). Test u użytkownika etapu 47: **344 OK, 0 BŁĄD** (7,9 min).
+  (a) **Test zbudowanego programu**: `npm run test:ve -- exe` uruchamia testy na zbudowanym programie (`dist/win-unpacked/*.exe`, albo
+  `exe=ścieżka`): `harness.js` — zmienna `JEXE` (plik programu, bez folderu projektu w argumentach); `run.js` — zestaw `EXE_LISTA`
+  (start, eksport MP4 procesorem i kartą z ffmpeg z `app.asar.unpacked`, GIF, okna zapisu, napisy, seria z miniaturą i opisem, kolory,
+  kadr), w raporcie „ZBUDOWANY PROGRAM” i `system.json` → `electron.spakowany / plik`. Gdy programu brak — komunikat z komendą budowania
+  `npx electron-builder --win dir -c.electronDist=node_modules/electron/dist --publish never` (folder `dist/` jest w `.gitignore`;
+  `electronDist` = Electron z `node_modules`, bez pobierania). Plik przenośny `.exe` z GitHub Actions (`npm run dist`, `--win portable`)
+  rozpakowuje się sam do folderu tymczasowego — tego Playwright nie podłącza, dlatego test idzie na wersji `--win dir` (te same pliki
+  programu, bez opakowania). **Nie sprawdzone w chmurze** (brak Electrona i Windows) — pierwszy wynik da użytkownik.
+  (b) **Jedna lista zaległych testów ręcznych** — sekcja „Testy ręczne (lista zbiorcza)” poniżej.
+
+**Testy ręczne (lista zbiorcza, 2026-11-16)** — czego testy automatyczne nie sprawdzą (słuch, oko, okna systemowe, prawdziwe pliki):
+  1. Bit z polskimi znakami i cudzysłowami w nazwie (np. `@jaybs 140 Cmin - “trap”.wav`): import, eksport MP4 — jest dźwięk, nazwa pliku dobra.
+  2. Eksport −14 LUFS: na słuch głośność jak inne utwory na YouTube, bez przesterów.
+  3. Shorts z H.265: plik otwiera się w odtwarzaczu Windows (Filmy i TV / VLC) i w telefonie.
+  4. Eksport GIF: okno „Zapisz GIF”, plik się otwiera i zapętla.
+  5. Seria z 2–3 prawdziwymi bitami i okładkami: okno wyboru folderu, filmy + miniatury + opisy w folderze, nazwy jak w Beat Renamerze.
+  6. Strefa Shorts / Reels / TikTok w projekcie 9:16: ramka równo na podglądzie, także po zmianie rozmiaru okna.
+  7. Ruch kamery na okładce: zbliżenie płynne w podglądzie i w eksporcie.
+  8. Zbudowany program (`npm run test:ve -- exe`) + jedno ręczne uruchomienie pliku `.exe` z GitHuba: start, eksport MP4 z dźwiękiem.
+  Potwierdzone przez użytkownika wcześniej: eksport GPU (kolory = CPU, 3,2× szybciej), testy ręczne serii E–F (2026-11-15), eksport ze stylem
+  i brak obwódki przy wyrazistości / ostrości (2026-11-16).
 - Etap 47 (2026-11-16, **seria G**; użytkownik: „testy się skończyły, eksport działa dobrze, brak obwódki przy krawedziach kadru”).
   Test u użytkownika etapu 46: **329 OK, 0 BŁĄD** (8,0 min). **Koszt nowych suwaków w programie na karcie użytkownika (1080p):** klip bez
   korekcji 0,3 ms · nowe suwaki koloru 1,0 ms · wyrazistość + ostrość 3,1 ms · pełny styl 3,2 ms na klatkę — bez wpływu na płynność.
@@ -397,7 +419,7 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
   skali +12 % na całą długość klipu, przesuw = skala +10 % i pozycja X ±4 % (obraz zawsze zakrywa kadr); wartości sprzed ruchu w `c.cam`
   (kolejne kliknięcia nie mnożą powiększenia; „Usuń ruch kamery” je przywraca; `sanitize` zachowuje). Działa na wszystkie zaznaczone klipy,
   jedno cofnięcie. Przeciąganie ścieżek myszą (trzeci punkt serii G) zrobione wcześniej, w etapie 45. Test `t_kadr` (15). Tłumaczenia: 13.
-  **Z planu z 2026-11-15 zostały porządki:** jedna lista zaległych testów ręcznych i pierwszy test prawdziwego `.exe`.
+  Porządki z planu z 2026-11-15 zrobione w etapie 48.
 - Etap 46 (2026-11-16). Przebieg: użytkownik „Tak dodaj brakujące suwaki” → plan + test-pomiar → „Akceptuje plan, ale wolałbym mieć pełną
   kontrolę nad efektami. Postaraj się odtworzyć efekty brilliance i definition z iphone. Do tego nie podoba mi się jak resizuje się timeline
   zoom i reszta jak zmieniam z ruler na under clips, do tego dodaj jakis guzik zeby latwiej mozna bylo dostac się do edycji automatyzacji tej
@@ -916,6 +938,7 @@ Cel: Claude testuje sam, użytkownik sprawdza tylko na końcu serii zmian.
 | 2026-11-16 | 46 (pomiar) | `tests/ve/t_kolor_pomiar.js` (nowy), `run.js`, `run.sh`, `PROJEKT.md` | Pomiar kosztu nowych suwaków koloru (filtr SVG / WebGL) — bez zmian w programie. |
 | 2026-11-16 | 46 | `modules/videoeditor/ve-kolor.js` (nowy), `ve-core.js`, `ve-render.js`, `ve-insp.js`, `ve-styl.js`, `ve-crv.js`, `index.html`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_kolor.js` (nowy), `t_style.js`, `t_szuflada.js`, `run.js`, `run.sh`, `PROJEKT.md` | Rozszerzona korekcja kolorów (9 suwaków), style według przepisów, stała szerokość przełącznika beatów, przyciski LFO. |
 | 2026-11-16 | 47 | `modules/videoeditor/ve-kadr.js` (nowy), `ve-insp.js`, `ve-core.js`, `index.html`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_kadr.js` (nowy), `run.js`, `run.sh`, `PROJEKT.md` | Seria G: linie pomocnicze na podglądzie, ruch kamery jednym kliknięciem. |
+| 2026-11-16 | 48 | `tests/ve/harness.js`, `tests/ve/run.js`, `PROJEKT.md` | Porządki: testy na zbudowanym programie (`npm run test:ve -- exe`), zbiorcza lista testów ręcznych. |
 | 2026-11-07 | 33 | `modules/videoeditor/ve-kdr.js`, `ve-kln.js`, `ve-rytm.js` (nowe), `ve-crv.js`, `ve-tl.js`, `ve-core.js`, `ve-app.js`, `ve-insp.js`, `ve-render.js`, `index.html`, `converter/video.js`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_szuflada.js`, `t_linia.js`, `t_krzywe2.js`, `t_rytm.js` (nowe), `t_crv.js`, `t_scen.js`, `run.sh`, `PROJEKT.md` | Seria C: szuflada, linia na klipie, głośność z klatkami, edytor krzywych 2.0, automatyka z rytmu; poprawka podglądu po przewinięciu. |
 
 ## 10. Zmiany we wspólnych plikach
