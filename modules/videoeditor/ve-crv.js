@@ -53,6 +53,8 @@ CRV.open=function(c,key){
 };
 CRV.close=function(){if(!CRV.on)return;CRV.on=false;box.classList.remove("on");setTlh(-CRV.H);CRV.drag=null;VE.redraw()};
 CRV.toggle=()=>CRV.on?CRV.close():CRV.open(VE.selClips()[0]||null,null);
+// przycisk „♪ LFO / rytm…” w pasku edytora: automatyka z rytmu dla parametru, którego krzywa jest otwarta (2026-11-16)
+$("crvlfo").onclick=()=>{const c=clip();if(!c||!CRV.key){VE.toast("Zaznacz klip i wybierz parametr — wtedy wstawię automatykę z rytmu.",3500);return}VE.RYT&&VE.RYT.dialog(c,CRV.key)};
 // zmiana wysokości edytora krzywych (uchwyt nad paskiem; 2026-11-13): oś rośnie razem z edytorem, ścieżki zostają; zapamiętane
 const CRVH0=210,CRVMIN=110;
 function setCrvH(h,keep){

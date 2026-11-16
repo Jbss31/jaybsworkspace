@@ -386,16 +386,33 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
   (360 / 240 px, `VZ.pvLevel`) działa bez zmian na stopniu 0. Zapas klatek = 2 s niezależnie od kl./s. `VZ.tierMax = 0` wyłącza stopnie.
   (c) Klatka Visualizera+ jest wgrywana do podglądu raz, a nie przy każdym odświeżeniu ekranu (osobne płótno na klip, `CVS`).
   W chmurze (2 rdzenie, bez karty): obciążenie 480 px 15–55 %, 640 px 30–90 % — liczby z komputera użytkownika dopiero po `npm run test:ve`.
-- Etap 46 — W PRZYGOTOWANIU (2026-11-16; użytkownik: „Tak dodaj brakujące suwaki, zrobiłem testy już”). Test u użytkownika etapów 44–45:
-  **309 OK, 0 BŁĄD** (7,7 min). Nowe suwaki koloru (światła, cienie, punkt czerni, ekspozycja, vibrance, odcień, ostrość) to zmiana renderu →
-  **plan wysłany 2026-11-16, czeka na akceptację i na pomiar**. Stan dziś: kolory klipu liczy filtr CSS płótna 2D (`ccFilter` w `ve-render.js`:
-  brightness / contrast / saturate / hue-rotate) + nakładka temperatury. Sprawdzone w chmurze: `ctx.filter="url(#id)"` z filtrem SVG działa
-  na płótnie. Dodany test-pomiar `t_kolor_pomiar` (niczego w programie nie zmienia): czas na klatkę dla drogi A (filtr SVG: krzywe tonalne
-  `feComponentTransfer`, macierz `feColorMatrix`, ostrość `feConvolveMatrix`) i drogi B (osobny krok WebGL). W chmurze (bez karty graficznej,
-  1080p): filtr CSS dziś 30 ms, krzywe + macierz SVG 23 ms (czyli tyle co dziś), ostrość SVG 251 ms (bardzo drogo), WebGL 130 ms (programowy)
-  — liczby z karty użytkownika zdecydują o drodze. Plan: 1) pomiar u użytkownika; 2) suwaki bez ostrości drogą A, jeśli krzywe + macierz
-  kosztują ≤ ok. 2 ms przy 1080p (inaczej droga B); 3) ostrość tą drogą, która wyjdzie tanio, albo wcale; 4) style przepisane według
-  przepisów ze zrzutów użytkownika; podgląd i eksport tą samą drogą (jeden kod), stare projekty bez zmian wyglądu (nowe pola = 0).
+- Etap 46 (2026-11-16). Przebieg: użytkownik „Tak dodaj brakujące suwaki” → plan + test-pomiar → „Akceptuje plan, ale wolałbym mieć pełną
+  kontrolę nad efektami. Postaraj się odtworzyć efekty brilliance i definition z iphone. Do tego nie podoba mi się jak resizuje się timeline
+  zoom i reszta jak zmieniam z ruler na under clips, do tego dodaj jakis guzik zeby latwiej mozna bylo dostac się do edycji automatyzacji tej
+  takiej jak lfo.” Testy u użytkownika: etapy 44–45 **309 OK, 0 BŁĄD**; z pomiarem **309 OK, 2 BŁĄD** — oba w `t_szuflada` (ramka gubiła
+  klatkę z 5 s; test kończył ramkę przy prawej krawędzi osi, gdzie oś sama się przewija — teraz kończy na 5,5 s; program bez zmian).
+  **Pomiar na karcie użytkownika (RTX 3070 Ti, 1080p):** filtr CSS dziś 1,4 ms; filtr SVG: krzywe 1,0 ms, macierz 1,0 ms, wszystko 1,4 ms;
+  WebGL 5,8 ms (kosztuje przesłanie obrazu z płótna). **Wybrana droga A (filtr SVG na płótnie 2D)** — tańsza i mniejsza zmiana.
+  (a) **Rozszerzona korekcja kolorów** (`ve-kolor.js` nowy, `VE.GRADE`): nowe pola `cc`: `exp` ekspozycja, `bril` brylancja, `hil` światła,
+  `shd` cienie, `blk` punkt czerni, `vib` jaskrawość (vibrance), `tin` tinta (−100…100), `def` wyrazistość (definition), `shp` ostrość
+  (0…100); wszystkie z klatkami kluczowymi (`KFD`, `CCK`, `CC0`, `sanitize` w `ve-core.js`). Rysowanie w `drawMedia` (`ve-render.js`):
+  krok 1 — filtr CSS (dawne suwaki) + `url(#filtr)`: krzywa tonalna 33 punkty (`G.curve`: ekspozycja w przestrzeni liniowej ±1,5 EV,
+  punkt czerni ±15 %, cienie / światła ±0,3 × garb ze szczytem w 1/3 i 2/3 jasności, brylancja = cienie w górę + światła w dół + krzywa S),
+  tinta (macierz: zieleń ∓30 %, czerwień i niebieski ±12 %), jaskrawość (nasycenie z wagą 1 − 1,5 × odległość koloru od szarości, złożone
+  z `feBlend difference` + `feComposite`); krok 2 — wyrazistość i ostrość (`G.usm`): maska wyostrzająca z rozmytej kopii zrobionej przez
+  zmniejszanie o połowę i powiększenie (wyrazistość: zmniejszenie o 3 % wysokości obrazu, siła do 0,6; ostrość: o 2,4 px przy 1080p, siła
+  do 1,2), obraz i kopia obok siebie na jednym płótnie, filtr `feOffset` + `feComposite arithmetic`. **Odrzucone po próbach:** rozmycie
+  Gaussa w filtrze SVG (bez karty graficznej 8 s na klatkę, a `edgeMode` nie działa w Chromium — jasna obwódka na brzegu kadru).
+  Zgodność filtra ze wzorem w JS (`G.refPixel`) ≤ 2–4 poziomy na 255. Klip z samymi dawnymi suwakami idzie dawną drogą (stare projekty bez
+  zmian wyglądu). Inspektor: 14 suwaków w kolejności aplikacji Zdjęcia + „Resetuj kolor” zeruje wszystkie. **Wzory to własne przybliżenie —
+  Apple swoich nie publikuje; nie były porównywane z prawdziwym iPhone'em.** Kontrast i jasność programu są mocniejsze niż w Zdjęciach.
+  (b) **Style według przepisów ze zrzutów** (`ve-styl.js`): 15 stylów liczonych z przepisów funkcją `rc()` (kontrast × 0,55, jasność × 0,4,
+  reszta 1:1; winieta dodatnia → efekt `vignette`; redukcja szumu pominięta) + 5 własnych (Neonowa noc, Noir, Sepia, Kino, Chłodny błękit);
+  nowe: Vintage, Love, Aesthetic, Soft. (c) **Pasek osi**: `#bbeatm{min-width:17ch}` — zmiana „linijka” ↔ „pod klipami” nie przesuwa mapy
+  projektu ani powiększenia. (d) **Automatyka z rytmu (LFO) pod ręką**: przycisk „♪” w wierszu każdego suwaka z klatkami kluczowymi
+  (`ve-insp.js`) i „♪ LFO / rytm…” w pasku edytora krzywych (`#crvlfo`, `ve-crv.js`) → `VE.RYT.dialog(klip, parametr)`.
+  Testy: `t_kolor` (18), `t_style` (14, 20 stylów), `t_kolor_pomiar` (pomiar). W chmurze (bez karty): pełny styl 1080p ok. 280 ms na klatkę,
+  nowe suwaki koloru ok. 100 ms, wyrazistość + ostrość ok. 170 ms — **czas na karcie użytkownika pokaże `t_kolor` w `pomiary.txt`**.
 - Etap 45 (2026-11-15; użytkownik: „jak klikam na jakikolwiek klip na timelinie to pasek po boku skacze, do tego dodaj jakieś color presety czy
   jakieś ogolnie cool aesthetic templaty już gotowe [zrzuty przepisów na filtry z aplikacji Zdjęcia iPhone'a] … żeby się dało ustawić jednym
   kliknięciem … moje testy ręczne wyszły w porządku, a automatycznych na ten etap nie puściłem. Tak przeciaganie sciezek myszą też chcę.”)
@@ -885,6 +902,7 @@ Cel: Claude testuje sam, użytkownik sprawdza tylko na końcu serii zmian.
 | 2026-11-15 | 44 | `modules/videoeditor/ve-styl.js` (nowy), `ve-app.js`, `ve-insp.js`, `index.html`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_styl.js` (nowy), `run.js`, `run.sh`, `PROJEKT.md` | Seria F: kopiuj / wklej wygląd, presety efektów, ostatnie projekty. |
 | 2026-11-15 | 45 | `modules/videoeditor/ve-styl.js`, `ve-insp.js`, `ve-core.js`, `ve-tl.js`, `ve-ops.js`, `index.html`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_style.js` (nowy), `run.js`, `run.sh`, `PROJEKT.md` | Panel boczny nie skacze; gotowe style obrazu (16); przeciąganie ścieżek myszą. |
 | 2026-11-16 | 46 (pomiar) | `tests/ve/t_kolor_pomiar.js` (nowy), `run.js`, `run.sh`, `PROJEKT.md` | Pomiar kosztu nowych suwaków koloru (filtr SVG / WebGL) — bez zmian w programie. |
+| 2026-11-16 | 46 | `modules/videoeditor/ve-kolor.js` (nowy), `ve-core.js`, `ve-render.js`, `ve-insp.js`, `ve-styl.js`, `ve-crv.js`, `index.html`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_kolor.js` (nowy), `t_style.js`, `t_szuflada.js`, `run.js`, `run.sh`, `PROJEKT.md` | Rozszerzona korekcja kolorów (9 suwaków), style według przepisów, stała szerokość przełącznika beatów, przyciski LFO. |
 | 2026-11-07 | 33 | `modules/videoeditor/ve-kdr.js`, `ve-kln.js`, `ve-rytm.js` (nowe), `ve-crv.js`, `ve-tl.js`, `ve-core.js`, `ve-app.js`, `ve-insp.js`, `ve-render.js`, `index.html`, `converter/video.js`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_szuflada.js`, `t_linia.js`, `t_krzywe2.js`, `t_rytm.js` (nowe), `t_crv.js`, `t_scen.js`, `run.sh`, `PROJEKT.md` | Seria C: szuflada, linia na klipie, głośność z klatkami, edytor krzywych 2.0, automatyka z rytmu; poprawka podglądu po przewinięciu. |
 
 ## 10. Zmiany we wspólnych plikach
@@ -938,6 +956,8 @@ konfiguracja repozytorium) — plik, co zmieniono i po co. Ułatwia łączenie z
 | 2026-11-15 | `README.txt` | Etap 44: akapit na końcu (wygląd, presety, ostatnie projekty). | Instrukcja dla użytkownika. |
 | 2026-11-15 | `shared/lang/en.videoeditor.js` | Etap 45: 10 tłumaczeń na końcu. | Interfejs po angielsku. |
 | 2026-11-15 | `README.txt` | Etap 45: akapit na końcu (gotowe style, przeciąganie ścieżek). | Instrukcja dla użytkownika. |
+| 2026-11-16 | `shared/lang/en.videoeditor.js` | Etap 46: 14 tłumaczeń na końcu. | Interfejs po angielsku. |
+| 2026-11-16 | `README.txt` | Etap 46: akapit na końcu (suwaki koloru, style, LFO). | Instrukcja dla użytkownika. |
 | 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 38: 7 tłumaczeń na końcu. | Interfejs po angielsku. |
 | 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 37: 15 tłumaczeń na końcu. | Interfejs po angielsku. |
 | 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 36: 11 tłumaczeń na końcu (pole „Koder” i komunikaty). | Interfejs po angielsku. |

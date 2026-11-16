@@ -47,7 +47,7 @@ VE.overlaps=overlaps;
 
 /* ---------- klipy ---------- */
 const TF0=()=>({x:.5,y:.5,sc:1,rot:0,alpha:1,cl:0,ct:0,cr:0,cb:0,fit:"fit"});
-const CC0=()=>({bri:0,con:0,sat:0,hue:0,tmp:0});
+const CC0=()=>({bri:0,con:0,sat:0,hue:0,tmp:0,exp:0,bril:0,hil:0,shd:0,blk:0,vib:0,tin:0,def:0,shp:0}); // od exp: rozszerzona korekcja (ve-kolor.js, 2026-11-16)
 VE.TF0=TF0;VE.CC0=CC0;
 function mkClip(k,tr,s,d,extra){
  const c={id:uid(),k,tr,s,d,a:"",in:0,speed:1,rev:false,freeze:false,vol:1,mute:false,fi:0,fo:0,aud:false,tf:TF0(),kf:{},cc:CC0(),fx:[],grp:"",name:""};
@@ -62,11 +62,13 @@ Object.assign(VE,{mkClip,mkText,mkFxClip,mkSolid});
 const KFD={
  media:[["x","Pozycja X",-1,2,.002],["y","Pozycja Y",-1,2,.002],["sc","Skala",.02,8,.005],["rot","Obrót",-720,720,.5],["alpha","Krycie",0,1,.01],
   ["bri","Jasność",-100,100,1],["con","Kontrast",-100,100,1],["sat","Nasycenie",-100,100,1],["hue","Odcień",-180,180,1],["tmp","Temperatura",-100,100,1],
+  ["exp","Ekspozycja",-100,100,1],["bril","Brylancja",-100,100,1],["hil","Światła",-100,100,1],["shd","Cienie",-100,100,1],["blk","Punkt czerni",-100,100,1],
+  ["vib","Jaskrawość",-100,100,1],["tin","Tinta",-100,100,1],["def","Wyrazistość",0,100,1],["shp","Ostrość",0,100,1],
   ["cl","Kadr: lewo",0,.9,.005],["ct","Kadr: góra",0,.9,.005],["cr","Kadr: prawo",0,.9,.005],["cb","Kadr: dół",0,.9,.005],
   ...[0,1,2,3,4,5,6,7].map(i=>["fa"+i,"Siła efektu "+(i+1),0,1,.01]),["vol","Głośność",0,4,.01]],
  text:[["alpha","Krycie",0,1,.01],["size","Rozmiar",.02,.6,.005],["x","X",0,1,.005],["y","Y",0,1,.005],["rot","Obrót",-180,180,1],["pulse","Puls na beat",0,1,.01]],
  fx:[["amt","Siła",0,1,.01],["p_hue","Odcień",-180,180,1],["p_sat","Nasycenie",0,300,1],["p_con","Kontrast",50,200,1],["p_bri","Jasność",50,200,1]],audio:[["vol","Głośność",0,4,.01]]};
-const CCK=new Set(["bri","con","sat","hue","tmp"]),CRK=new Set(["cl","ct","cr","cb"]);
+const CCK=new Set(["bri","con","sat","hue","tmp","exp","bril","hil","shd","blk","vib","tin","def","shp"]),CRK=new Set(["cl","ct","cr","cb"]);
 VE.faIdx=key=>/^fa[0-7]$/.test(key)?+key[2]:-1;
 VE.KFD=KFD;
 const kindGroup=c=>c.k==="text"?"text":c.k==="fx"?"fx":c.k==="audio"?"audio":"media";
@@ -437,7 +439,8 @@ VE.sanitize=function(o){
   if(c.vfi>0||c.vfo>0){n.vfi=numIn(c.vfi,0,0,600);n.vfo=numIn(c.vfo,0,0,600);VE.fixVfade(n)} // narastanie / zanikanie obrazu (tylko gdy ustawione)
   if(c.tf&&typeof c.tf==="object"){const t=n.tf;t.x=numIn(c.tf.x,.5,-2,3);t.y=numIn(c.tf.y,.5,-2,3);t.sc=numIn(c.tf.sc,1,.02,8);t.rot=numIn(c.tf.rot,0,-720,720);t.alpha=numIn(c.tf.alpha,1,0,1);
    for(const k of["cl","ct","cr","cb"])t[k]=numIn(c.tf[k],0,0,.9);if(t.cl+t.cr>.95){t.cl=t.cr=0}if(t.ct+t.cb>.95){t.ct=t.cb=0}t.fit=FIT.includes(c.tf.fit)?c.tf.fit:"fit"}
-  if(c.cc&&typeof c.cc==="object"){const q=n.cc;q.bri=numIn(c.cc.bri,0,-100,100);q.con=numIn(c.cc.con,0,-100,100);q.sat=numIn(c.cc.sat,0,-100,100);q.hue=numIn(c.cc.hue,0,-180,180);q.tmp=numIn(c.cc.tmp,0,-100,100)}
+  if(c.cc&&typeof c.cc==="object"){const q=n.cc;q.bri=numIn(c.cc.bri,0,-100,100);q.con=numIn(c.cc.con,0,-100,100);q.sat=numIn(c.cc.sat,0,-100,100);q.hue=numIn(c.cc.hue,0,-180,180);q.tmp=numIn(c.cc.tmp,0,-100,100);
+   for(const k of["exp","bril","hil","shd","blk","vib","tin"])q[k]=numIn(c.cc[k],0,-100,100);q.def=numIn(c.cc.def,0,0,100);q.shp=numIn(c.cc.shp,0,0,100)}
   if(typeof c.look==="string"&&/^[a-z0-9]{1,24}$/.test(c.look))n.look=c.look; // gotowy styl obrazu (ve-styl.js)
   if(Array.isArray(c.fx))for(const f of c.fx.slice(0,12)){
    if(!f||typeof f.type!=="string"||!Object.prototype.hasOwnProperty.call(FX.FXD,f.type)||f.type==="fade")continue;

@@ -11,7 +11,7 @@ const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.par
 
 /* ---------- 1. kopiuj / wklej wygląd ---------- */
 // części wyglądu: które pola klipu i które klatki kluczowe do nich należą
-const TFK=["x","y","sc","rot","alpha","cl","ct","cr","cb"],CCK=["bri","con","sat","hue","tmp"],FAK=[0,1,2,3,4,5,6,7].map(i=>"fa"+i);
+const TFK=["x","y","sc","rot","alpha","cl","ct","cr","cb"],CCK=["bri","con","sat","hue","tmp","exp","bril","hil","shd","blk","vib","tin","def","shp"],FAK=[0,1,2,3,4,5,6,7].map(i=>"fa"+i);
 const TXP=["x","y","rot","alpha"],TXL=["font","size","col","col2","style","anim","pulse"];
 const PARTS={
  media:[["tf","Położenie, skala, krycie i kadr"],["cc","Kolory (jasność, kontrast, nasycenie…)"],["fx","Efekty klipu"]],
@@ -91,7 +91,7 @@ VE.fxPresetApply=function(clips,name){
    (D.ps||[]).forEach(a=>{const v=+(f.p&&f.p[a[0]]);q.p[a[0]]=isFinite(v)?Math.max(a[2],Math.min(a[3],v)):a[5]});
    if(D.sel){const v=(f.p&&f.p[D.sel[0]])|0;q.p[D.sel[0]]=Math.max(0,Math.min(D.sel[2].length-1,v))}
    if(f.off)q.off=true;c.fx.push(q)}
-  if(p.cc)for(const k of CCK){const v=+p.cc[k];if(isFinite(v)){c.cc[k]=Math.max(k==="hue"?-180:-100,Math.min(k==="hue"?180:100,v));delete c.kf[k]}}
+  if(p.cc)for(const k of CCK){const v=+p.cc[k];if(isFinite(v)){c.cc[k]=Math.max(k==="hue"?-180:(k==="def"||k==="shp")?0:-100,Math.min(k==="hue"?180:100,v));delete c.kf[k]}}
   n++;
  }
  if(n){VE.commit("preset");VE.inspect&&VE.inspect();VE.rerender();VE.redraw()}
@@ -126,18 +126,29 @@ VE.fxPresetRow=function(b,c){
 /* ---------- 2b. gotowe style obrazu (2026-11-15) ---------- */
 // Jedno kliknięcie: korekcja kolorów + zestaw efektów. Efekty stylu mają znacznik lk - zmiana stylu podmienia tylko je (własne efekty klipu zostają).
 // [id, nazwa, kolory próbki, korekcja, efekty: [typ, siła, kolor?, parametry?]]
+// Style oznaczone „przepis” mają wartości z przepisów na filtry aplikacji Zdjęcia (zrzuty użytkownika, 2026-11-15), przeliczone funkcją rc():
+// kontrast ×0,55 i jasność ×0,4 (te dwa suwaki programu działają mocniej niż w Zdjęciach), reszta 1:1; winieta dodatnia = efekt „vignette”,
+// redukcja szumu pominięta. To nadal przybliżenie - wzory Apple nie są jawne.
+const rc=q=>{const o={};const m={exposure:["exp",1],brilliance:["bril",1],highlights:["hil",1],shadows:["shd",1],contrast:["con",.55],brightness:["bri",.4],black:["blk",1],
+ saturation:["sat",1],vibrance:["vib",1],warmth:["tmp",1],tint:["tin",1],sharpness:["shp",1],definition:["def",1]};
+ for(const k in q)if(m[k])o[m[k][0]]=Math.round(q[k]*m[k][1]);return o};
+const vg=v=>["vignette",Math.round(v*.6)/100];
 const LOOKS=[
- ["polaroid","Vintage Polaroid",["#e9d3a4","#8a6f52"],{bri:5,con:-25,sat:-15,tmp:20},[["tint",.12,"#f2d9a0"],["vignette",.35],["grain",.15]]],
- ["warmglow","Warm Glow",["#ffb45e","#ff7a3c"],{bri:4,con:-10,sat:25,tmp:40},[["glow",.2]]],
- ["vhs","Stare VHS",["#6f7fb0","#b05a7a"],{bri:-8,con:-5,sat:-20,tmp:15},[["vhs",.55],["rgb",.2,null,{beat:0}],["grain",.12]]],
- ["lata90","Lata 90.",["#ffd27a","#3f7fd6"],{bri:-5,con:-15,sat:30,tmp:-5},[["tint",.08,"#ffd27a"],["grain",.2],["vignette",.25]]],
- ["pastel","Pastel",["#ffc4e1","#bfe3ff"],{bri:6,con:-35,sat:10,tmp:5},[["tint",.14,"#ffc4e1"],["glow",.12]]],
- ["cottage","Cottagecore",["#c8e6a0","#e8b96a"],{bri:-4,con:-25,sat:30,tmp:28},[["tint",.08,"#c8e6a0"],["glow",.12],["grain",.1]]],
- ["zielony","Zielony filtr",["#19e36b","#0b6b3a"],{bri:-10,con:-12,sat:40,tmp:-40},[["tint",.32,"#19e36b"]]],
- ["webcam","Webcam",["#9fd0ff","#4a5a78"],{bri:10,con:35,sat:-10,tmp:-45},[["grain",.15],["vignette",.3]]],
- ["angel","Angelcore",["#fff1f7","#f3c6d8"],{bri:6,con:-30,sat:-10,tmp:20},[["tint",.15,"#fff1f7"],["glow",.28]]],
- ["daydream","Daydream",["#b89cff","#ff9ed8"],{bri:2,con:-20,sat:20,tmp:-10},[["tint",.2,"#b89cff"],["glow",.22]]],
- ["double","Double Vision",["#ff3d6e","#3dd6ff"],{bri:-10,con:-15,sat:12,tmp:-20},[["rgb",.45,null,{beat:0}],["vignette",.45],["grain",.1]]],
+ ["polaroid","Vintage Polaroid",["#e9d3a4","#8a6f52"],rc({exposure:-24,brilliance:38,highlights:22,shadows:77,contrast:-43,brightness:5,black:-41,saturation:-17,vibrance:45,warmth:20,tint:29,sharpness:16,definition:29}),[["grain",.12]]],
+ ["vintage","Vintage",["#b9a37a","#4a5d6e"],rc({exposure:-50,brilliance:50,highlights:-50,shadows:-40,contrast:-30,brightness:25,black:-50,saturation:30,vibrance:25,warmth:-30,tint:10,sharpness:10}),[vg(5),["grain",.1]]],
+ ["warmglow","Warm Glow",["#ffb45e","#ff7a3c"],rc({highlights:25,shadows:-24,contrast:-19,brightness:39,black:-5,saturation:42,vibrance:-13,warmth:46,tint:19}),[]],
+ ["lata90","Lata 90.",["#ffd27a","#3f7fd6"],rc({exposure:-22,shadows:64,contrast:-20,highlights:-33,saturation:44,vibrance:10}),[["grain",.15]]],
+ ["vhs","Stare VHS",["#6f7fb0","#b05a7a"],rc({highlights:-100,brightness:-50,saturation:-31,vibrance:18,warmth:29,tint:18,sharpness:100}),[["vhs",.4],["rgb",.15,null,{beat:0}]]],
+ ["pastel","Pastel",["#ffc4e1","#bfe3ff"],rc({highlights:-60,shadows:80,contrast:-50,saturation:20,vibrance:10,tint:10}),[]],
+ ["cottage","Cottagecore",["#c8e6a0","#e8b96a"],rc({exposure:-18,highlights:92,shadows:21,contrast:-36,brightness:-25,saturation:39,vibrance:38,tint:12}),[]],
+ ["zielony","Zielony filtr",["#19e36b","#0b6b3a"],rc({exposure:-8,highlights:-84,shadows:14,contrast:-17,brightness:-20,saturation:52,vibrance:100,warmth:-100,tint:-100,sharpness:20,definition:25}),[]],
+ ["webcam","Webcam",["#9fd0ff","#4a5a78"],rc({exposure:20,brilliance:50,shadows:-22,contrast:55,black:20,warmth:-100,tint:-100,definition:100}),[vg(60)]],
+ ["angel","Angelcore",["#fff1f7","#f3c6d8"],rc({exposure:-31,highlights:-100,contrast:-50,brightness:-27,saturation:16,warmth:31,tint:34}),[["glow",.15]]],
+ ["daydream","Daydream",["#b89cff","#ff9ed8"],rc({exposure:-26,brilliance:83,highlights:-74,shadows:12,brightness:100,black:-100,saturation:60,vibrance:53,warmth:22,tint:15}),[]],
+ ["love","Love",["#ff8fa8","#ffcf9a"],rc({exposure:-33,brilliance:65,highlights:-48,shadows:-5,contrast:-3,brightness:16,warmth:16,saturation:14}),[]],
+ ["aesthetic","Aesthetic",["#d8c7b0","#7d8f9c"],rc({exposure:30,brilliance:-21,highlights:-25,shadows:21,contrast:-26,brightness:-41,black:-25,saturation:15,vibrance:8,warmth:7,tint:15,sharpness:100,definition:20}),[]],
+ ["soft","Soft",["#ffe2ec","#f6b8d0"],rc({exposure:-15,brilliance:100,highlights:100,contrast:-36,brightness:-26,black:-30,saturation:30,vibrance:33,warmth:28,tint:100}),[]],
+ ["double","Double Vision",["#ff3d6e","#3dd6ff"],rc({exposure:-76,brilliance:100,highlights:-100,shadows:36,contrast:-17,brightness:20,black:-2,saturation:14,vibrance:11,warmth:-24,tint:1,sharpness:100}),[vg(41),["rgb",.3,null,{beat:0}]]],
  ["neon","Neonowa noc",["#ff2fd0","#2f6bff"],{bri:-8,con:25,sat:45,tmp:-30},[["tint",.12,"#ff2fd0"],["glow",.2]]],
  ["noir","Noir (czarno-biały)",["#e6e6e6","#1c1c1c"],{bri:-5,con:35,sat:-100},[["grain",.18],["vignette",.5]]],
  ["sepia","Sepia",["#c79a63","#5a3d22"],{con:-5,sat:-60,tmp:10},[["tint",.45,"#a0703c"],["vignette",.3]]],

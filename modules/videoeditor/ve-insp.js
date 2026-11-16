@@ -76,7 +76,8 @@ function slider(par,label,o){
   const jump=d=>{const a=c.kf[k];if(!a||!a.length)return;const rel=VE.tm-c.s,eps=.5/P().fps;const q=d>0?a.find(x=>x.t>rel+eps):[...a].reverse().find(x=>x.t<rel-eps);if(q)VE.seek(c.s+q.t)};
   pv.onclick=()=>jump(-1);nx.onclick=()=>jump(1);
   const cb=E("button","kfb","∿");cb.title="Edytor krzywych tego parametru (pod osią czasu)";cb.onclick=()=>VE.CRV&&VE.CRV.open(c,k);
-  row.append(pv,bt,nx,cb);kfUps.push(st);st();
+  const lb=E("button","kfb","♪");lb.title="Automatyka z rytmu (jak LFO): puls, fala, schody… na beatach — dla tego suwaka";lb.onclick=()=>VE.RYT&&VE.RYT.dialog(c,k);
+  row.append(pv,bt,nx,cb,lb);kfUps.push(st);st();
   // prawy przycisk na suwaku: menu automatyki (ve-rytm.js; seria C4). Prawy na ◆ zostaje: zmiana płynności klatki.
   row.addEventListener("contextmenu",e=>{if(e.target.closest&&e.target.closest(".kfb"))return;e.preventDefault();VE.RYT&&VE.RYT.menu(c,k,e.clientX,e.clientY)});
  }
@@ -260,9 +261,12 @@ function clipPanel(root,top,c){
   if(VE.lookSection)VE.lookSection(section(root,"Gotowe style",false),c,sum);
   const b=section(root,"Kolor",false);{const n=Object.values(c.cc||{}).filter(v=>+v).length;sum(b,n?"● "+n:"")}
   const cc=c.cc;
-  for(const [key,lb,mn,mx] of[["bri","Jasność",-100,100],["con","Kontrast",-100,100],["sat","Nasycenie",-100,100],["hue","Odcień",-180,180],["tmp","Temperatura",-100,100]])
+  // kolejność jak w aplikacji Zdjęcia (łatwo przepisać gotowy „przepis” na filtr); Odcień (obrót barw) na końcu
+  for(const [key,lb,mn,mx] of[["exp","Ekspozycja",-100,100],["bril","Brylancja",-100,100],["hil","Światła",-100,100],["shd","Cienie",-100,100],["con","Kontrast",-100,100],["bri","Jasność",-100,100],["blk","Punkt czerni",-100,100],
+    ["sat","Nasycenie",-100,100],["vib","Jaskrawość",-100,100],["tmp","Temperatura",-100,100],["tin","Tinta",-100,100],["shp","Ostrość",0,100],["def","Wyrazistość",0,100],["hue","Odcień",-180,180]])
    slider(b,lb,{min:mn,max:mx,step:1,get:()=>VE.val(c,key,VE.tm),set:v=>VE.setParam(c,key,v,VE.tm),kf:key,clip:c,key:"cc"+key});
-  buttons(b,[{label:"Resetuj kolor",fn:()=>{Object.assign(c.cc,VE.CC0());for(const k of["bri","con","sat","hue","tmp"])delete c.kf[k];VE.commit("cc");VE.inspect();VE.rerender()}}]);
+  b.append(E("div","irow note","Nazwy po angielsku: Exposure, Brilliance, Highlights, Shadows, Contrast, Brightness, Black Point, Saturation, Vibrance, Warmth, Tint, Sharpness, Definition."));
+  buttons(b,[{label:"Resetuj kolor",fn:()=>{Object.assign(c.cc,VE.CC0());for(const k of Object.keys(VE.CC0()))delete c.kf[k];VE.commit("cc");VE.inspect();VE.rerender()}}]);
   fxList(root,c);
  }
  if(c.k==="audio"||(c.k==="video"&&a&&a.hasA)){

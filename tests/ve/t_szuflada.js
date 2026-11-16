@@ -41,7 +41,7 @@ const H = require("./harness"), N = require("./narzedzia"), path = require("path
   await ve.evaluate(() => VE.undo()); await wait(); S = await st(id);
   c.ok(S.sc.join() === "0,2,5", "cofnij przywraca klatkę na 2 s", S.sc);
   // 4. ramka w wierszu Skali od 1,5 do 6 s + Delete
-  let y = await laneY("sc"), xa = await tx(1.5), xb = await tx(6);
+  let y = await laneY("sc"), xa = await tx(1.5), xb = await tx(5.5); // 5,5 s zamiast 6 s: koniec ramki z dala od prawej krawędzi osi (tam oś sama się przewija i ramka czasem gubiła klatkę z 5 s)
   await P.mouse.move(...at(xa, y - 10)); await P.mouse.down(); await P.mouse.move(...at(xb, y + 10), { steps: 8 }); await shot("ramka"); await P.mouse.up(); await wait();
   S = await st(id); c.ok(S.sel === 2, "ramka zaznacza 2 klatki (2 s i 5 s)", S.sel);
   await P.keyboard.press("Delete"); await wait(); S = await st(id);

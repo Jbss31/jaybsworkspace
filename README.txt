@@ -199,3 +199,12 @@ GOTOWE STYLE OBRAZU I PRZECIĄGANIE ŚCIEŻEK (2026-11-15)
   Cottagecore, Zielony filtr, Webcam, Angelcore, Daydream, Double Vision, Neonowa noc, Noir, Sepia, Kino, Chłodny błękit) i "Bez stylu".
   Styl ustawia kolory i dodaje swoje efekty; potem możesz je poprawić w sekcjach "Kolor" i "Efekty klipu". Działa na wszystkie zaznaczone klipy.
 - Kolejność ścieżek: złap nazwę ścieżki po lewej stronie osi i przeciągnij w górę albo w dół (linia pokazuje, gdzie wyląduje).
+
+WIĘCEJ SUWAKÓW KOLORU, STYLE WEDŁUG PRZEPISÓW, LFO (2026-11-16)
+- Panel po prawej, sekcja "Kolor": Ekspozycja, Brylancja, Światła, Cienie, Kontrast, Jasność, Punkt czerni, Nasycenie, Jaskrawość (Vibrance),
+  Temperatura (Warmth), Tinta, Ostrość, Wyrazistość (Definition), Odcień - w kolejności jak w aplikacji Zdjęcia na iPhonie, więc gotowy
+  "przepis" na filtr można przepisać suwak po suwaku. Wzory są przybliżeniem (Apple swoich nie podaje); Kontrast i Jasność działają tu mocniej
+  niż w Zdjęciach - wpisuj ok. połowę wartości z przepisu. Każdy suwak ma klatki kluczowe.
+- "Gotowe style": 20 stylów; 15 z nich ustawia suwaki według przepisów (Vintage Polaroid, Vintage, Warm Glow, Lata 90., Stare VHS, Pastel,
+  Cottagecore, Zielony filtr, Webcam, Angelcore, Daydream, Love, Aesthetic, Soft, Double Vision).
+- Automatyka z rytmu (jak LFO): przycisk "♪" przy każdym suwaku z klatkami kluczowymi oraz "♪ LFO / rytm…" w pasku edytora krzywych (G).

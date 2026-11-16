@@ -18,30 +18,30 @@ const H = require("./harness"), fs = require("fs"), path = require("path"), cp =
   // 1. sekcja i jedno kliknięcie
   await otworz(); await P.waitForTimeout(150);
   const btn = await ve.evaluate(() => [...document.querySelectorAll("#insp .lkgrid button")].map(b => b.dataset.look));
-  c.ok(btn.length === ids.n + 1 && btn[0] === "" && ids.n >= 16, "inspektor: sekcja „Gotowe style” — „Bez stylu” + " + ids.n + " stylów", btn);
+  c.ok(btn.length === ids.n + 1 && btn[0] === "" && ids.n >= 20, "inspektor: sekcja „Gotowe style” — „Bez stylu” + " + ids.n + " stylów", btn);
   await ve.evaluate(id => { const c = VE.clipById(id); const Dd = VEFX.FXD.blur; c.fx.push({ type: "blur", amt: .1, col: "#ffffff", p: {} }); VE.commit("własny"); VE.inspect(); }, ids.v[0]);
-  await otworz(); await ve.click('#insp .lkgrid button[data-look="warmglow"]'); await P.waitForTimeout(200);
+  await otworz(); await ve.click('#insp .lkgrid button[data-look="polaroid"]'); await P.waitForTimeout(200);
   const g = id => ve.evaluate(id => { const c = VE.clipById(id); return { look: c.look || "", cc: c.cc, fx: c.fx.map(f => [f.type, f.amt, !!f.lk]) }; }, id);
   const a1 = await g(ids.v[0]);
-  c.ok(a1.look === "warmglow" && a1.cc.tmp === 40 && a1.cc.sat === 25 && a1.fx.length === 2 && a1.fx[0][0] === "blur" && !a1.fx[0][2] && a1.fx[1][0] === "glow" && a1.fx[1][2] && a1.fx[1][1] === .2, "kliknięcie „Warm Glow”: kolory + efekt stylu; własny efekt klipu zostaje", a1);
+  c.ok(a1.look === "polaroid" && a1.cc.tmp === 20 && a1.cc.shd === 77 && a1.cc.blk === -41 && a1.cc.con === -24 && a1.fx.length === 2 && a1.fx[0][0] === "blur" && !a1.fx[0][2] && a1.fx[1][0] === "grain" && a1.fx[1][2], "kliknięcie „Vintage Polaroid”: kolory według przepisu + efekt stylu; własny efekt klipu zostaje", a1);
   const on = await ve.evaluate(() => { const b = document.querySelector('#insp .lkgrid button.on'); const h = [...document.querySelectorAll("#insp .ih")].find(h => /^Gotowe style/.test(h.textContent.trim())); return { on: b && b.dataset.look, sum: h.textContent }; });
-  c.ok(on.on === "warmglow" && /Warm Glow/.test(on.sum), "wybrany styl jest zaznaczony i widać go w nagłówku sekcji", on);
+  c.ok(on.on === "polaroid" && /Vintage Polaroid/.test(on.sum), "wybrany styl jest zaznaczony i widać go w nagłówku sekcji", on);
   // 2. zamiana stylu podmienia efekty stylu, 3. „Bez stylu”
   await otworz(); await ve.click('#insp .lkgrid button[data-look="noir"]'); await P.waitForTimeout(150);
   const a2 = await g(ids.v[0]);
-  c.ok(a2.look === "noir" && a2.cc.sat === -100 && a2.cc.tmp === 0 && a2.fx.map(f => f[0]).join() === "blur,grain,vignette", "zamiana na „Noir”: efekty poprzedniego stylu znikają, nowe wchodzą, kolory od nowa", a2);
+  c.ok(a2.look === "noir" && a2.cc.sat === -100 && a2.cc.tmp === 0 && a2.cc.shd === 0 && a2.cc.blk === 0 && a2.fx.map(f => f[0]).join() === "blur,grain,vignette", "zamiana na „Noir”: efekty poprzedniego stylu znikają, nowe wchodzą, kolory od nowa", a2);
   await otworz(); await ve.click('#insp .lkgrid button[data-look=""]'); await P.waitForTimeout(150);
   const a3 = await g(ids.v[0]);
   c.ok(a3.look === "" && a3.cc.sat === 0 && a3.cc.con === 0 && a3.fx.length === 1 && a3.fx[0][0] === "blur", "„Bez stylu”: kolory wyzerowane, efekty stylu usunięte, własny efekt zostaje", a3);
   // 4. kilka klipów naraz, jedno cofnięcie
-  const m = await ve.evaluate(ids => { VE.select(ids.v); const n = VE.applyStyle(ids.v.map(VE.clipById), "polaroid"); const l1 = ids.v.map(id => VE.clipById(id).look); VE.undo(); const l2 = ids.v.map(id => VE.clipById(id).look || ""); const au = VE.applyStyle([VE.clipById(ids.a)], "noir"); return { n, l1, l2, au }; }, ids);
-  c.ok(m.n === 2 && m.l1.join() === "polaroid,polaroid" && m.l2.join() === "," && m.au === 0, "styl na kilka klipów naraz, jedno Ctrl+Z; klip audio pomijany", m);
+  const m = await ve.evaluate(ids => { VE.select(ids.v); const n = VE.applyStyle(ids.v.map(VE.clipById), "lata90"); const l1 = ids.v.map(id => VE.clipById(id).look); VE.undo(); const l2 = ids.v.map(id => VE.clipById(id).look || ""); const au = VE.applyStyle([VE.clipById(ids.a)], "noir"); return { n, l1, l2, au }; }, ids);
+  c.ok(m.n === 2 && m.l1.join() === "lata90,lata90" && m.l2.join() === "," && m.au === 0, "styl na kilka klipów naraz, jedno Ctrl+Z; klip audio pomijany", m);
   // 5. zapis / odczyt
   const rt = await ve.evaluate(ids => { VE.applyStyle([VE.clipById(ids.v[0])], "vhs"); const w = JSON.parse(JSON.stringify(VE.wrap())); const p2 = VE.sanitize(w), q = p2.clips.find(c => c.look); w.project.clips.forEach(c => { if (c.look) c.look = "<zły id>"; }); const p3 = VE.sanitize(w); VE.undo(); return { look: q && q.look, lk: q && q.fx.filter(f => f.lk).length, bad: p3.clips.filter(c => c.look).length }; }, ids);
-  c.ok(rt.look === "vhs" && rt.lk === 3 && rt.bad === 0, "zapis / odczyt projektu zachowuje styl; błędna nazwa stylu jest odrzucana", rt);
+  c.ok(rt.look === "vhs" && rt.lk === 2 && rt.bad === 0, "zapis / odczyt projektu zachowuje styl; błędna nazwa stylu jest odrzucana", rt);
   // 6. każdy styl zmienia obraz; tablica podglądów do obejrzenia
   const sheet = await ve.evaluate(async ids => {
-    const cl = VE.clipById(ids.v[0]); cl.fx = []; const W = 320, Hh = 180, cols = 4, L = [["", "Bez stylu"], ...VE.LOOKS.map(x => [x[0], x[1]])], rows = Math.ceil(L.length / cols);
+    const cl = VE.clipById(ids.v[0]); cl.fx = []; const W = 320, Hh = 180, cols = 5, L = [["", "Bez stylu"], ...VE.LOOKS.map(x => [x[0], x[1]])], rows = Math.ceil(L.length / cols);
     const S = document.createElement("canvas"); S.width = cols * W; S.height = rows * (Hh + 22); const sg = S.getContext("2d"); sg.fillStyle = "#111"; sg.fillRect(0, 0, S.width, S.height); sg.font = "14px Arial"; sg.textBaseline = "middle";
     const one = document.createElement("canvas"); one.width = W; one.height = Hh; const og = one.getContext("2d", { willReadFrequently: true }); let base = null; const out = [];
     for (let i = 0; i < L.length; i++) {

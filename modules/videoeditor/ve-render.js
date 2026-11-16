@@ -213,12 +213,14 @@ function ccFilter(cc){
  return f.length?f.join(" "):"none";
 }
 R.ccFilter=ccFilter;
-const hasCC=cc=>cc.bri||cc.con||cc.sat||cc.hue||cc.tmp;
+const GK=["exp","bril","hil","shd","blk","vib","tin","def","shp"]; // rozszerzona korekcja: filtr SVG (ve-kolor.js)
+const hasCC=cc=>cc.bri||cc.con||cc.sat||cc.hue||cc.tmp||(VE.GRADE&&VE.GRADE.has(cc));
 function drawMedia(g,c,tm,W,H,pool){
  const src=SRC(c,pool);if(!src||!src.w||!src.h)return;
  const t=c.tf;
  const kcl=VE.val(c,"cl",tm),kct=VE.val(c,"ct",tm),kcr=VE.val(c,"cr",tm),kcb=VE.val(c,"cb",tm);
  const cc={bri:VE.val(c,"bri",tm),con:VE.val(c,"con",tm),sat:VE.val(c,"sat",tm),hue:VE.val(c,"hue",tm),tmp:VE.val(c,"tmp",tm)};
+ for(const k of GK)cc[k]=VE.val(c,k,tm)||0;
  const sx=kcl*src.w,sy=kct*src.h,sw=Math.max(2,(1-kcl-kcr)*src.w),sh=Math.max(2,(1-kct-kcb)*src.h);
  let dw,dh;
  if(t.fit==="stretch"){dw=W;dh=H}
@@ -232,7 +234,9 @@ function drawMedia(g,c,tm,W,H,pool){
   const bw=Math.max(2,Math.min(4096,Math.round(dw))),bh=Math.max(2,Math.min(4096,Math.round(dh)));
   sz(SC,bw,bh);const s=SC.getContext("2d");
   s.setTransform(1,0,0,1,0,0);s.globalAlpha=1;s.globalCompositeOperation="copy";s.filter="none";s.fillStyle="rgba(0,0,0,0)";s.fillRect(0,0,bw,bh);s.globalCompositeOperation="source-over";
-  s.filter=ccFilter(cc);s.drawImage(src.img,sx,sy,sw,sh,0,0,bw,bh);s.filter="none";
+  {const a=ccFilter(cc),b=VE.GRADE?VE.GRADE.filter(cc):"";s.filter=b?(a==="none"?b:a+" "+b):a}
+  s.drawImage(src.img,sx,sy,sw,sh,0,0,bw,bh);s.filter="none";
+  if(VE.GRADE&&VE.GRADE.hasUsm(cc))VE.GRADE.usm(SC,bw,bh,cc); // wyrazistość / ostrość: zależą od wysokości obrazu klipu, więc podgląd = eksport
   if(cc.tmp){const k=Math.abs(cc.tmp)/100*.32;s.globalCompositeOperation="source-atop";s.globalAlpha=1;s.fillStyle=cc.tmp>0?`rgba(255,150,40,${k})`:`rgba(60,140,255,${k})`;s.fillRect(0,0,bw,bh);s.globalCompositeOperation="source-over"}
   c.fx.forEach((f,i)=>{if(f.off)return;FX.fxApply(s,{type:f.type,col:f.col,p:f.p,s:c.s,d:c.d},i<8?VE.val(c,"fa"+i,tm):f.amt,tm,bw,bh)});
   g.drawImage(SC,0,0,bw,bh,-dw/2,-dh/2,dw,dh);

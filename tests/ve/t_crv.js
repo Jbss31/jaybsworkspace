@@ -7,7 +7,7 @@ const H = require("./harness"), fs = require("fs");
   // 1. otwarcie przyciskiem „Krzywe”
   await ve.click("#bcrv"); await P.waitForTimeout(250);
   let st = await ve.evaluate(() => ({ on: VE.CRV.on, cid: VE.CRV.cid, key: VE.CRV.key, vis: getComputedStyle(document.getElementById("crv")).display, opts: [...document.querySelectorAll("#crvp option")].map(o => o.value) }));
-  c.ok(st.on && st.cid === cid && st.vis !== "none" && st.opts.includes("alpha") && st.opts.length === 15 && st.opts.includes("vol") && !st.opts.includes("fa0"), "Krzywe: pasek otwarty dla zaznaczonego klipu, 15 parametrów (14 obrazu + Głośność; siła efektu tylko dla istniejących efektów - seria C2)", st);
+  c.ok(st.on && st.cid === cid && st.vis !== "none" && st.opts.includes("alpha") && st.opts.length === 24 && st.opts.includes("vol") && st.opts.includes("shp") && !st.opts.includes("fa0"), "Krzywe: pasek otwarty dla zaznaczonego klipu, 24 parametry (23 obrazu, w tym 9 nowych suwaków koloru, + Głośność; siła efektu tylko dla istniejących efektów - seria C2)", st);
   await ve.selectOption("#crvp", "alpha"); await P.waitForTimeout(100);
   const cb = await H.box(ve, "#crvc");
   const px = async (t, v) => { const p = await ve.evaluate(([t, v]) => VE.CRV.toPx(t, v), [t, v]); return [cb.x + p[0], cb.y + p[1]]; };

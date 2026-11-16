@@ -550,5 +550,20 @@ JI18N.add("en",{
 "Noir (czarno-biały)":"Noir (black & white)",
 "Kino":"Cinema",
 "Chłodny błękit":"Cool blue",
-"Styl ustawia kolory i dodaje swoje efekty (zamiana stylu podmienia je; własne efekty klipu zostają). Potem możesz wszystko poprawić w sekcjach „Kolor” i „Efekty klipu”.":"A look sets the colours and adds its own effects (switching looks replaces them; the clip's own effects stay). You can then fine-tune everything in “Colour” and “Clip effects”."
+"Styl ustawia kolory i dodaje swoje efekty (zamiana stylu podmienia je; własne efekty klipu zostają). Potem możesz wszystko poprawić w sekcjach „Kolor” i „Efekty klipu”.":"A look sets the colours and adds its own effects (switching looks replaces them; the clip's own effects stay). You can then fine-tune everything in “Colour” and “Clip effects”.",
+// rozszerzona korekcja kolorów, przyciski LFO (2026-11-16)
+"Ekspozycja":"Exposure",
+"Brylancja":"Brilliance",
+"Światła":"Highlights",
+"Cienie":"Shadows",
+"Punkt czerni":"Black point",
+"Jaskrawość":"Vibrance",
+"Tinta":"Tint",
+"Wyrazistość":"Definition",
+"Ostrość":"Sharpness",
+"Nazwy po angielsku: Exposure, Brilliance, Highlights, Shadows, Contrast, Brightness, Black Point, Saturation, Vibrance, Warmth, Tint, Sharpness, Definition.":"Same order as in the Photos app: Exposure, Brilliance, Highlights, Shadows, Contrast, Brightness, Black Point, Saturation, Vibrance, Warmth, Tint, Sharpness, Definition.",
+"♪ LFO / rytm…":"♪ LFO / rhythm…",
+"Automatyka z rytmu (jak LFO): puls, fala, schody, piła albo losowo — wstawia klatki kluczowe na beatach dla wybranego parametru":"Rhythm automation (like an LFO): pulse, wave, steps, saw or random — inserts keyframes on the beats for the selected parameter",
+"Automatyka z rytmu (jak LFO): puls, fala, schody… na beatach — dla tego suwaka":"Rhythm automation (like an LFO): pulse, wave, steps… on the beats — for this slider",
+"Zaznacz klip i wybierz parametr — wtedy wstawię automatykę z rytmu.":"Select a clip and choose a parameter — then rhythm automation can be inserted."
 },"pl");
