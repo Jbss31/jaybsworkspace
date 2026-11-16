@@ -6,7 +6,7 @@
 > Praca nad Video Editorem wznowiona 2026-11-06 (etap 27: eksport GIF). Zacznij od sekcji 0 i sekcji 7 („Foldery i gałęzie”).
 > Sekcje 0–10: Video Editor (gałąź `video-editor`); sekcja 11: MIDI Extractor; sekcja 12: Image Converter (obie z `main`).
 
-## 0. Stan bieżący (2026-11-15)
+## 0. Stan bieżący (2026-11-16)
 
 **Seria A3 = eksport „profesjonalny” (plan ZAAKCEPTOWANY 2026-11-09: „Akceptuje”; powtórzone 2026-11-12).** Kroki:
 - **0 — testy na komputerze użytkownika** (Windows, prawdziwy Electron, jego karta graficzna; decyzja z 2026-11-06 19:52, wcześniej niewdrożona) —
@@ -386,6 +386,16 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
   (360 / 240 px, `VZ.pvLevel`) działa bez zmian na stopniu 0. Zapas klatek = 2 s niezależnie od kl./s. `VZ.tierMax = 0` wyłącza stopnie.
   (c) Klatka Visualizera+ jest wgrywana do podglądu raz, a nie przy każdym odświeżeniu ekranu (osobne płótno na klip, `CVS`).
   W chmurze (2 rdzenie, bez karty): obciążenie 480 px 15–55 %, 640 px 30–90 % — liczby z komputera użytkownika dopiero po `npm run test:ve`.
+- Etap 46 — W PRZYGOTOWANIU (2026-11-16; użytkownik: „Tak dodaj brakujące suwaki, zrobiłem testy już”). Test u użytkownika etapów 44–45:
+  **309 OK, 0 BŁĄD** (7,7 min). Nowe suwaki koloru (światła, cienie, punkt czerni, ekspozycja, vibrance, odcień, ostrość) to zmiana renderu →
+  **plan wysłany 2026-11-16, czeka na akceptację i na pomiar**. Stan dziś: kolory klipu liczy filtr CSS płótna 2D (`ccFilter` w `ve-render.js`:
+  brightness / contrast / saturate / hue-rotate) + nakładka temperatury. Sprawdzone w chmurze: `ctx.filter="url(#id)"` z filtrem SVG działa
+  na płótnie. Dodany test-pomiar `t_kolor_pomiar` (niczego w programie nie zmienia): czas na klatkę dla drogi A (filtr SVG: krzywe tonalne
+  `feComponentTransfer`, macierz `feColorMatrix`, ostrość `feConvolveMatrix`) i drogi B (osobny krok WebGL). W chmurze (bez karty graficznej,
+  1080p): filtr CSS dziś 30 ms, krzywe + macierz SVG 23 ms (czyli tyle co dziś), ostrość SVG 251 ms (bardzo drogo), WebGL 130 ms (programowy)
+  — liczby z karty użytkownika zdecydują o drodze. Plan: 1) pomiar u użytkownika; 2) suwaki bez ostrości drogą A, jeśli krzywe + macierz
+  kosztują ≤ ok. 2 ms przy 1080p (inaczej droga B); 3) ostrość tą drogą, która wyjdzie tanio, albo wcale; 4) style przepisane według
+  przepisów ze zrzutów użytkownika; podgląd i eksport tą samą drogą (jeden kod), stare projekty bez zmian wyglądu (nowe pola = 0).
 - Etap 45 (2026-11-15; użytkownik: „jak klikam na jakikolwiek klip na timelinie to pasek po boku skacze, do tego dodaj jakieś color presety czy
   jakieś ogolnie cool aesthetic templaty już gotowe [zrzuty przepisów na filtry z aplikacji Zdjęcia iPhone'a] … żeby się dało ustawić jednym
   kliknięciem … moje testy ręczne wyszły w porządku, a automatycznych na ten etap nie puściłem. Tak przeciaganie sciezek myszą też chcę.”)
@@ -874,6 +884,7 @@ Cel: Claude testuje sam, użytkownik sprawdza tylko na końcu serii zmian.
 | 2026-11-15 | 43 | `modules/videoeditor/ve-publ.js` (nowy), `ve-render.js`, `ve-core.js`, `ve-fx.js`, `ve-ops.js`, `ve-insp.js`, `ve-app.js`, `ve-seria.js`, `index.html`, `main.js`, `hub/index.html`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_postep.js` i `t_publ.js` (nowe), `harness.js`, `run.js`, `run.sh`, `PROJEKT.md` | Seria E: pasek postępu + licznik czasu, klatka jako obraz, opis na YouTube i miniatura w Serii. |
 | 2026-11-15 | 44 | `modules/videoeditor/ve-styl.js` (nowy), `ve-app.js`, `ve-insp.js`, `index.html`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_styl.js` (nowy), `run.js`, `run.sh`, `PROJEKT.md` | Seria F: kopiuj / wklej wygląd, presety efektów, ostatnie projekty. |
 | 2026-11-15 | 45 | `modules/videoeditor/ve-styl.js`, `ve-insp.js`, `ve-core.js`, `ve-tl.js`, `ve-ops.js`, `index.html`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_style.js` (nowy), `run.js`, `run.sh`, `PROJEKT.md` | Panel boczny nie skacze; gotowe style obrazu (16); przeciąganie ścieżek myszą. |
+| 2026-11-16 | 46 (pomiar) | `tests/ve/t_kolor_pomiar.js` (nowy), `run.js`, `run.sh`, `PROJEKT.md` | Pomiar kosztu nowych suwaków koloru (filtr SVG / WebGL) — bez zmian w programie. |
 | 2026-11-07 | 33 | `modules/videoeditor/ve-kdr.js`, `ve-kln.js`, `ve-rytm.js` (nowe), `ve-crv.js`, `ve-tl.js`, `ve-core.js`, `ve-app.js`, `ve-insp.js`, `ve-render.js`, `index.html`, `converter/video.js`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_szuflada.js`, `t_linia.js`, `t_krzywe2.js`, `t_rytm.js` (nowe), `t_crv.js`, `t_scen.js`, `run.sh`, `PROJEKT.md` | Seria C: szuflada, linia na klipie, głośność z klatkami, edytor krzywych 2.0, automatyka z rytmu; poprawka podglądu po przewinięciu. |
 
 ## 10. Zmiany we wspólnych plikach
