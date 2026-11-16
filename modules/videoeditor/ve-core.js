@@ -47,7 +47,7 @@ VE.overlaps=overlaps;
 
 /* ---------- klipy ---------- */
 const TF0=()=>({x:.5,y:.5,sc:1,rot:0,alpha:1,cl:0,ct:0,cr:0,cb:0,fit:"fit"});
-const CC0=()=>({bri:0,con:0,sat:0,hue:0,tmp:0});
+const CC0=()=>({bri:0,con:0,sat:0,hue:0,tmp:0,exp:0,bril:0,hil:0,shd:0,blk:0,vib:0,tin:0,def:0,shp:0}); // od exp: rozszerzona korekcja (ve-kolor.js, 2026-11-16)
 VE.TF0=TF0;VE.CC0=CC0;
 function mkClip(k,tr,s,d,extra){
  const c={id:uid(),k,tr,s,d,a:"",in:0,speed:1,rev:false,freeze:false,vol:1,mute:false,fi:0,fo:0,aud:false,tf:TF0(),kf:{},cc:CC0(),fx:[],grp:"",name:""};
@@ -62,16 +62,21 @@ Object.assign(VE,{mkClip,mkText,mkFxClip,mkSolid});
 const KFD={
  media:[["x","Pozycja X",-1,2,.002],["y","Pozycja Y",-1,2,.002],["sc","Skala",.02,8,.005],["rot","Obrót",-720,720,.5],["alpha","Krycie",0,1,.01],
   ["bri","Jasność",-100,100,1],["con","Kontrast",-100,100,1],["sat","Nasycenie",-100,100,1],["hue","Odcień",-180,180,1],["tmp","Temperatura",-100,100,1],
+  ["exp","Ekspozycja",-100,100,1],["bril","Brylancja",-100,100,1],["hil","Światła",-100,100,1],["shd","Cienie",-100,100,1],["blk","Punkt czerni",-100,100,1],
+  ["vib","Jaskrawość",-100,100,1],["tin","Tinta",-100,100,1],["def","Wyrazistość",0,100,1],["shp","Ostrość",0,100,1],
   ["cl","Kadr: lewo",0,.9,.005],["ct","Kadr: góra",0,.9,.005],["cr","Kadr: prawo",0,.9,.005],["cb","Kadr: dół",0,.9,.005],
-  ...[0,1,2,3,4,5,6,7].map(i=>["fa"+i,"Siła efektu "+(i+1),0,1,.01])],
+  ...[0,1,2,3,4,5,6,7].map(i=>["fa"+i,"Siła efektu "+(i+1),0,1,.01]),["vol","Głośność",0,4,.01]],
  text:[["alpha","Krycie",0,1,.01],["size","Rozmiar",.02,.6,.005],["x","X",0,1,.005],["y","Y",0,1,.005],["rot","Obrót",-180,180,1],["pulse","Puls na beat",0,1,.01]],
- fx:[["amt","Siła",0,1,.01],["p_hue","Odcień",-180,180,1],["p_sat","Nasycenie",0,300,1],["p_con","Kontrast",50,200,1],["p_bri","Jasność",50,200,1]],audio:[]};
-const CCK=new Set(["bri","con","sat","hue","tmp"]),CRK=new Set(["cl","ct","cr","cb"]);
+ fx:[["amt","Siła",0,1,.01],["p_hue","Odcień",-180,180,1],["p_sat","Nasycenie",0,300,1],["p_con","Kontrast",50,200,1],["p_bri","Jasność",50,200,1]],audio:[["vol","Głośność",0,4,.01]]};
+const CCK=new Set(["bri","con","sat","hue","tmp","exp","bril","hil","shd","blk","vib","tin","def","shp"]),CRK=new Set(["cl","ct","cr","cb"]);
 VE.faIdx=key=>/^fa[0-7]$/.test(key)?+key[2]:-1;
 VE.KFD=KFD;
 const kindGroup=c=>c.k==="text"?"text":c.k==="fx"?"fx":c.k==="audio"?"audio":"media";
 VE.kindGroup=kindGroup;
+// parametry z klatkami dostępne dla klipu (głośność tylko dla klipów z dźwiękiem: audio i wideo)
+VE.kfDefs=c=>(KFD[kindGroup(c)]||[]).filter(d=>{if(d[0]==="vol")return c.k==="audio"||c.k==="video";const i=VE.faIdx(d[0]);return i<0||!!(c.fx&&c.fx[i])||!!(c.kf&&c.kf[d[0]]&&c.kf[d[0]].length)}); // siła efektu tylko dla istniejących efektów
 function baseVal(c,key){
+ if(key==="vol")return c.vol;
  if(c.k==="fx"){return key==="amt"?c.amt:key.startsWith("p_")?(c.p&&c.p[key.slice(2)]):c[key]}
  if(c.k==="text")return c[key];
  if(CCK.has(key))return c.cc[key];
@@ -80,6 +85,7 @@ function baseVal(c,key){
  const t=c.tf;return key==="sc"?t.sc:key==="x"?t.x:key==="y"?t.y:key==="rot"?t.rot:t.alpha;
 }
 function setBase(c,key,v){
+ if(key==="vol"){c.vol=v;return}
  if(c.k==="text"){c[key]=v;return}
  if(c.k==="fx"){if(key==="amt")c.amt=v;else if(key.startsWith("p_")){c.p=c.p||{};c.p[key.slice(2)]=v}return}
  if(CCK.has(key)){c.cc[key]=v;return}if(CRK.has(key)){c.tf[key]=v;return}
@@ -93,6 +99,8 @@ function kfRange(c,key){const g=kindGroup(c),m=KFR[g]||(KFR[g]=Object.fromEntrie
 VE.val=(c,key,tm)=>{const a=c.kf&&c.kf[key];const v=FX.iv(c,key,baseVal(c,key),tm);if(a&&a.length){const r=kfRange(c,key);if(r)return v<r[0]?r[0]:v>r[1]?r[1]:v}return v};
 // klip-warstwa korekcyjna: parametry p z automatyzacja (p_*) policzone dla czasu tm; bez automatyzacji zwraca sam klip
 // po usunieciu efektu o indeksie i: jego klucze fa<i> znikaja, wyzsze przesuwaja sie o jeden w dol
+// zamiana kolejności dwóch efektów klipu razem z klatkami ich siły (fa0..fa7)
+VE.fxSwap=(c,i,j)=>{if(!c.fx[i]||!c.fx[j])return;[c.fx[i],c.fx[j]]=[c.fx[j],c.fx[i]];const a="fa"+i,b="fa"+j,ka=c.kf[a],kb=c.kf[b];delete c.kf[a];delete c.kf[b];if(kb&&i<8)c.kf[a]=kb;if(ka&&j<8)c.kf[b]=ka};
 VE.fxKfShift=(c,i)=>{for(let k=i;k<8;k++){const nk="fa"+(k+1),ck="fa"+k;if(c.kf[nk])c.kf[ck]=c.kf[nk];else delete c.kf[ck]}};
 VE.fxEval=(c,tm)=>{if(!c.kf)return c;let p=null;for(const k in c.kf){if(k.startsWith("p_")&&c.kf[k].length){p=p||{...c.p};p[k.slice(2)]=VE.val(c,k,tm)}}return p?{type:c.type,col:c.col,s:c.s,d:c.d,p}:c};
 function kfIndexAt(c,key,rel){const a=c.kf[key];if(!a)return -1;return a.findIndex(q=>Math.abs(q.t-rel)<1/(P().fps*2))}
@@ -131,6 +139,20 @@ VE.expand=ids=>{
 /* ---------- przejscia ---------- */
 VE.transBetween=(a,b)=>P().trans.find(t=>t.a===a.id&&t.b===b.id);
 const canTrans=c=>c.k!=="audio"&&c.k!=="fx";
+/* ---------- narastanie / zanikanie OBRAZU klipu (vfi / vfo, sekundy osi; niezależne od fade'ów dźwięku fi / fo) ----------
+   Krycie całej warstwy rośnie liniowo 0→1 przez vfi s od początku i maleje 1→0 przez vfo s przed końcem (podgląd i eksport).
+   Przejście między klipami na RÓŻNYCH ścieżkach = narastanie (albo zanikanie) górnego klipu na długość zakładki (przenikanie). */
+VE.vfade=(c,tm)=>{
+ const fi=c.vfi||0,fo=c.vfo||0;if(!(fi>0||fo>0))return 1;
+ let m=1;const r=tm-c.s,rem=c.s+c.d-tm;
+ if(fi>0&&r<fi)m*=clamp(r/fi,0,1);
+ if(fo>0&&rem<fo)m*=clamp(rem/fo,0,1);
+ return m;
+};
+VE.fixVfade=c=>{ // po zmianie długości: narastanie + zanikanie nie dłuższe niż klip
+ if(!(c.vfi>0||c.vfo>0))return;
+ const d=c.d;c.vfi=clamp(c.vfi||0,0,d);c.vfo=clamp(c.vfo||0,0,d-c.vfi);
+};
 VE.canTrans=canTrans;
 VE.nextAdj=c=>{if(!canTrans(c))return null;const L=trackClips(c.tr);for(const x of L)if(x!==c&&Math.abs(x.s-endOf(c))<.02&&canTrans(x))return x;return null};
 VE.prevAdj=c=>{if(!canTrans(c))return null;const L=trackClips(c.tr);for(const x of L)if(x!==c&&Math.abs(endOf(x)-c.s)<.02&&canTrans(x))return x;return null};
@@ -179,7 +201,7 @@ function splitOne(c,tm){
  }
  cloneKfSplit(c,r,rel);
  c.d=rel;
- r.fi=0;c.fo=0;r.name=c.name;
+ r.fi=0;c.fo=0;r.vfi=0;c.vfo=0;r.name=c.name; // po podziale: narastanie zostaje na lewej części, zanikanie na prawej
  return r;
 }
 VE.splitAt=(ids,tm)=>{
@@ -216,13 +238,13 @@ VE.trimStart=(c,ns)=>{
  ns=clamp(ns,Math.max(0,lo),e-minD());const delta=ns-c.s;if(Math.abs(delta)<1e-9)return false;
  if(c.k==="video"||c.k==="audio"){if(!c.rev&&!c.freeze)c.in+=delta*c.speed}
  for(const k in c.kf)for(const q of c.kf[k])q.t-=delta;
- c.s=ns;c.d=e-ns;return true;
+ c.s=ns;c.d=e-ns;VE.fixVfade(c);return true;
 };
 VE.trimEnd=(c,ne)=>{
  const hi=endOf(c)+maxExtendEnd(c);
  ne=clamp(ne,c.s+minD(),hi);const nd=ne-c.s,delta=nd-c.d;if(Math.abs(delta)<1e-9)return false;
  if((c.k==="video"||c.k==="audio")&&c.rev&&!c.freeze)c.in-=delta*c.speed;
- c.d=nd;return true;
+ c.d=nd;VE.fixVfade(c);return true;
 };
 
 /* ---------- usuwanie ---------- */
@@ -250,7 +272,7 @@ VE.setSpeed=(c,sp)=>{
  const nxt=P().clips.filter(x=>x.tr===c.tr&&x!==c&&x.s>=endOf(c)-EPS).sort((a,b)=>a.s-b.s)[0];
  if(nxt&&c.s+nd>nxt.s+EPS){nd=nxt.s-c.s;if(nd<minD())return false;sp=srcLen/nd;sp=clamp(sp,.25,4);nd=srcLen/sp;if(c.s+nd>nxt.s+EPS)return false}
  const k=nd/c.d;for(const key in c.kf)for(const q of c.kf[key])q.t*=k;
- c.speed=sp;c.d=nd;return true;
+ c.speed=sp;c.d=nd;VE.fixVfade(c);return true;
 };
 VE.freezeFrame=(c,tm)=>{ // wstawia klatke stopu o dlugosci 2 s w miejscu kursora (dzieli klip)
  if(c.k!=="video"||tm<=c.s+minD()||tm>=endOf(c)-minD())return null;
@@ -290,6 +312,18 @@ VE.rebuildBeats=()=>{
   for(const h of a.an.hits)if(h>=lo&&h<hi)out.push(c.s+(h-c.in)/c.speed);
  }
  out.sort((x,y)=>x-y);VE.beats=out;FX.beats=out;
+ // siatka tempa (BPM) z klipów z dźwiękiem: linie beatów i taktów na osi (bar = pierwszy beat taktu)
+ const gr=[];
+ // seria UI, etap 3: gdy na osi jest plik audio z tempem (bit), siatka tylko z plików audio - dźwięk filmów (mowa, szum) dawał drugą, przypadkową siatkę
+ const audible=c=>{if(c.mute)return false;const tr=VE.trk&&VE.trk(c.tr);return!(tr&&tr.mute)};
+ const isBit=c=>c.k==="audio"&&asset(c)&&asset(c).kind==="audio"; // plik audio (nie dźwięk odłączony od filmu)
+ const onlyA=P().clips.some(c=>isBit(c)&&audible(c)&&asset(c).an&&asset(c).an.gridP);
+ const use=c=>onlyA?isBit(c):(c.k==="audio"||(c.k==="video"&&c.aud));
+ for(const c of P().clips){if(c.mute||!use(c))continue;const tr=VE.trk&&VE.trk(c.tr);if(tr&&tr.mute)continue;for(const q of VE.gridTimes(c))if(q.t>=c.s-1e-6&&q.t<=c.s+c.d+1e-6)gr.push({t:q.t,bar:q.bar,p:(asset(c).an.gridP||.5)/(c.speed||1)})}
+ gr.sort((x,y)=>x.t-y.t);VE.grid=gr;
+ // tempo do paska stanu: najdłuższy klip z siatką
+ let best=null;for(const c of P().clips){if(!audible(c)||!use(c))continue;const a=asset(c);if(a&&a.an&&a.an.gridP&&(!best||c.d>best.c.d))best={c,a}}
+ VE.gridInfo=best?{bpm:60/best.a.an.gridP*(best.c.speed||1),name:best.c.name||best.a.name}:null;
 };
 // siatka bitu (BPM) dla klipu
 VE.gridTimes=(c)=>{
@@ -300,13 +334,31 @@ VE.gridTimes=(c)=>{
 };
 
 /* ---------- elementy audio klipow do eksportu ---------- */
+// obwiednia głośności klipu na odcinku osi [s,e]: punkty [czas od s, wzmocnienie]; odcinki liniowe dokładnie, skokowe jako schodek,
+// gładkie / Bézier próbkowane co ≤ 40 ms (między punktami ffmpeg i tak łączy liniowo)
+function volEnv(c,s,e){
+ const a=c.kf.vol,ts=[s];for(const q of a){const t=c.s+q.t;if(t>s+1e-6&&t<e-1e-6)ts.push(t)}ts.push(e);
+ const pts=[],v=t=>clamp(VE.val(c,"vol",t),0,4);
+ const add=(t,g)=>{const x=Math.max(0,+(t-s).toFixed(5)),y=+g.toFixed(5),L=pts[pts.length-1];if(L&&x<L[0])return;if(L&&x===L[0]){L[1]=y;return}pts.push([x,y])};
+ for(let i=0;i<ts.length-1;i++){
+  const A=ts[i],B=ts[i+1],mid=(A+B)/2-c.s;let k=-1;for(let j=0;j<a.length;j++)if(a[j].t<=mid)k=j;
+  const q=k>=0?a[k]:null,last=k===a.length-1;
+  if(q&&q.e==="h"&&!last){add(A,v(A));add(Math.max(A,B-1e-3),v(A));continue}
+  const n=!q||last||q.e==="l"?1:Math.max(2,Math.min(60,Math.ceil((B-A)/.04)));
+  for(let j=0;j<n;j++){const t=A+(B-A)*j/n;add(t,v(t))}
+ }
+ add(e,v(Math.max(s,e-1e-6)));
+ if(pts.length<2)pts.push([+(e-s).toFixed(5),pts[0]?pts[0][1]:1]);
+ return pts.length>4000?pts.filter((p,i)=>i%Math.ceil(pts.length/3999)===0||i===pts.length-1):pts;
+}
+VE.volEnv=volEnv;
 // zwraca liste klipow audio (z wartosciami wzgledem zakresu eksportu [r0,r1])
 VE.audioItems=(r0,r1)=>{
  const out=[],p=P();
  const anySolo=false;
  for(const c of p.clips){
   if(c.k!=="audio"&&!(c.k==="video"&&c.aud))continue;
-  const tr=trk(c.tr);if(!tr||tr.mute)continue;if(c.mute||c.vol<=0)continue;
+  const tr=trk(c.tr);if(!tr||tr.mute)continue;const kv=c.kf&&c.kf.vol&&c.kf.vol.length;if(c.mute||(!kv&&c.vol<=0))continue;
   const a=asset(c);if(!a||!a.path||!a.hasA)continue;
   const s=Math.max(c.s,r0),e=Math.min(endOf(c),r1);if(e-s<.005)continue;
   const it={path:a.path,in:0,d:e-s,at:s-r0,speed:c.speed,vol:clamp(c.vol,0,4),fi:0,fo:0,rev:!!c.rev};
@@ -317,6 +369,7 @@ VE.audioItems=(r0,r1)=>{
   const fi=Math.min(c.fi,c.d),fo=Math.min(c.fo,c.d);
   if(fi>0){const end=c.s+fi;it.fi=clamp(end-s,0,e-s)}
   if(fo>0){const st=endOf(c)-fo;it.fo=clamp(e-st,0,e-s)}
+  if(kv){it.vol=1;it.env=volEnv(c,s,e)} // automatyka głośności (seria C2): obwiednia w czasie pliku wynikowego
   out.push(it);
  }
  return out;
@@ -368,8 +421,9 @@ VE.sanitize=function(o){
   out.assets.push({id:a.id,name:String(a.name||"plik").slice(0,200),kind:["video","audio","image"].includes(a.kind)?a.kind:"video",dur:numIn(a.dur,0,0,360000),w:numIn(a.w,0,0,20000)|0,h:numIn(a.h,0,0,20000)|0,fps:numIn(a.fps,0,0,1000),hasA:!!a.hasA,hasV:!!a.hasV,size:numIn(a.size,0,0,1e13),path:typeof a.path==="string"?a.path.slice(0,1000):""});
  }
  const cids=new Map(),gmap=new Map();
- if(Array.isArray(p.clips))for(const c of p.clips.slice(0,5000)){
+ if(Array.isArray(p.clips))for(let c of p.clips.slice(0,5000)){
   if(!c||!KINDS.includes(c.k)||!tmap.has(c.tr)&&!out.tracks.some(t=>t.id===c.tr))continue;
+  if(c.k==="viz")c=vizToViz2(c); // prosty Visualizer usunięty (2026-11-12): stare projekty dostają Visualizer+ o podobnym wyglądzie
   const trId=tmap.get(c.tr)||c.tr,tr=out.tracks.find(t=>t.id===trId);if(!tr)continue;
   if((c.k==="audio")!==(tr.k==="a"))continue;
   if((c.k==="video"||c.k==="audio"||c.k==="image")&&!aids.has(c.a))continue;
@@ -381,13 +435,18 @@ VE.sanitize=function(o){
   if(c.k==="viz2")n.a=(typeof c.a==="string"&&/^[\w-]{1,24}$/.test(c.a)&&!c.a.startsWith("__"))?c.a:"";
   n.in=numIn(c.in,0,0,360000);n.speed=numIn(c.speed,1,.25,4);n.rev=!!c.rev;n.freeze=!!c.freeze;
   n.vol=numIn(c.vol,1,0,4);n.mute=!!c.mute;n.fi=numIn(c.fi,0,0,600);n.fo=numIn(c.fo,0,0,600);n.aud=!!c.aud;
+  if(c.beat===true&&c.k==="audio")n.beat=true;if(c.cover===true&&c.k==="image")n.cover=true; // eksport seryjny: klip podmieniany (bit / okładka)
+  if(c.vfi>0||c.vfo>0){n.vfi=numIn(c.vfi,0,0,600);n.vfo=numIn(c.vfo,0,0,600);VE.fixVfade(n)} // narastanie / zanikanie obrazu (tylko gdy ustawione)
   if(c.tf&&typeof c.tf==="object"){const t=n.tf;t.x=numIn(c.tf.x,.5,-2,3);t.y=numIn(c.tf.y,.5,-2,3);t.sc=numIn(c.tf.sc,1,.02,8);t.rot=numIn(c.tf.rot,0,-720,720);t.alpha=numIn(c.tf.alpha,1,0,1);
    for(const k of["cl","ct","cr","cb"])t[k]=numIn(c.tf[k],0,0,.9);if(t.cl+t.cr>.95){t.cl=t.cr=0}if(t.ct+t.cb>.95){t.ct=t.cb=0}t.fit=FIT.includes(c.tf.fit)?c.tf.fit:"fit"}
-  if(c.cc&&typeof c.cc==="object"){const q=n.cc;q.bri=numIn(c.cc.bri,0,-100,100);q.con=numIn(c.cc.con,0,-100,100);q.sat=numIn(c.cc.sat,0,-100,100);q.hue=numIn(c.cc.hue,0,-180,180);q.tmp=numIn(c.cc.tmp,0,-100,100)}
+  if(c.cc&&typeof c.cc==="object"){const q=n.cc;q.bri=numIn(c.cc.bri,0,-100,100);q.con=numIn(c.cc.con,0,-100,100);q.sat=numIn(c.cc.sat,0,-100,100);q.hue=numIn(c.cc.hue,0,-180,180);q.tmp=numIn(c.cc.tmp,0,-100,100);
+   for(const k of["exp","bril","hil","shd","blk","vib","tin"])q[k]=numIn(c.cc[k],0,-100,100);q.def=numIn(c.cc.def,0,0,100);q.shp=numIn(c.cc.shp,0,0,100)}
+  if(typeof c.look==="string"&&/^[a-z0-9]{1,24}$/.test(c.look))n.look=c.look; // gotowy styl obrazu (ve-styl.js)
+  if(c.cam&&typeof c.cam==="object")n.cam={sc:numIn(c.cam.sc,1,.02,8),x:numIn(c.cam.x,.5,-1,2)}; // wartości sprzed „ruchu kamery” (ve-kadr.js)
   if(Array.isArray(c.fx))for(const f of c.fx.slice(0,12)){
    if(!f||typeof f.type!=="string"||!Object.prototype.hasOwnProperty.call(FX.FXD,f.type)||f.type==="fade")continue;
    const D=FX.FXD[f.type],pp={};(D.ps||[]).forEach(a=>{pp[a[0]]=numIn(f.p&&f.p[a[0]],a[5],a[2],a[3])});if(D.sel)pp[D.sel[0]]=Math.round(numIn(f.p&&f.p[D.sel[0]],0,0,D.sel[2].length-1));
-   n.fx.push({type:f.type,amt:numIn(f.amt,D.amt,0,1),col:isHex(f.col)?f.col:(D.col||"#ffffff"),p:pp});
+   n.fx.push(Object.assign({type:f.type,amt:numIn(f.amt,D.amt,0,1),col:isHex(f.col)?f.col:(D.col||"#ffffff"),p:pp},f.off===true?{off:true}:{},f.lk===true?{lk:true}:{})); // off: efekt wyłączony (seria UI, etap 4); lk: efekt należy do gotowego stylu (ve-styl.js)
   }
   if(c.k==="text"){
    Object.assign(n,{txt:String(c.txt||"").slice(0,300),font:String(c.font||"Impact").replace(/["\\;{}<>]/g,"").slice(0,60)||"Impact",size:numIn(c.size,.12,.02,.6),x:numIn(c.x,.5,0,1),y:numIn(c.y,.5,0,1),rot:numIn(c.rot,0,-180,180),alpha:numIn(c.alpha,1,0,1),col:isHex(c.col)?c.col:"#ffffff",col2:isHex(c.col2)?c.col2:"#00ffc8",style:STYLES.includes(c.style)?c.style:"plain",anim:ANIMS.includes(c.anim)?c.anim:"none",pulse:numIn(c.pulse,0,0,1)});
@@ -395,9 +454,9 @@ VE.sanitize=function(o){
    const ty=typeof c.type==="string"&&Object.prototype.hasOwnProperty.call(FX.FXD,c.type)?c.type:"grade",D=FX.FXD[ty],pp={};
    (D.ps||[]).forEach(a=>{pp[a[0]]=numIn(c.p&&c.p[a[0]],a[5],a[2],a[3])});if(D.sel)pp[D.sel[0]]=Math.round(numIn(c.p&&c.p[D.sel[0]],0,0,D.sel[2].length-1));
    Object.assign(n,{type:ty,amt:numIn(c.amt,D.amt,0,1),col:isHex(c.col)?c.col:(D.col||"#ffffff"),p:pp});
-  }else if(c.k==="solid"){n.col=isHex(c.col)?c.col:"#202020"}
-  else if(c.k==="viz"){n.viz=cleanViz(c.viz)}
-  else if(c.k==="viz2"){n.vz=VE.cleanVz?VE.cleanVz(c.vz):{op:1,blend:"source-over",set:{}}}
+  }else if(c.k==="solid"){n.col=isHex(c.col)?c.col:"#202020";
+   if(c.bar&&typeof c.bar==="object")n.bar={y:numIn(c.bar.y,.965,0,1),h:numIn(c.bar.h,.012,.002,.3),m:numIn(c.bar.m,0,0,.45),bg:isHex(c.bar.bg)?c.bar.bg:"#ffffff",bga:numIn(c.bar.bga,.25,0,1),round:c.bar.round!==false,ref:c.bar.ref==="clip"?"clip":"auto"}} // pasek postępu utworu (2026-11-15)
+  else if(c.k==="viz2"){n.vz=VE.cleanVz?VE.cleanVz(c.vz):{op:1,blend:"source-over",set:{}};if(c.vsrc==="mix")n.vsrc="mix"}
   n.kf=cleanKf(c.kf,kindGroup(n));
   if(typeof c.grp==="string"&&c.grp){if(!gmap.has(c.grp))gmap.set(c.grp,uid());n.grp=gmap.get(c.grp)}
   out.clips.push(n);
@@ -425,6 +484,16 @@ function cleanViz(v){
  return o;
 }
 VE.cleanViz=cleanViz;
+// prosty klip "Visualizer" (usunięty 2026-11-12) -> klip Visualizer+ (silnik Jaybs Audio Visualizera): ten sam plik dźwięku,
+// początek źródła, transformacja, krycie i klatki kluczowe; tryb: Słupki/Słupki lustrzane -> Spectrum, Fala -> Oscilloscope,
+// Koło -> Radial Spectrum, Kropki -> LED Bars; kolory 1/2 i intensywność przenoszone do ustawień Visualizera
+const VIZ_TO_VZ={bars:"spectrum",mirror:"spectrum",wave:"scope",circle:"radial",dots:"led"};
+function vizToViz2(c){
+ const v=cleanViz(c.viz),n=Object.assign({},c,{k:"viz2",a:v.a,vz:{op:1,blend:v.blend,set:{mode:VIZ_TO_VZ[v.mode]||"spectrum",c1:v.c1,c2:v.c2,c3:v.c2,inten:v.inten}}});
+ delete n.viz;delete n.vsrc;if(!c.name||c.name==="Visualizer")n.name="Visualizer+";
+ return n;
+}
+VE.vizToViz2=vizToViz2;
 
 VE.wrap=()=>({type:"jaybs-video-editor",v:1,project:Object.assign({},P(),{assets:[...VE.assets.values()].filter(a=>P().clips.some(c=>c.a===a.id||(c.viz&&c.viz.a===a.id))).map(a=>({id:a.id,name:a.name,kind:a.kind,dur:a.dur,w:a.w,h:a.h,fps:a.fps,hasA:!!a.hasA,hasV:!!a.hasV,size:a.size||0,path:a.path||""}))})});
 })();

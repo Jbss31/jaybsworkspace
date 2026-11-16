@@ -25,7 +25,9 @@ VE.setTitle=()=>{$("pname").textContent=(VE.proj.name||"")+(VE.dirty?" *":"");$(
 VE.updateProj=()=>{};
 VE.onChange=full=>{
  VE.setTitle();VE.fixSelAfter&&VE.fixSelAfter();
- if(full){VE.rebuildBeats();VE.pvSize();VE.inspect()}else VE.updInspVals();
+ VE.rebuildBeats(); // beaty i siatka po każdej zmianie (przesunięcie/przycięcie klipu też)
+ VE.KDR&&VE.KDR.prune(); // szuflada klatek: zaznaczenie tylko istniejących klatek (po cofnij / ponów)
+ if(full){VE.pvSize();VE.inspect()}else VE.updInspVals();
  VE.rerender();VE.redraw();
 };
 VE.onPlayState=()=>{
@@ -53,7 +55,9 @@ async function newDialog(first){
  const fp=E("select");VE.FPS.forEach(f=>{const o=E("option",null,f+" kl./s");o.value=f;fp.append(o)});fp.value="30";row("Klatki/s",fp);
  body.append(E("div","irow note","Format i liczbę klatek można później zmienić w ustawieniach projektu (zaznacz pustą przestrzeń na osi)."));
  let auto=null;try{auto=localStorage.jaybs_ve_auto||null}catch{}
+ const rec=VE.recentRow?VE.recentRow(row):null; // ostatnie projekty (ve-styl.js)
  const btns=[{label:first?"Zostaw domyślny":"Anuluj",val:false}];
+ if(rec)btns.push({label:"Otwórz ostatni",val:"recent",title:"Otwiera projekt wybrany na liście „Ostatnie projekty” (stan z ostatniego zapisu lub otwarcia w tym programie)"});
  btns.push({label:"Otwórz projekt…",val:"open"});
  if(auto)btns.push({label:"Przywróć autosave",val:"auto"});
  btns.push({label:"Utwórz",val:true,pri:true});
@@ -62,6 +66,8 @@ async function newDialog(first){
   if(!first&&!await confirmDiscard())return;
   const pr=VE.PRESETS[+ps.value];VE.newProj(pr[1],pr[2],+fp.value,nm.value.trim()||"Bez nazwy");
  }else if(r==="open")$("fproj").click();
+ else if(r==="recent"){const q=rec&&rec();if(!q){VE.toast("Wybierz projekt z listy „Ostatnie projekty”.",3500);return}
+  if(!first&&!await confirmDiscard())return;openText(q.txt).catch(e=>VE.toast("⚠ "+e.message,5000))}
  else if(r==="auto")restoreAuto();
 }
 VE.newDialog=newDialog;
@@ -133,17 +139,47 @@ $("bsave").onclick=()=>VE.saveProject();
 $("bundo").onclick=()=>{VE.undo()};$("bredo").onclick=()=>{VE.redo()};
 $("btext").onclick=()=>VE.opAddText();
 $("bsolid").onclick=()=>VE.opAddSolid();
+$("bprog").onclick=()=>VE.opAddProgress();
 $("bviz2").onclick=()=>{VE.opAddViz2?VE.opAddViz2():VE.toast("Pełny Visualizer jest niedostępny.")};
-$("bviz").onclick=()=>{VE.opAddViz?VE.opAddViz():VE.toast("Warstwa Visualizera jest niedostępna.")};
 {const sel=$("bfx");for(const k of Object.keys(FX.FXD)){const o=E("option",null,FX.FXD[k].l);o.value=k;sel.append(o)}sel.onchange=()=>{if(sel.value)VE.opAddFx(sel.value);sel.value=""}}
 $("bsplit").onclick=()=>VE.opSplit();
+$("btrans").onclick=()=>VE.opAddTransition();
 $("bdel").onclick=()=>VE.opDelete(false);$("brip").onclick=()=>VE.opDelete(true);
 $("bdup").onclick=()=>VE.opDuplicate();
 $("bblade").onclick=()=>setTool(VE.TL.tool==="blade"?"select":"blade");
 function setTool(t){VE.TL.tool=t;$("bblade").classList.toggle("on",t==="blade");VE.TL.hover=null;VE.redraw()}
 $("bsnap").onclick=()=>{VE.snap=!VE.snap;$("bsnap").classList.toggle("on",VE.snap)};
-$("bbeat").onclick=()=>{VE.TL.showBeats=!VE.TL.showBeats;$("bbeat").classList.toggle("on",VE.TL.showBeats);VE.redraw()};
+$("bbeat").onclick=()=>{VE.TL.showBeats=!VE.TL.showBeats;$("bbeat").classList.toggle("on",VE.TL.showBeats);VE.redraw();
+ if(VE.TL.showBeats&&!(VE.grid&&VE.grid.length)&&!VE.beats.length)VE.toast("Beaty pojawią się, gdy na osi będzie plik z dźwiękiem (analiza tempa trwa chwilę po imporcie).",4000)};
 $("bzin").onclick=()=>VE.zoomBy(1.4);$("bzout").onclick=()=>VE.zoomBy(1/1.4);$("bzfit").onclick=()=>VE.zoomFit();
+/* ---------- pasek osi czasu i pasek stanu (seria UI, etap 3) ---------- */
+{
+ const TL=VE.TL,LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{}};
+ TL.beatMode=LS("ve.beatmode")==="tracks"?"tracks":"ruler";
+ const BM={ruler:"linijka",tracks:"pod klipami"};
+ const updBar=()=>{$("bbeatm").textContent=JI18N.t(BM[TL.beatMode])+" ▾";for(const m of["A","S","M","L"])$("bh"+m).classList.toggle("on",(TL.hMode==="auto"?"A":TL.hMode)===m);
+  const sl=$("bzsl");if(document.activeElement!==sl)sl.value=String(Math.round(Math.log(TL.pps/.5)/Math.log(2400)*1000))};
+ VE.onTlBar=updBar;
+ $("bbeatm").onclick=()=>{TL.beatMode=TL.beatMode==="ruler"?"tracks":"ruler";LS("ve.beatmode",TL.beatMode);if(!TL.showBeats){TL.showBeats=true;$("bbeat").classList.add("on")}updBar();VE.redraw()};
+ for(const m of["A","S","M","L"])$("bh"+m).onclick=()=>TL.setHMode(m==="A"?"auto":m);
+ $("bzsl").addEventListener("input",e=>{const pps=.5*Math.pow(2400,+e.target.value/1000);VE.zoomBy(pps/TL.pps)});
+ // układy okna: duża oś czasu / duży podgląd (wysokość osi zapamiętana)
+ VE.setTlH=h=>{h=clamp(Math.round(h),120,Math.max(160,innerHeight-330));document.documentElement.style.setProperty("--tlh",h+"px");LS("ve.tlh",String(h));VE.redraw()};
+ $("blay1").onclick=()=>VE.setTlH(innerHeight*.55);$("blay2").onclick=()=>VE.setTlH(230);
+ {const h=+LS("ve.tlh");if(h>=120)document.documentElement.style.setProperty("--tlh",Math.min(h,Math.max(160,innerHeight-330))+"px")}
+ // pasek stanu: zaznaczenie, przyciąganie / beaty, tempo, podpowiedź pod myszą
+ const st=(id,t)=>{const e=$(id);if(e.textContent!==t)e.textContent=t};
+ const fmtD=t=>{const m=Math.floor(t/60),s=t-m*60;return m+":"+(s<10?"0":"")+s.toFixed(2)};
+ VE.updStatus=()=>{
+  const p=VE.proj;if(!p)return;const cs=VE.selClips();
+  st("st1",cs.length?JI18N.t(cs.length===1?"1 klip zaznaczony · {0}":"{1} klipów zaznaczonych · {0}",fmtD(Math.max(...cs.map(VE.endOf))-Math.min(...cs.map(c=>c.s))),cs.length):JI18N.t("Projekt · {0}",fmtD(VE.projDur())));
+  st("st2",JI18N.t("Snap: {0}",JI18N.t(VE.snap?"włączony":"wyłączony"))+" · "+JI18N.t("Beaty: {0}",JI18N.t(TL.showBeats?BM[TL.beatMode]:"wyłączone")));
+  const gi=VE.gridInfo;st("st3",gi?"♪ "+JI18N.t("{0} BPM",Math.round(gi.bpm*10)/10)+" ("+gi.name+")":"");
+ };
+ setInterval(()=>{const tl=$("tl"),cv=$("crvc"),h=(tl.matches(":hover")&&tl.title)||(cv&&cv.matches(":hover")&&cv.title)||"";st("st4",h);VE.updStatus();updBar()},300);
+ updBar();
+}
+$("bser").onclick=()=>VE.batchDialog&&VE.batchDialog();
 $("bexp").onclick=()=>VE.openExport();
 $("bhelp").onclick=()=>helpDialog();
 $("tplay").onclick=()=>VE.toggle();
@@ -175,6 +211,8 @@ const KEYS=[
  {id:"cut",label:"wytnij",keys:["Ctrl+X"],group:GK.ed},
  {id:"paste",label:"wklej",keys:["Ctrl+V"],group:GK.ed},
  {id:"dup",label:"duplikuj",keys:["Ctrl+D"],group:GK.ed},
+ {id:"copyLook",label:"kopiuj wygląd klipu (położenie, kolory, efekty)",keys:["Ctrl+Alt+C"],group:GK.ed},
+ {id:"pasteLook",label:"wklej wygląd na zaznaczone klipy",keys:["Ctrl+Alt+V"],group:GK.ed},
  {id:"selAll",label:"zaznacz wszystko",keys:["Ctrl+A"],group:GK.ed},
  {id:"undo",label:"cofnij",keys:["Ctrl+Z"],group:GK.ed},
  {id:"redo",label:"ponów",keys:["Ctrl+Y","Ctrl+Shift+Z"],group:GK.ed},
@@ -200,7 +238,12 @@ const KEYS=[
  {id:"x4",label:"hub",keys:["F2"],group:GK.sys,fixed:true},
  {id:"x5",label:"język",keys:["F3"],group:GK.sys,fixed:true},
  {id:"x6",label:"motyw",keys:["F8"],group:GK.sys,fixed:true},
- {id:"x7",label:"pełny ekran",keys:["F11"],group:GK.sys,fixed:true}
+ {id:"x7",label:"pełny ekran",keys:["F11"],group:GK.sys,fixed:true},
+ {id:"x8",label:"tryb diagnostyczny",keys:["Ctrl+Shift+D"],group:GK.sys,fixed:true},
+ {id:"trans",label:"dodaj przejście",keys:["T"],group:GK.ed},
+ {id:"kdrawer",label:"klatki kluczowe pod klipem (rozwiń / zwiń)",keys:["U"],group:GK.ed},
+ {id:"curves",label:"edytor krzywych automatyzacji (pokaż / ukryj)",keys:["G"],group:GK.ed},
+ {id:"easy",label:"łagodnie: zaznaczone klatki kluczowe (Easy Ease)",keys:["F9"],group:GK.ed}
 ];
 JKEYS.define("videoeditor",KEYS);
 const KS_PL={title:"Skróty klawiszowe",note:"Kliknij skrót, a potem naciśnij nową kombinację klawiszy. Esc anuluje, Backspace usuwa skrót. F1, F2, F3, F8 i F11 są zarezerwowane.",reset:"Przywróć domyślne",close:"Zamknij",press:"Naciśnij klawisz…",reserved:"Ten klawisz jest zarezerwowany przez program.",fixed:"Ten skrót jest stały dla: ",taken:"Odebrano skrót akcji: ",cleared:"Skrót usunięty.",restored:"Przywrócono domyślne.",clickTip:"Kliknij, a potem naciśnij nową kombinację klawiszy",fixedTip:"Ten skrót jest stały",resetOne:"Przywróć domyślny skrót tej akcji"};
@@ -211,22 +254,24 @@ const KA={
  secBack:()=>{VE.pause();VE.seek(Math.max(0,VE.tm-1))},secFwd:()=>{VE.pause();VE.seek(VE.tm+1)},
  prevCut:()=>VE.opJumpEdit(-1),nextCut:()=>VE.opJumpEdit(1),toStart:()=>VE.seek(0),toEnd:()=>VE.seek(VE.projDur()),
  split:()=>VE.opSplit(),razor:()=>setTool(VE.TL.tool==="blade"?"select":"blade"),select:()=>setTool("select"),
- del:()=>VE.opDelete(false),delGap:()=>VE.opDelete(true),
- copy:()=>{VE.opCopy()&&VE.toast("Skopiowano")},cut:()=>{if(VE.opCopy())VE.opDelete(false)},paste:()=>VE.opPaste(),dup:()=>VE.opDuplicate(),
+ del:()=>{if(!(VE.KDR&&VE.KDR.del()))VE.opDelete(false)},delGap:()=>{if(!(VE.KDR&&VE.KDR.del()))VE.opDelete(true)}, // zaznaczone klatki w szufladzie mają pierwszeństwo
+ copy:()=>{if(VE.KDR&&VE.KDR.copy())return;if(VE.opCopy()){if(VE.KDR)VE.KDR.last="clip";VE.toast("Skopiowano")}},cut:()=>{if(VE.KDR&&VE.KDR.sel.size){if(VE.KDR.copy())VE.KDR.del();return}if(VE.opCopy()){if(VE.KDR)VE.KDR.last="clip";VE.opDelete(false)}},paste:()=>{if(!(VE.KDR&&VE.KDR.paste()))VE.opPaste()},dup:()=>VE.opDuplicate(),
+ copyLook:()=>VE.opCopyLook&&VE.opCopyLook(),pasteLook:()=>VE.opPasteLook&&VE.opPasteLook(),
  selAll:()=>VE.select(VE.proj.clips.map(c=>c.id)),undo:()=>VE.undo(),redo:()=>VE.redo(),
  marker:()=>VE.opMarker(),snap:()=>{VE.snap=!VE.snap;$("bsnap").classList.toggle("on",VE.snap);VE.toast("Przyciąganie: "+(VE.snap?"włączone":"wyłączone"),1200)},
  ioIn:()=>VE.opIO("in"),ioOut:()=>VE.opIO("out"),ioClear:()=>VE.opIO("clear"),trimS:()=>VE.opTrimToPlayhead("start"),trimE:()=>VE.opTrimToPlayhead("end"),
  fNew:()=>newDialog(false),fOpen:()=>$("fproj").click(),fSave:()=>VE.saveProject(),fExport:()=>VE.openExport(),
- zIn:()=>VE.zoomBy(1.4),zOut:()=>VE.zoomBy(1/1.4),zFit:()=>VE.zoomFit(),help:()=>helpDialog()
+ zIn:()=>VE.zoomBy(1.4),zOut:()=>VE.zoomBy(1/1.4),zFit:()=>VE.zoomFit(),help:()=>helpDialog(),trans:()=>VE.opAddTransition(),kdrawer:()=>VE.KDR&&VE.KDR.toggleSel(),curves:()=>VE.CRV&&VE.CRV.toggle(),easy:()=>VE.CRV&&VE.CRV.ease("easy")
 };
 const KEEP_TYPING=new Set(["fSave","fOpen","fNew","fExport"]); // w polu tekstowym działają tylko skróty plikowe z Ctrl
 addEventListener("keydown",e=>{
  const tg=e.target,typing=tg&&(tg.tagName==="INPUT"&&tg.type!=="range"&&tg.type!=="checkbox"&&tg.type!=="color"||tg.tagName==="TEXTAREA"||tg.tagName==="SELECT"||tg.isContentEditable);
  if(e.key==="F2"){e.preventDefault();if(EMB)parent.postMessage({type:"jaybs-back"},"*");return}
  if(e.key==="F8"){e.preventDefault();if(EMB)parent.postMessage({type:"jaybs-key",key:"F8"},"*");else setTheme((themeI+1)%TN.length);return}
+ if((e.ctrlKey||e.metaKey)&&e.shiftKey&&!e.altKey&&e.code==="KeyD"){e.preventDefault();VE.diag&&VE.diag.toggle();return} // tryb diagnostyczny (ve-diag.js); stały skrót, poza edytorem skrótów
  if(document.querySelector(".ovl"))return;
  const id=JKEYS.actionFor("videoeditor",e),ctrl=e.ctrlKey||e.metaKey;
- if(id==="esc"){if(!typing){if(VE.TL.tool==="blade")setTool("select");else VE.select([])}return}
+ if(id==="esc"){if(!typing){if(VE.TL.tool==="blade")setTool("select");else if(VE.KDR&&VE.KDR.sel.size){VE.KDR.sel.clear();VE.redraw()}else VE.select([])}return}
  if(!id)return; // kombinacja bez przypisania: przeglądarka robi swoje (jak dotąd)
  if(typing&&!(ctrl&&KEEP_TYPING.has(id)))return;
  if(id==="help"||id==="play"||id==="frameBack"||id==="frameFwd"||id==="secBack"||id==="secFwd"||id==="prevCut"||id==="nextCut"||id==="toStart"||id==="toEnd"||id==="del"||id==="delGap"||ctrl||/^f/.test(id)||id==="selAll")e.preventDefault();
@@ -238,7 +283,8 @@ addEventListener("keydown",e=>{
  const sp=$("split");let drag=null;
  sp.addEventListener("mousedown",e=>{drag={y:e.clientY,h:$("tlwrap").getBoundingClientRect().height+0};e.preventDefault()});
  addEventListener("mousemove",e=>{if(!drag)return;const h=clamp(drag.h-(e.clientY-drag.y),120,innerHeight-330);document.documentElement.style.setProperty("--tlh",Math.round(h+6)+"px");VE.redraw()});
- addEventListener("mouseup",()=>{drag=null});
+ addEventListener("mouseup",()=>{if(drag){try{localStorage.setItem("ve.tlh",String(Math.round($("tlwrap").getBoundingClientRect().height)))}catch{}}drag=null}); // wysokość osi zapamiętana (seria UI, etap 3)
+ sp.addEventListener("dblclick",()=>VE.setTlH&&VE.setTlH(innerHeight*.42)); // dwuklik w uchwyt: wysokość domyślna
 }
 
 /* ---------- hub: mini-odtwarzacz ---------- */

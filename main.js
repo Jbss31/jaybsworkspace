@@ -90,6 +90,17 @@ const getVideo = () => {
 };
 const getMedia = () => { getVideo(); if (!vmedia) throw new Error("Brakuje pliku converter/media.js w programie. Wgraj go do repozytorium i zbuduj program ponownie."); return vmedia; };
 const savePaths = new Set(); // sciezki wybrane przez uzytkownika w oknie zapisu (tylko do nich wolno zapisywac)
+// Video Editor, eksport seryjny: foldery wybrane w oknie wyboru folderu - wolno w nich zapisywac tylko pliki .mp4 (bez podfolderow, bez nadpisywania)
+// oraz - przez "saveSide" - pliki obok filmu: miniatura .jpg / .png i opis .txt (2026-11-15)
+const saveDirs = new Set();
+const dirOut = (p, re) => {
+  re = re || /\.mp4$/i;
+  if (typeof p !== "string" || !path.isAbsolute(p) || !re.test(p)) return null;
+  const full = path.resolve(p), base = path.basename(full), ext = path.extname(full);
+  if (!saveDirs.has(path.dirname(full)) || /[\\/:*?"<>|]/.test(base) || base.length > 160) return null;
+  let q = full, n = 2; while (fs.existsSync(q) && n < 1000) q = full.slice(0, full.length - ext.length) + ` (${n++})` + ext; // istniejący plik zostaje
+  return q;
+};
 const vidSessions = new Set();
 ipcMain.handle("vid", async (e, name, args) => {
   if (e.senderFrame !== win.webContents.mainFrame) return { ok: false, err: "Odrzucono" };
@@ -99,16 +110,31 @@ ipcMain.handle("vid", async (e, name, args) => {
     switch (name) {
       case "caps": return { ok: true, value: await v.capabilities() };
       case "pickSave": {
+        const gif = args[1] === "gif"; // Video Editor: eksport GIF (domyslnie MP4, jak dotad)
         const def = String(args[0] || "visualizer.mp4").replace(/[\\/:*?"<>|]+/g, "_").slice(0, 120);
-        const r = await dialog.showSaveDialog(win, { title: "Zapisz wideo", defaultPath: path.join(app.getPath("videos"), def), filters: [{ name: "Wideo MP4", extensions: ["mp4"] }] });
+        const r = await dialog.showSaveDialog(win, { title: gif ? "Zapisz GIF" : "Zapisz wideo", defaultPath: path.join(app.getPath("videos"), def), filters: [gif ? { name: "Animacja GIF", extensions: ["gif"] } : { name: "Wideo MP4", extensions: ["mp4"] }] });
         if (r.canceled || !r.filePath) return { ok: true, value: null };
-        let p = r.filePath; if (!/\.mp4$/i.test(p)) p += ".mp4";
+        let p = r.filePath; if (gif ? !/\.gif$/i.test(p) : !/\.mp4$/i.test(p)) p += gif ? ".gif" : ".mp4";
         savePaths.add(p);
         return { ok: true, value: p };
       }
+      case "pickDir": {
+        const r = await dialog.showOpenDialog(win, { title: "Folder na filmy (eksport seryjny)", defaultPath: app.getPath("videos"), properties: ["openDirectory", "createDirectory"] });
+        if (r.canceled || !r.filePaths || !r.filePaths[0]) return { ok: true, value: null };
+        const d = path.resolve(r.filePaths[0]); saveDirs.add(d);
+        return { ok: true, value: d };
+      }
+      case "saveSide": { // plik obok filmu z eksportu seryjnego: tylko .jpg / .png / .txt, tylko w wybranym folderze, do 40 MB, bez nadpisywania
+        const q = dirOut(args[0], /\.(jpg|png|txt)$/i), d = args[1];
+        if (!q) return { ok: false, err: "Folder nie został wybrany w oknie wyboru folderu." };
+        const buf = typeof d === "string" ? Buffer.from(d, "utf8") : d instanceof ArrayBuffer ? Buffer.from(new Uint8Array(d)) : ArrayBuffer.isView(d) ? Buffer.from(d.buffer, d.byteOffset, d.byteLength) : null;
+        if (!buf || buf.length > 40 * 1048576) return { ok: false, err: "Niepoprawne dane pliku." };
+        fs.writeFileSync(q, buf); madeOutputs.add(q);
+        return { ok: true, value: q };
+      }
       case "begin": {
         const o = args[0] || {};
-        if (!savePaths.has(o.out)) return { ok: false, err: "Ścieżka pliku nie została wybrana w oknie zapisu." };
+        if (!savePaths.has(o.out)) { const q = dirOut(o.out); if (!q) return { ok: false, err: "Ścieżka pliku nie została wybrana w oknie zapisu." }; o.out = q; }
         const r = await v.begin(o); vidSessions.add(r.id); return { ok: true, value: r };
       }
       case "register": return { ok: true, value: getMedia().register(args[0]) };
@@ -118,6 +144,10 @@ ipcMain.handle("vid", async (e, name, args) => {
       case "compatStatus": return { ok: true, value: getMedia().compatStatus(args[0]) };
       case "compatRead": return { ok: true, value: getMedia().compatRead(args[0], args[1], args[2]) };
       case "compatFree": return { ok: true, value: getMedia().compatFree(args[0]) };
+      // eksport Video Editora: klatki źródła dekodowane po kolei przez ffmpeg (converter/media.js)
+      case "frStart": return { ok: true, value: getMedia().frStart(String(args[0]), args[1] || {}) };
+      case "frRead": return { ok: true, value: await getMedia().frRead(args[0], args[1]) };
+      case "frStop": return { ok: true, value: getMedia().frStop(args[0]) };
       case "audio": return { ok: true, value: await v.audio(args[0], args[1]) };
       case "start": return { ok: true, value: await v.start(args[0]) };
       case "frame": return { ok: true, value: await v.frame(args[0], args[1]) };

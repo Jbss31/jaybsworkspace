@@ -171,7 +171,7 @@ addEventListener("message",async e=>{
   else if(d.type==="jaybs-vid"){
     const reply=o=>e.source.postMessage(Object.assign({type:"jaybs-vid-result",id:d.id},o),"*");
     const OKV=["caps","pickSave","begin","audio","start","frame","finish","cancel","reveal"];
-    const OKE=["caps","pickSave","begin","start","frame","finish","cancel","reveal","register","probe","peaks","compatStart","compatStatus","compatRead","compatFree","pathsFor"];
+    const OKE=["caps","pickSave","begin","start","frame","finish","cancel","reveal","register","probe","peaks","compatStart","compatStatus","compatRead","compatFree","pathsFor","frStart","frRead","frStop","pickDir","saveSide"]; // pickDir: eksport seryjny (folder na filmy); saveSide: miniatura / opis obok filmu
     const OK=src==="visualizer"?OKV:src==="videoeditor"?OKE:[];
     if(!OK.includes(d.name)||!Array.isArray(d.args))return reply({ok:false,err:"Rejected"});
     if(!window.jaybs||!window.jaybs.vid)return reply({ok:false,err:"Video export only works inside the Jaybs Workspace app."});

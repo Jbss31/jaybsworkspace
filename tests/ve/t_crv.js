@@ -7,7 +7,7 @@ const H = require("./harness"), fs = require("fs");
   // 1. otwarcie przyciskiem „Krzywe”
   await ve.click("#bcrv"); await P.waitForTimeout(250);
   let st = await ve.evaluate(() => ({ on: VE.CRV.on, cid: VE.CRV.cid, key: VE.CRV.key, vis: getComputedStyle(document.getElementById("crv")).display, opts: [...document.querySelectorAll("#crvp option")].map(o => o.value) }));
-  c.ok(st.on && st.cid === cid && st.vis !== "none" && st.opts.includes("alpha") && st.opts.length === 22, "Krzywe: pasek otwarty dla zaznaczonego klipu, 22 parametry", st);
+  c.ok(st.on && st.cid === cid && st.vis !== "none" && st.opts.includes("alpha") && st.opts.length === 24 && st.opts.includes("vol") && st.opts.includes("shp") && !st.opts.includes("fa0"), "Krzywe: pasek otwarty dla zaznaczonego klipu, 24 parametry (23 obrazu, w tym 9 nowych suwaków koloru, + Głośność; siła efektu tylko dla istniejących efektów - seria C2)", st);
   await ve.selectOption("#crvp", "alpha"); await P.waitForTimeout(100);
   const cb = await H.box(ve, "#crvc");
   const px = async (t, v) => { const p = await ve.evaluate(([t, v]) => VE.CRV.toPx(t, v), [t, v]); return [cb.x + p[0], cb.y + p[1]]; };
@@ -15,7 +15,7 @@ const H = require("./harness"), fs = require("fs");
   const hist0 = await ve.evaluate(() => VE.hi);
   // 2. dwuklik dodaje punkty (wartość = bieżąca, przyciąganie do klatek)
   let [x, y] = await px(1.01, 1); await M.dblclick(x, y); await P.waitForTimeout(80);
-  [x, y] = await px(3, .3); await M.dblclick(x, y); await P.waitForTimeout(80);
+  [x, y] = await px(3, 1); await M.dblclick(x, y); // seria C3: skala dopasowana do klatek - dwuklik na widocznej krzywej await P.waitForTimeout(80);
   let a = await kf();
   c.ok(a.length === 2 && Math.abs(a[0].t - 1) < 1e-9 && Math.abs(a[1].t - 3) < 1e-9 && a.every(q => Math.abs(q.v - 1) < 1e-9), "dwuklik: 2 punkty na klatkach, wartość = bieżąca (100 %)", a);
   c.ok(await ve.evaluate(() => VE.hi) === hist0 + 2, "każdy dwuklik = jeden krok cofania");
@@ -65,8 +65,8 @@ const H = require("./harness"), fs = require("fs");
   await M.move(cb.x + cb.width / 2, cb.y + cb.height / 2); await M.wheel(0, -300); await P.waitForTimeout(60);
   const v1 = await ve.evaluate(() => [VE.CRV.v0, VE.CRV.v1]);
   c.ok(v1[1] - v1[0] < (v0[1] - v0[0]) * .9, "kółko powiększa skalę wartości", { v0, v1 });
-  await ve.click("#crvfit"); const v2 = await ve.evaluate(() => [VE.CRV.v0, VE.CRV.v1]);
-  c.ok(Math.abs(v2[0] - v0[0]) < 1e-9 && Math.abs(v2[1] - v0[1]) < 1e-9, "Dopasuj przywraca skalę", v2);
+  await ve.click("#crvfit"); const v2 = await ve.evaluate(id => { const c = VE.proj.clips.find(x => x.id === id), f = VE.CRV.fitRange(c, "alpha"); return { v: [VE.CRV.v0, VE.CRV.v1], f, wszystkie: c.kf.alpha.every(q => q.v >= VE.CRV.v0 && q.v <= VE.CRV.v1) }; }, cid);
+  c.ok(Math.abs(v2.v[0] - v2.f[0]) < 1e-9 && Math.abs(v2.v[1] - v2.f[1]) < 1e-9 && v2.wszystkie, "Dopasuj: skala dopasowana do klatek (wszystkie punkty widoczne) - seria C3", v2);
   await P.screenshot({ path: H.OUT + "/crv.png" });
   // 11. przycisk ∿ przy parametrze w panelu otwiera krzywą tego parametru
   await ve.evaluate(() => VE.CRV.close()); await P.waitForTimeout(60);

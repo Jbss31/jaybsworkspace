@@ -78,7 +78,7 @@ const H = require("./harness"), fs = require("fs"), cp = require("child_process"
   // 8. eksport MP4 przez okno eksportu (zakres I-O 1..3 s, 480p)
   await ve.evaluate(async () => { const a = [...VE.assets.values()][0]; await (a.ready || 0); VE.proj.ioIn = 1; VE.proj.ioOut = 3; VE.redraw(); });
   await ve.click("#bexp"); await ve.waitForSelector(".ovl .mbox select");
-  const sels = await ve.$$(".ovl .mbox select"); await sels[0].selectOption("io"); await sels[1].selectOption("480");
+  const sels = await ve.$$(".ovl .mbox select"); await ve.selectOption("#xrg", "io"); await ve.selectOption("#xrs", "480"); // [0] = Format (MP4 domyślnie)
   await P.waitForTimeout(100); await ve.locator(".ovl .mbox button", { hasText: /Eksportuj/ }).click();
   const t0 = Date.now();
   await ve.waitForFunction(() => !VE.exporting && document.querySelector(".ovl .mbox") && /zakończony|Gotowe|anulowany|Błąd|błąd|nie powiódł/i.test(document.querySelector(".ovl .mbox").textContent), null, { timeout: 240000 }).catch(() => {});
@@ -87,7 +87,7 @@ const H = require("./harness"), fs = require("fs"), cp = require("child_process"
   const out = fs.readdirSync(H.OUT).filter(f => f.endsWith(".mp4")).map(f => H.OUT + "/" + f).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0];
   c.ok(out && Date.now() - fs.statSync(out).mtimeMs < 300000, "plik MP4 powstał", out);
   if (out) {
-    const pr = JSON.parse(cp.execFileSync(process.env.FFPROBE || "ffprobe", ["-v", "error", "-count_frames", "-select_streams", "v:0", "-show_entries", "stream=width,height,nb_read_frames", "-of", "json", out]).toString()).streams[0];
+    const pr = JSON.parse(H.ffprobe(["-v", "error", "-count_frames", "-select_streams", "v:0", "-show_entries", "stream=width,height,nb_read_frames", "-of", "json", out]).toString()).streams[0];
     c.ok(pr.width === 854 && pr.height === 480 && +pr.nb_read_frames === 60, "MP4: 854×480, 60 klatek (2 s × 30)", pr);
     // klatki z Visualizera: obraz się zmienia w czasie i nie jest czarny
     const stats = [10, 30, 50].map(n => { const b = cp.execFileSync(H.FF, ["-v", "error", "-i", out, "-vf", `select=eq(n\\,${n}),scale=64:36,format=gray`, "-frames:v", "1", "-f", "rawvideo", "-"]); let s = 0; for (const x of b) s += x; return { mean: s / b.length, b }; });

@@ -30,9 +30,9 @@ MODULY
   Nowy projekt z presetem (16:9, 9:16, 1:1, 4:5... i 24/30/60 kl./s, zmienne później). Wiele ścieżek wideo i audio, swobodne układanie klipów.
   Klip: przycinanie, podział (nożyk "B"), tempo 0,25-4x, odwrócenie, klatka stop, odłączanie audio, głośność/wyciszenie/fade'y,
   transformacje (pozycja, skala, obrót, krycie, kadrowanie) z keyframes, korekcja koloru, efekty klipu, napisy, kolory, klipy efektów,
-  przejścia (kilkanaście rodzajów), znaczniki, I/O, Snap. Klip "Visualizer" (przycisk "Visualizer"): wbudowane widmo audio
-  (słupki, lustrzane, fala, koło, kropki) liczone z wybranego pliku audio - to samo w podglądzie i w eksporcie.
-  Eksport MP4 (H.264 + AAC): rozdzielczość, fps, jakość. Projekt zapisuje się jako plik .jaybsv (bez mediów) - po otwarciu
+  przejścia (kilkanaście rodzajów), znaczniki, I/O, Snap. Klip "Visualizer+" (przycisk "Visualizer+"): prawdziwy Jaybs Audio Visualizer
+  liczony z wybranego pliku audio albo z całej osi - to samo w podglądzie i w eksporcie.
+  Eksport MP4 (H.264 + AAC): rozdzielczość, fps, jakość - albo GIF (patrz niżej). Projekt zapisuje się jako plik .jaybsv (bez mediów) - po otwarciu
   przeciągnij te same pliki, a zostaną dopasowane po nazwie. Autozapis co 15 s. Formaty, których przeglądarka nie odtwarza,
   są automatycznie konwertowane do kopii roboczej (VP9, maks. 1920 px) - eksport też bierze wtedy tę kopię.
 - Audio Converter: wbudowany ffmpeg. Formaty: WAV (16/24/32f), AIFF, FLAC, ALAC, MP3 (320/V0/V2 i inne), AAC/M4A, OGG, Opus.
@@ -55,7 +55,7 @@ W dolnym lewym rogu huba widać, co aktualnie gra i w którym module. Start muzy
 
 UWAGI
 - Visualizer działa w tle, gdy wrócisz do huba (muzyka gra dalej).
-- Video Editor: głośność z keyframes nie jest uwzględniana w eksportowanym dźwięku (stała głośność + fade'y). Warstwa Visualizer to prostszy, wbudowany wizualizer, nie pełny moduł Audio Visualizer.
+- Video Editor: głośność z keyframes nie jest uwzględniana w eksportowanym dźwięku (stała głośność + fade'y).
 - Czcionki pobiera krok "Download free fonts" (Google Fonts, licencja OFL). Gdy się nie uda, program
   działa z czcionkami systemowymi.
 
@@ -105,7 +105,7 @@ Napis "Upuść pliki..." znika zawsze po upuszczeniu (także na oś czasu), po E
 
 VISUALIZER+ W VIDEO EDITORZE (etap 17)
 Przycisk "Visualizer+" dodaje klip, który używa prawdziwego Jaybs Audio Visualizera (wszystkie tryby, presety i ustawienia) jako silnika klatek.
-Obok zostaje stary, prosty klip "Visualizer" (szybki, wbudowany). Źródło dźwięku to plik audio z projektu (domyślnie ten pod kursorem).
+Dawny prosty klip "Visualizer" został usunięty (2026-11-12) - w starych projektach zamienia się sam w Visualizer+ o podobnym wyglądzie. Źródło dźwięku to plik audio z projektu (domyślnie ten pod kursorem).
 Przycisk "Zmień wygląd…" w panelu klipu otwiera okno z prawdziwym interfejsem Visualizera (presety, tryb, kolory, suwaki) - po "Zastosuj" ustawienia
 zapisują się w klipie (i w projekcie). Obrazy i maskotka z Visualizera nie są przenoszone do klipu. Krycie i mieszanie ustawia się w panelu.
 Technicznie: Visualizer działa w ukrytej ramce (modules/visualizer/vzhost.js) i oddaje klatki RGBA przez postMessage. Visualizer ma stan (cząsteczki itp.),
@@ -120,3 +120,104 @@ przyciągania; wartość z Shiftem zmienia się 5x wolniej); dwuklik na krzywej 
 odcinka (gładka / liniowa / skokowa / krzywa Beziera); przy krzywej Beziera widać dwa uchwyty odcinka (jak w FL Studio); Delete usuwa zaznaczony punkt;
 kółko myszy zmienia skalę wartości, Ctrl/Alt+kółko to zoom czasu; pola "czas" i "wartość" pozwalają wpisać dokładne liczby. Każda zmiana to osobny
 krok cofania (Ctrl+Z). Zmiany widać od razu w podglądzie. Krzywa jest zapisywana w projekcie razem z klipem.
+
+Eksport GIF (Video Editor): przycisk "Eksport" (Ctrl+E) -> Format "GIF (animacja, bez dźwięku)". Do wyboru szerokość (320 / 480 / 640 / 800 px
+albo "Jak w projekcie", maks. 1920 px; wysokość wg proporcji projektu) i 10-25 kl./s (domyślnie 480 px, 15 kl./s). GIF jest zapętlony w nieskończoność.
+Paleta 256 kolorów liczona z całego fragmentu + delikatny dithering. Klatki trafiają najpierw do bezstratnego pliku tymczasowego (nie zajmują
+pamięci), dlatego po ostatniej klatce chwilę trwa "Tworzenie palety kolorów i zapis GIF". Przy zakresie dłuższym niż 30 s okno ostrzega o dużym
+pliku (górny szacunek - gładki obraz wychodzi kilka razy mniej). Zakres najwygodniej ustawić znacznikami I i O.
+
+Obrazy SVG (Video Editor): pliki .svg można importować jak PNG/JPG. Przy imporcie rysunek zamienia się w obraz o dłuższym boku co najmniej
+2048 px (maks. 4096 px), więc jest ostry także w eksporcie 4K. Rozmiar bierze się z width/height albo z viewBox; plik bez rozmiaru ma
+proporcje 300x150 (jak w przeglądarce). Skrypty w SVG nie działają. Spakowane .svgz nie są obsługiwane.
+Beaty na osi (Video Editor): tempo pliku liczone tym samym sposobem co w Beat Renamerze (zakres 78-156 BPM), siatka beatów dopasowana do uderzeń.
+Tryb diagnostyczny (Video Editor): Ctrl+Shift+D - panel w podglądzie (klatki/s, czasy rysowania, silniki Visualizer+, dźwięk, pamięć);
+"Zapisz log" zapisuje plik .json do zgłoszenia problemu.
+Przejścia i przenikanie (Video Editor): przycisk "Przejście" (klawisz T). Na styku dwóch klipów na tej samej ścieżce dodaje przejście
+(Crossfade; rodzaj i długość zmienisz w panelu po prawej). Dla dwóch klipów na RÓŻNYCH ścieżkach, które zachodzą na siebie, górny klip
+narasta (albo zanika) przez całą zakładkę - przenikanie jak "Cross Dissolve". Pojedynczy klip: narastanie i zanikanie obrazu po 1 s.
+Narastanie / zanikanie obrazu każdego klipu (wideo, obraz, tekst, kolor, Visualizer, efekt) ustawisz też ręcznie: kwadratowe uchwyty
+w górnych rogach klipu na osi albo suwaki "Narastanie obrazu" / "Zanikanie obrazu" po prawej. To krycie obrazu - dźwięk ma osobne fade'y.
+
+Automatyzacja (Video Editor, klatki kluczowe):
+- Klatki pod klipem: przycisk ◆ w prawym dolnym rogu klipu albo klawisz U. Pod ścieżką pojawia się wiersz na każdy animowany parametr.
+  Romby przeciągasz w czasie, zaznaczasz ramką albo Shift+klik, Delete usuwa, Ctrl+C / Ctrl+V kopiuje (wkleja od kursora), Alt+przeciągnij
+  robi kopię, dwuklik w wierszu dodaje klatkę.
+- Linia na klipie: zaznacz klip - na nim jest linia jednego parametru (audio: Głośność). Ctrl+klik na linii = nowy punkt, punkty przeciągasz
+  w górę / w dół (Shift = tylko wartość). Parametr zmienisz w menu ◆▾ przy nazwie klipu. Głośność z klatkami działa też w eksporcie.
+- Edytor krzywych (przycisk "Krzywe"): po lewej lista parametrów (pole = pokaż krzywą, nazwa = edytuj), skala sama dopasowuje się do klatek.
+  Przyciski kształtu działają na zaznaczonych klatkach; F9 = łagodne wejście i wyjście. Kółko w środku odcinka - przeciągnij, żeby go wygiąć.
+  Przeciąganie tła = zaznaczanie ramką, Alt+przeciągnij = przesuwanie widoku.
+- Prawy przycisk na suwaku z ◆ w panelu po prawej: menu automatyki, w nim "Automatyka z rytmu" - program wstawia klatki na beatach bitu
+  z osi (puls, fala, schody, piła, losowo; co pół beatu ... co 2 takty).
+
+Nowy układ okna (Video Editor):
+- Pasek u góry w grupach: PLIK, DODAJ, EDYCJA, WIDOK. Przyciski bez napisu mają podpowiedź po najechaniu myszą. ▤ = duża oś czasu,
+  ▣ = duży podgląd. Wysokość osi zmienisz też, przeciągając kropkowany uchwyt nad nią (dwuklik = wysokość domyślna).
+- Nad osią czasu: Snap, Beaty (obok wybór: tylko na linijce albo przez wszystkie ścieżki), wysokość ścieżek A / S / M / L, suwak powiększenia.
+- Na dole pasek stanu: co jest zaznaczone, przyciąganie, tempo bitu i podpowiedź do tego, co jest pod myszą.
+- Klik w środek filmu: od razu widać przybliżony obraz (znaczek ⏳), po chwili dokładną klatkę.
+- Klip z efektami ma znaczek "fx" - kliknij go, a panel po prawej pokaże efekty. Każdy efekt można tam wyłączyć bez usuwania i zmienić kolejność.
+- Sekcje panelu po prawej zwijasz klikiem w nagłówek; przycisk ⊟ zwija wszystkie naraz.
+
+VISUALIZER+ I TESTY (2026-11-12)
+- Visualizer+ ma w panelu po prawej sekcję "Transformacja": pozycja, skala i obrót (także z klatkami kluczowymi) - np. mały Visualizer w rogu kadru.
+- Stare projekty z prostym klipem "Visualizer": tryb Słupki / Słupki lustrzane → Spectrum, Fala → Oscilloscope, Koło → Radial Spectrum,
+  Kropki → LED Bars; kolory, intensywność, mieszanie i położenie zostają.
+- Testy Video Editora na tym komputerze (dla Claude): raz "npm install --save-dev playwright-core@1.63.0", potem "npm run test:ve".
+  Otwiera się okno programu - nie ruszaj wtedy myszki ani klawiatury. Wyniki: tests\dane-lokalne\raporty\ostatni.
+
+EKSPORT SERYJNY BITÓW (2026-11-12)
+- Zrób projekt-szablon: obraz, Visualizer+, napisy i bit. W napisach możesz wpisać pola {tytuł} {bpm} {klucz} {producent}.
+- Zaznacz klip bitu i w panelu po prawej włącz "Bit (podmieniany w eksporcie seryjnym)"; obraz, który ma się zmieniać, oznacz jako "Okładka".
+- Przycisk "Seria" (obok "Eksport"): dodaj bity (i obrazy o tych samych nazwach - okładki), zaznacz formaty (np. projekt + Shorts), wybierz folder.
+- Nazwy z Beat Renamera ("@jaybs 140 Cmin - "Tytuł"") same wypełnią tytuł, BPM, klucz i producenta. Każdy film trwa tyle co bit (albo wybrany fragment).
+
+NAPISY SRT I WYSOKOŚĆ KRZYWYCH (2026-11-13)
+- Plik napisów .srt (albo .vtt) wczytasz przyciskiem "Importuj" lub przeciągając go do programu: powstaje ścieżka "Napisy" ze zwykłymi klipami
+  tekstowymi (wygląd zmienisz w panelu po prawej). Działają też stare polskie pliki (kodowanie Windows-1250).
+- Zapis: okno "Eksport" → przycisk "Napisy .srt" - zapisuje klipy tekstowe z wybranego zakresu; czasy pasują do eksportowanego filmu (np. YouTube).
+- Edytor krzywych (G): przeciągnij kropkowany uchwyt nad nim, aby zmienić wysokość; dwuklik w uchwyt = wysokość domyślna.
+
+PASEK POSTĘPU, MINIATURA, OPIS NA YOUTUBE (2026-11-15)
+- Przycisk z zegarem obok "Kolor" (grupa DODAJ, podpowiedź "Postęp") dodaje pasek postępu utworu i licznik czasu "0:42 / 2:58". Pasek ustawisz w panelu po prawej (położenie,
+  grubość, margines, kolory). Licznik to zwykły napis z polami {czas} / {długość}; jest też {pozostało}.
+- Przycisk "Klatka" pod podglądem zapisuje bieżącą klatkę jako obraz JPG albo PNG - dokładnie taką, jak w wyeksportowanym filmie
+  (np. miniatura na YouTube: 1280×720, JPG, do 2 MB).
+- "Seria": pole "Obok filmu" - miniatura z wybranej chwili i opis na YouTube (.txt) dla każdego bitu, o tej samej nazwie co film.
+  Szablon opisu jest jeden dla całego programu; pola {tytuł} {bpm} {klucz} {producent} {długość}.
+
+SZYBSZA PRACA: WYGLĄD, PRESETY, OSTATNIE PROJEKTY (2026-11-15)
+- Kopiuj wygląd (Ctrl+Alt+C albo prawy przycisk na klipie) i Wklej wygląd (Ctrl+Alt+V): położenie i kadr, kolory oraz efekty z jednego klipu
+  przenosisz na inne zaznaczone klipy. Przy wklejaniu wybierasz, które części. Dla napisów: położenie i wygląd (czcionka, kolory, styl).
+- Presety efektów: w panelu po prawej, sekcja "Efekty klipu" → lista "Presety efektów…": zapisz efekty klipu pod nazwą i dodawaj je
+  jednym kliknięciem w każdym projekcie.
+- Ostatnie projekty: okno "Nowy projekt" pokazuje listę 8 ostatnio zapisanych lub otwartych projektów (przycisk "Otwórz ostatni").
+
+GOTOWE STYLE OBRAZU I PRZECIĄGANIE ŚCIEŻEK (2026-11-15)
+- Panel po prawej, sekcja "Gotowe style": 16 stylów na jedno kliknięcie (Vintage Polaroid, Warm Glow, Stare VHS, Lata 90., Pastel,
+  Cottagecore, Zielony filtr, Webcam, Angelcore, Daydream, Double Vision, Neonowa noc, Noir, Sepia, Kino, Chłodny błękit) i "Bez stylu".
+  Styl ustawia kolory i dodaje swoje efekty; potem możesz je poprawić w sekcjach "Kolor" i "Efekty klipu". Działa na wszystkie zaznaczone klipy.
+- Kolejność ścieżek: złap nazwę ścieżki po lewej stronie osi i przeciągnij w górę albo w dół (linia pokazuje, gdzie wyląduje).
+
+WIĘCEJ SUWAKÓW KOLORU, STYLE WEDŁUG PRZEPISÓW, LFO (2026-11-16)
+- Panel po prawej, sekcja "Kolor": Ekspozycja, Brylancja, Światła, Cienie, Kontrast, Jasność, Punkt czerni, Nasycenie, Jaskrawość (Vibrance),
+  Temperatura (Warmth), Tinta, Ostrość, Wyrazistość (Definition), Odcień - w kolejności jak w aplikacji Zdjęcia na iPhonie, więc gotowy
+  "przepis" na filtr można przepisać suwak po suwaku. Wzory są przybliżeniem (Apple swoich nie podaje); Kontrast i Jasność działają tu mocniej
+  niż w Zdjęciach - wpisuj ok. połowę wartości z przepisu. Każdy suwak ma klatki kluczowe.
+- "Gotowe style": 20 stylów; 15 z nich ustawia suwaki według przepisów (Vintage Polaroid, Vintage, Warm Glow, Lata 90., Stare VHS, Pastel,
+  Cottagecore, Zielony filtr, Webcam, Angelcore, Daydream, Love, Aesthetic, Soft, Double Vision).
+- Automatyka z rytmu (jak LFO): przycisk "♪" przy każdym suwaku z klatkami kluczowymi oraz "♪ LFO / rytm…" w pasku edytora krzywych (G).
+
+LINIE POMOCNICZE I RUCH KAMERY (2026-11-16)
+- Pod podglądem, lista "Bez linii": środek i trójpodział, bezpieczny tytuł (90 %) albo strefa bezpieczna filmów pionowych (Shorts / Reels /
+  TikTok - przyciemnione miejsca, gdzie aplikacje rysują swoje przyciski i opisy; wartości orientacyjne). Linie nigdy nie trafiają do eksportu.
+- Panel po prawej, sekcja "Transformacja", lista "Ruch kamery…": powolne zbliżenie, oddalenie albo przesuw na całą długość klipu
+  (wideo i obrazy). To zwykłe klatki kluczowe - możesz je poprawić; "Usuń ruch kamery" przywraca stan sprzed ruchu.
+
+CZCIONKI NAPISÓW (2026-11-16)
+- Panel po prawej, napis → "Czcionka": trzy grupy - "Twoje czcionki", "W programie" (ponad 60 darmowych czcionek z paczki programu, te same
+  co w Audio Visualizerze; są w pliku .exe z GitHuba) i "Systemowe" (zainstalowane w Windows).
+- "＋ Dodaj czcionkę z pliku…": własna czcionka (.ttf, .otf, .woff, .woff2). Zostaje w programie i działa w każdym projekcie.
+  "Usuń tę czcionkę z programu" ją usuwa.
+- Projekt z czcionką, której nie ma na tym komputerze: na liście jest ostrzeżenie "⚠", a w filmie czcionka zastępcza (Impact).

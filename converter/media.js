@@ -159,9 +159,71 @@ function createMedia({ ffmpegPath }) {
     setTimeout(() => { try { fs.rmSync(j.dir, { recursive: true, force: true }); } catch {} }, j.done ? 0 : 1500);
     jobs.delete(j.id); return true;
   }
-  function dispose() { for (const id of [...jobs.keys()]) compatFree(id); }
+  // ---- eksport Video Editora: klatki źródła dekodowane PO KOLEI przez ffmpeg (2026-11-07) ----
+  // Wcześniej eksport przewijał element <video> na każdą klatkę: przy plikach z rzadkimi klatkami kluczowymi (np. 4K co 5 s) każde
+  // przewinięcie dekodowało dziesiątki klatek, a czasem trafiało w sąsiednią klatkę. Tu: jeden proces ffmpeg na klip, od chwili t0,
+  // klatki co `step` s czasu źródła (= tempo / kl./s eksportu), od razu w rozmiarze w×h (RGBA). Klatka k = czas źródła t0 + k·step.
+  const readers = new Map(); const MAX_READERS = 12, QMAX = 6;
+  function frStart(p, o) {
+    need(p);
+    o = o || {};
+    const t0 = +o.t0, step = +o.step, w = o.w | 0, h = o.h | 0;
+    if (!(isFinite(t0) && t0 >= 0 && t0 < 360000)) throw new Error("Niepoprawny czas początku.");
+    if (!(isFinite(step) && step > 1e-4 && step <= 16)) throw new Error("Niepoprawny krok klatek.");
+    if (!(w >= 2 && h >= 2 && w <= 4096 && h <= 4096)) throw new Error("Niepoprawny rozmiar klatki.");
+    if (readers.size >= MAX_READERS) { const old = [...readers.values()].sort((a, b) => a.used - b.used)[0]; frStop(old.id); }
+    const id = "f" + (++seq), fsz = w * h * 4;
+    // -ss przed -i: dokładne przewinięcie raz (ffmpeg dekoduje od klatki kluczowej do t0), potem tylko do przodu.
+    // fps=1/step z round=down: klatka k = ostatnia klatka źródła o czasie <= t0 + k·step (tak jak pokazuje odtwarzacz).
+    const fr = (1 / step).toFixed(9);
+    // start 1 s wcześniej i oryginalne czasy (-copyts): klatka ważna w chwili t0 (zaczęta przed t0) też jest dostępna;
+    // fps(round=down) bierze dla klatki k OSTATNIĄ klatkę sprzed KOŃCA przedziału [T, T+step) - a chcemy ostatnią o czasie <= T
+    // (jak odtwarzacz): czasy wejścia przesunięte o step−1 ms (1 ms: klatka zaczynająca się dokładnie w chwili T liczy się jako widoczna)
+    const ss = Math.max(0, t0 - 1);
+    const a = ["-hide_banner", "-nostdin", "-v", "error", "-ss", ss.toFixed(6), "-copyts", "-i", p, "-map", "0:v:0", "-an", "-sn",
+      "-vf", `setpts=PTS+${(step - 0.001).toFixed(6)}/TB,fps=fps=${fr}:start_time=${t0.toFixed(6)}:round=down,scale=${w}:${h}:flags=bicubic,format=rgba`, "-f", "rawvideo", "-pix_fmt", "rgba", "pipe:1"];
+    let ch;
+    try { ch = spawn(ffmpegPath, a, { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }); } catch (e) { throw new Error("Nie udało się uruchomić ffmpeg."); }
+    const r = { id, ch, fsz, w, h, q: [], next: 0, part: [], partN: 0, ended: false, err: "", log: "", waits: [], used: Date.now() };
+    const wake = () => { const ws = r.waits; r.waits = []; ws.forEach(f => f()); };
+    ch.stdout.on("data", d => {
+      let off = 0;
+      while (off < d.length) {
+        const need2 = fsz - r.partN, take = Math.min(need2, d.length - off);
+        r.part.push(d.subarray(off, off + take)); r.partN += take; off += take;
+        if (r.partN === fsz) { r.q.push(r.part.length === 1 ? Buffer.from(r.part[0]) : Buffer.concat(r.part, fsz)); r.part = []; r.partN = 0; }
+      }
+      if (r.q.length >= QMAX) ch.stdout.pause(); // nie trzymamy w pamięci więcej niż kilka klatek naprzód
+      wake();
+    });
+    ch.stderr.on("data", d => { r.log = (r.log + d).slice(-1500); });
+    ch.on("error", e => { r.err = "Nie udało się uruchomić ffmpeg: " + e.message; r.ended = true; wake(); });
+    ch.on("close", code => { r.ended = true; if (code && !r.killed && !r.q.length && !r.err) r.err = (r.log.split("\n").filter(Boolean).slice(-1)[0] || "ffmpeg: kod " + code).slice(0, 200); wake(); });
+    readers.set(id, r);
+    return { id, w, h };
+  }
+  // klatka k (rosnąco; pominięte klatki są odrzucane). Zwraca { k, data } albo { end: true } po końcu pliku.
+  async function frRead(id, k) {
+    const r = readers.get(String(id)); if (!r) throw new Error("Nie ma takiego odczytu klatek.");
+    if (!Number.isInteger(k) || k < r.next) throw new Error("Klatki trzeba czytać po kolei.");
+    r.used = Date.now();
+    for (;;) {
+      while (r.q.length && r.next < k) { r.q.shift(); r.next++; }
+      if (r.q.length) { const data = r.q.shift(); r.next++; if (r.q.length < QMAX) r.ch.stdout.resume(); return { k, w: r.w, h: r.h, data }; }
+      if (r.err) throw new Error(r.err);
+      if (r.ended) return { end: true };
+      r.ch.stdout.resume();
+      await new Promise(res => { r.waits.push(res); setTimeout(res, 30000); });
+      if (Date.now() - r.used > 60000) throw new Error("Odczyt klatek trwa zbyt długo.");
+    }
+  }
+  function frStop(id) {
+    const r = readers.get(String(id)); if (!r) return false;
+    r.killed = true; try { r.ch.kill("SIGKILL"); } catch {} r.q = []; readers.delete(r.id); return true;
+  }
+  function dispose() { for (const id of [...jobs.keys()]) compatFree(id); for (const id of [...readers.keys()]) frStop(id); }
 
-  return { register, isRegistered, probe, peaks, compatStart, compatStatus, compatRead, compatFree, dispose, parseProbe, kindOf, EXT_VIDEO, EXT_AUDIO, PEAK_HZ };
+  return { register, isRegistered, probe, peaks, compatStart, compatStatus, compatRead, compatFree, frStart, frRead, frStop, dispose, parseProbe, kindOf, EXT_VIDEO, EXT_AUDIO, PEAK_HZ };
 }
 
 module.exports = { createMedia, kindOf, EXT_VIDEO, EXT_AUDIO };
