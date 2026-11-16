@@ -539,5 +539,16 @@ JI18N.add("en",{
 "— wybierz —":"— choose —",
 "Otwórz ostatni":"Open recent",
 "Otwiera projekt wybrany na liście „Ostatnie projekty” (stan z ostatniego zapisu lub otwarcia w tym programie)":"Opens the project chosen in “Recent projects” (as of its last save or open in this app)",
-"Wybierz projekt z listy „Ostatnie projekty”.":"Choose a project from the “Recent projects” list."
+"Wybierz projekt z listy „Ostatnie projekty”.":"Choose a project from the “Recent projects” list.",
+// gotowe style obrazu (2026-11-15)
+"Gotowe style":"Ready-made looks",
+"Bez stylu":"No look",
+"Stare VHS":"Old VHS",
+"Lata 90.":"90s",
+"Zielony filtr":"Green filter",
+"Neonowa noc":"Neon night",
+"Noir (czarno-biały)":"Noir (black & white)",
+"Kino":"Cinema",
+"Chłodny błękit":"Cool blue",
+"Styl ustawia kolory i dodaje swoje efekty (zamiana stylu podmienia je; własne efekty klipu zostają). Potem możesz wszystko poprawić w sekcjach „Kolor” i „Efekty klipu”.":"A look sets the colours and adds its own effects (switching looks replaces them; the clip's own effects stay). You can then fine-tune everything in “Colour” and “Clip effects”."
 },"pl");

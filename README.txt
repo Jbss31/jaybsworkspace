@@ -193,3 +193,9 @@ SZYBSZA PRACA: WYGLĄD, PRESETY, OSTATNIE PROJEKTY (2026-11-15)
 - Presety efektów: w panelu po prawej, sekcja "Efekty klipu" → lista "Presety efektów…": zapisz efekty klipu pod nazwą i dodawaj je
   jednym kliknięciem w każdym projekcie.
 - Ostatnie projekty: okno "Nowy projekt" pokazuje listę 8 ostatnio zapisanych lub otwartych projektów (przycisk "Otwórz ostatni").
+
+GOTOWE STYLE OBRAZU I PRZECIĄGANIE ŚCIEŻEK (2026-11-15)
+- Panel po prawej, sekcja "Gotowe style": 16 stylów na jedno kliknięcie (Vintage Polaroid, Warm Glow, Stare VHS, Lata 90., Pastel,
+  Cottagecore, Zielony filtr, Webcam, Angelcore, Daydream, Double Vision, Neonowa noc, Noir, Sepia, Kino, Chłodny błękit) i "Bez stylu".
+  Styl ustawia kolory i dodaje swoje efekty; potem możesz je poprawić w sekcjach "Kolor" i "Efekty klipu". Działa na wszystkie zaznaczone klipy.
+- Kolejność ścieżek: złap nazwę ścieżki po lewej stronie osi i przeciągnij w górę albo w dół (linia pokazuje, gdzie wyląduje).

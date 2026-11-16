@@ -338,6 +338,14 @@ VE.opMoveTrack=function(dir){
  p.tracks[a]=same[j];p.tracks[b]=t;
  VE.commit("trk");VE.onSel&&VE.onSel();VE.rerender&&VE.rerender();VE.redraw();
 };
+// przeciągnięcie ścieżki myszą: ścieżka ląduje przed / za wskazaną ścieżką tego samego rodzaju; klipy jadą razem ze ścieżką
+VE.opTrackTo=function(id,targetId,after){
+ const p=P(),t=VE.trk(id),g=VE.trk(targetId);if(!t||!g||t===g||t.k!==g.k)return false;
+ const before=p.tracks.map(x=>x.id).join();
+ p.tracks.splice(p.tracks.indexOf(t),1);p.tracks.splice(p.tracks.indexOf(g)+(after?1:0),0,t);
+ if(p.tracks.map(x=>x.id).join()===before)return false;
+ VE.commit("trk");VE.onSel&&VE.onSel();VE.rerender&&VE.rerender();VE.redraw();return true;
+};
 VE.opIO=function(which){
  const p=P();
  if(which==="in"){p.ioIn=VE.tm;if(p.ioOut!=null&&p.ioOut<=p.ioIn)p.ioOut=null}

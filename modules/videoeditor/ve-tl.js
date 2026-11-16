@@ -145,6 +145,9 @@ function draw(){
  for(const r of rows){if(r.sub&&r.y+r.h>=RULER&&r.y<=H)VE.KDR.drawLane(g,r,cols,mix)}
  // przeciąganie klipu: podświetlenie ścieżki docelowej (zielona/akcent = można, czerwona = nie można)
  if(TL.dropRow){const r=rows.find(q=>q.tr.id===TL.dropRow.tr);if(r){g.fillStyle=TL.dropRow.ok?cols.acc:"#ff4646";g.globalAlpha=.16;g.fillRect(0,r.y,W,r.h);g.globalAlpha=1;g.strokeStyle=TL.dropRow.ok?cols.acc:"#ff4646";g.lineWidth=1.5;g.setLineDash([6,4]);g.strokeRect(1,r.y+1,W-2,r.h-2);g.setLineDash([])}}
+ // przeciąganie ścieżki: podświetlony nagłówek przeciąganej ścieżki i linia w miejscu docelowym
+ if(TL.drag&&TL.drag.k==="trk"&&TL.drag.moved){const r=rows.find(q=>!q.sub&&q.tr.id===TL.drag.id);if(r){g.fillStyle=cols.acc;g.globalAlpha=.22;g.fillRect(0,r.y,W,r.h);g.globalAlpha=1}
+  if(TL.trkDrop){g.fillStyle=cols.acc;g.fillRect(0,Math.round(clamp(TL.trkDrop.y,RULER,H-2))-1,W,3)}}
  // linia przyciagania i duch
  if(TL.snapLine!=null){g.fillStyle=cols.acc;g.fillRect(px(tx(TL.snapLine)),RULER,1,H-RULER)}
  if(TL.ghost){const gh=TL.ghost,r=rows.find(q=>q.tr.id===gh.tr);if(r){g.fillStyle=gh.ok?"rgba(255,255,255,.18)":"rgba(255,70,70,.25)";g.fillRect(tx(gh.s),r.y+2,gh.d*TL.pps,r.h-4);g.strokeStyle=gh.ok?cols.acc:"#f55";g.strokeRect(tx(gh.s)+.5,r.y+2.5,gh.d*TL.pps-1,r.h-5)}}
@@ -387,7 +390,9 @@ cv.addEventListener("mousedown",e=>{
  if(h.k==="ruler"||h.k==="corner"){TL.drag={k:"scrub"};VE.seek(snapTo(xt(m.x),null).t);return}
  if(h.k==="hmute"){h.tr[h.tr.k==="v"?"hide":"mute"]=!h.tr[h.tr.k==="v"?"hide":"mute"];VE.commit("trk");VE.rerender();VE.redraw();return}
  if(h.k==="hlock"){h.tr.lock=!h.tr.lock;VE.commit("trk");VE.redraw();return}
- if(h.k==="head"){VE.selTrack=h.tr.id;VE.sel.clear();VE.selTrans=null;VE.onSel&&VE.onSel();VE.redraw();return}
+ if(h.k==="head"){VE.selTrack=h.tr.id;VE.sel.clear();VE.selTrans=null;VE.onSel&&VE.onSel();
+  TL.drag={k:"trk",id:h.tr.id,y:m.y,moved:false}; // przeciąganie nagłówka = zmiana kolejności ścieżek (2026-11-15)
+  VE.redraw();return}
  if(h.k==="trans"){VE.sel.clear();VE.selTrans=h.t.id;VE.selTrack=null;VE.onSel&&VE.onSel();VE.redraw();return}
  if(TL.tool==="blade"&&(h.k==="clip"||h.k==="edgeL"||h.k==="edgeR")){
   if(locked(h.c))return;const t=snapTo(xt(m.x),null).t;VE.opSplitAt([h.c.id],t);return;
@@ -427,6 +432,13 @@ addEventListener("mousemove",e=>{
  const p=VE.proj;
  TL.lm={cx:e.clientX,cy:e.clientY};
  if(d.k==="pan"){TL.setT0(d.t0-(m.x-d.x)/TL.pps);VE.redraw();return}
+ if(d.k==="trk"){ // kolejność ścieżek: cel = ścieżka tego samego rodzaju pod myszą; linia pokazuje, gdzie ścieżka wyląduje
+  if(!d.moved&&Math.abs(m.y-d.y)<6)return;d.moved=true;cv.style.cursor="grabbing";
+  const t=VE.trk(d.id),main=TL.rows.filter(r=>!r.sub&&r.tr.k===t.k);let best=null;
+  for(const r of main){const blk=TL.rows.filter(q=>q.tr===r.tr),y0=blk[0].y,y1=blk[blk.length-1].y+blk[blk.length-1].h;
+   if(m.y>=y0&&m.y<y1){best={id:r.tr.id,after:m.y>(y0+y1)/2,y:m.y>(y0+y1)/2?y1:y0};break}}
+  if(!best&&main.length){const f=main[0],lb=TL.rows.filter(q=>q.tr===main[main.length-1].tr),l=lb[lb.length-1];best=m.y<f.y?{id:f.tr.id,after:false,y:f.y}:{id:main[main.length-1].tr.id,after:true,y:l.y+l.h}}
+  TL.trkDrop=best;VE.redraw();return}
  if(d.k==="vsb"){const vb=TL.vsb();if(vb){const room=vb.y1-vb.y0-vb.th;if(room>0)TL.y0=clamp(d.y0+(m.y-d.y)/room*(TL.contentH-TL.h),0,Math.max(0,TL.contentH-TL.h))}VE.redraw();return}
  if(d.k==="hsb"){const sb=TL.hsb();if(sb){const room=sb.x1-sb.x0-sb.tw;if(room>0)TL.setT0(d.t0+(m.x-d.x)/room*sb.mx)}VE.redraw();return}
  autoScrollKick();
@@ -498,6 +510,7 @@ addEventListener("mouseup",()=>{
  const d=TL.drag;if(!d)return;TL.drag=null;TL.snapLine=null;if(TL.dropRow){TL.dropRow=null;VE.redraw()}
  if((d.k==="kmove"||d.k==="kbox")&&VE.KDR.up(d))return;
  if((d.k==="lpt"||d.k==="lseg")&&VE.KLN.up(d))return;
+ if(d.k==="trk"){const q=TL.trkDrop;TL.trkDrop=null;cv.style.cursor="";if(d.moved&&q)VE.opTrackTo(d.id,q.id,q.after);VE.redraw();return}
  if(d.k==="move"&&d.moved){VE.fixTrans();VE.commit("move")}
  else if((d.k==="trimL"||d.k==="trimR")&&d.moved)VE.commit("trim");
  else if((d.k==="fadein"||d.k==="fadeout")&&d.moved)VE.commit("fade");

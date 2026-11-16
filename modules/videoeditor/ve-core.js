@@ -438,10 +438,11 @@ VE.sanitize=function(o){
   if(c.tf&&typeof c.tf==="object"){const t=n.tf;t.x=numIn(c.tf.x,.5,-2,3);t.y=numIn(c.tf.y,.5,-2,3);t.sc=numIn(c.tf.sc,1,.02,8);t.rot=numIn(c.tf.rot,0,-720,720);t.alpha=numIn(c.tf.alpha,1,0,1);
    for(const k of["cl","ct","cr","cb"])t[k]=numIn(c.tf[k],0,0,.9);if(t.cl+t.cr>.95){t.cl=t.cr=0}if(t.ct+t.cb>.95){t.ct=t.cb=0}t.fit=FIT.includes(c.tf.fit)?c.tf.fit:"fit"}
   if(c.cc&&typeof c.cc==="object"){const q=n.cc;q.bri=numIn(c.cc.bri,0,-100,100);q.con=numIn(c.cc.con,0,-100,100);q.sat=numIn(c.cc.sat,0,-100,100);q.hue=numIn(c.cc.hue,0,-180,180);q.tmp=numIn(c.cc.tmp,0,-100,100)}
+  if(typeof c.look==="string"&&/^[a-z0-9]{1,24}$/.test(c.look))n.look=c.look; // gotowy styl obrazu (ve-styl.js)
   if(Array.isArray(c.fx))for(const f of c.fx.slice(0,12)){
    if(!f||typeof f.type!=="string"||!Object.prototype.hasOwnProperty.call(FX.FXD,f.type)||f.type==="fade")continue;
    const D=FX.FXD[f.type],pp={};(D.ps||[]).forEach(a=>{pp[a[0]]=numIn(f.p&&f.p[a[0]],a[5],a[2],a[3])});if(D.sel)pp[D.sel[0]]=Math.round(numIn(f.p&&f.p[D.sel[0]],0,0,D.sel[2].length-1));
-   n.fx.push(Object.assign({type:f.type,amt:numIn(f.amt,D.amt,0,1),col:isHex(f.col)?f.col:(D.col||"#ffffff"),p:pp},f.off===true?{off:true}:{})); // off: efekt wyłączony (seria UI, etap 4)
+   n.fx.push(Object.assign({type:f.type,amt:numIn(f.amt,D.amt,0,1),col:isHex(f.col)?f.col:(D.col||"#ffffff"),p:pp},f.off===true?{off:true}:{},f.lk===true?{lk:true}:{})); // off: efekt wyłączony (seria UI, etap 4); lk: efekt należy do gotowego stylu (ve-styl.js)
   }
   if(c.k==="text"){
    Object.assign(n,{txt:String(c.txt||"").slice(0,300),font:String(c.font||"Impact").replace(/["\\;{}<>]/g,"").slice(0,60)||"Impact",size:numIn(c.size,.12,.02,.6),x:numIn(c.x,.5,0,1),y:numIn(c.y,.5,0,1),rot:numIn(c.rot,0,-180,180),alpha:numIn(c.alpha,1,0,1),col:isHex(c.col)?c.col:"#ffffff",col2:isHex(c.col2)?c.col2:"#00ffc8",style:STYLES.includes(c.style)?c.style:"plain",anim:ANIMS.includes(c.anim)?c.anim:"none",pulse:numIn(c.pulse,0,0,1)});

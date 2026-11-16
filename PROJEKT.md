@@ -386,6 +386,25 @@ Historia: przy przejęciu (2026-11-04) lokalny folder był na `d63f3c9` (PR #21)
   (360 / 240 px, `VZ.pvLevel`) działa bez zmian na stopniu 0. Zapas klatek = 2 s niezależnie od kl./s. `VZ.tierMax = 0` wyłącza stopnie.
   (c) Klatka Visualizera+ jest wgrywana do podglądu raz, a nie przy każdym odświeżeniu ekranu (osobne płótno na klip, `CVS`).
   W chmurze (2 rdzenie, bez karty): obciążenie 480 px 15–55 %, 640 px 30–90 % — liczby z komputera użytkownika dopiero po `npm run test:ve`.
+- Etap 45 (2026-11-15; użytkownik: „jak klikam na jakikolwiek klip na timelinie to pasek po boku skacze, do tego dodaj jakieś color presety czy
+  jakieś ogolnie cool aesthetic templaty już gotowe [zrzuty przepisów na filtry z aplikacji Zdjęcia iPhone'a] … żeby się dało ustawić jednym
+  kliknięciem … moje testy ręczne wyszły w porządku, a automatycznych na ten etap nie puściłem. Tak przeciaganie sciezek myszą też chcę.”)
+  (a) **Błąd: panel boczny przesuwał się o 5–6 px przy każdym kliknięciu klipu.** Przyczyna (zmierzona): panel jest budowany od nowa, a tuż potem
+  dochodziły ikony przycisków i znak „zwiń wszystko” (`setTimeout`) — ok. 10 px wysokości; przeglądarka, „pilnując” przewinięcia
+  (scroll anchoring), przesuwała wtedy panel. Poprawka w `ve-insp.js` / `index.html`: znak ustawiany od razu, `#insp{overflow-anchor:none}`,
+  przewinięcie przywracane jawnie (od razu, po ikonach i przed narysowaniem); zostaje dla panelu tego samego rodzaju (inny klip wideo,
+  zmiana w panelu), przy innym rodzaju panel zaczyna od góry; `showInspSec` (przewinięcie do sekcji) ma pierwszeństwo.
+  (b) **Gotowe style obrazu** (`ve-styl.js`: `VE.LOOKS`, `VE.applyStyle`, `VE.lookSection`): sekcja „Gotowe style” w inspektorze klipów z obrazem
+  — 16 stylów + „Bez stylu”, siatka przycisków z próbką kolorów, wybrany styl zaznaczony i w nagłówku sekcji. Styl = korekcja kolorów
+  (jasność, kontrast, nasycenie, temperatura) + efekty już istniejące w programie (tint, glow, vignette, grain, vhs, rgb, letterbox),
+  oznaczone `lk:true`; zmiana stylu podmienia tylko je, własne efekty klipu zostają; klip pamięta styl w `c.look` (zapis / odczyt przez
+  `sanitize`). Działa na wszystkie zaznaczone klipy, jedno cofnięcie. **To przybliżenia klimatów ze zrzutów użytkownika, nie dokładne przepisy** —
+  program nie ma suwaków świateł, cieni, punktu czerni, vibrance, odcienia (tint) ani ostrości; dodanie ich to zmiana renderu (do planu, jeśli
+  użytkownik zechce). Siły efektów dobrane na tablicy podglądów (`style_tablica.png` z testu) — pierwsza wersja była prześwietlona (glow) i za
+  ziarnista, zmniejszone. (c) **Przeciąganie ścieżek myszą** (`ve-tl.js`: przeciąganie nagłówka `k:"trk"`, linia miejsca docelowego;
+  `VE.opTrackTo` w `ve-ops.js`): ścieżka ląduje przed / za ścieżką tego samego rodzaju; upuszczona poza swoim rodzajem trafia na skraj
+  swojej grupy; zwykłe kliknięcie nadal tylko zaznacza. Test `t_style` (14). Tłumaczenia: 10. Bez zmian we wspólnych plikach poza
+  tłumaczeniami i README.
 - Etap 44 (2026-11-15, **seria F**; użytkownik: „testy sie skonczyly, lec dalej”). Test u użytkownika etapu 43: **281 OK, 0 BŁĄD** (7,5 min; w tym
   `t_postep` 9, `t_publ` 13 — `saveSide` działa przez prawdziwy `main.js`). Podgląd Visualizera+ po poprawce 42b: vortex i plasma dochodzą do
   960 px; fireworks, vapor, pillars zostają na 480 px (obciążenie z klatek 11–30 nadal > 38 %) — zostawione, bez znaczenia dla pracy.
@@ -854,6 +873,7 @@ Cel: Claude testuje sam, użytkownik sprawdza tylko na końcu serii zmian.
 | 2026-11-15 | 42 | `modules/videoeditor/ve-vz.js`, `ve-diag.js`, `modules/visualizer/vzhost.js`, `shared/lang/en.videoeditor.js`, `tests/ve/t_vz_pomiar.js` (nowy), `run.js`, `run.sh`, `PROJEKT.md` | Szybszy podgląd Visualizera+: pomiar obciążenia silnika, stopnie 640/960 px @ 30 kl./s, klatka wgrywana raz. |
 | 2026-11-15 | 43 | `modules/videoeditor/ve-publ.js` (nowy), `ve-render.js`, `ve-core.js`, `ve-fx.js`, `ve-ops.js`, `ve-insp.js`, `ve-app.js`, `ve-seria.js`, `index.html`, `main.js`, `hub/index.html`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_postep.js` i `t_publ.js` (nowe), `harness.js`, `run.js`, `run.sh`, `PROJEKT.md` | Seria E: pasek postępu + licznik czasu, klatka jako obraz, opis na YouTube i miniatura w Serii. |
 | 2026-11-15 | 44 | `modules/videoeditor/ve-styl.js` (nowy), `ve-app.js`, `ve-insp.js`, `index.html`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_styl.js` (nowy), `run.js`, `run.sh`, `PROJEKT.md` | Seria F: kopiuj / wklej wygląd, presety efektów, ostatnie projekty. |
+| 2026-11-15 | 45 | `modules/videoeditor/ve-styl.js`, `ve-insp.js`, `ve-core.js`, `ve-tl.js`, `ve-ops.js`, `index.html`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_style.js` (nowy), `run.js`, `run.sh`, `PROJEKT.md` | Panel boczny nie skacze; gotowe style obrazu (16); przeciąganie ścieżek myszą. |
 | 2026-11-07 | 33 | `modules/videoeditor/ve-kdr.js`, `ve-kln.js`, `ve-rytm.js` (nowe), `ve-crv.js`, `ve-tl.js`, `ve-core.js`, `ve-app.js`, `ve-insp.js`, `ve-render.js`, `index.html`, `converter/video.js`, `shared/lang/en.videoeditor.js`, `README.txt`, `tests/ve/t_szuflada.js`, `t_linia.js`, `t_krzywe2.js`, `t_rytm.js` (nowe), `t_crv.js`, `t_scen.js`, `run.sh`, `PROJEKT.md` | Seria C: szuflada, linia na klipie, głośność z klatkami, edytor krzywych 2.0, automatyka z rytmu; poprawka podglądu po przewinięciu. |
 
 ## 10. Zmiany we wspólnych plikach
@@ -905,6 +925,8 @@ konfiguracja repozytorium) — plik, co zmieniono i po co. Ułatwia łączenie z
 | 2026-11-15 | `README.txt` | Etap 43: akapit na końcu (pasek postępu, klatka, opis). | Instrukcja dla użytkownika. |
 | 2026-11-15 | `shared/lang/en.videoeditor.js` | Etap 44: 33 tłumaczenia na końcu. | Interfejs po angielsku. |
 | 2026-11-15 | `README.txt` | Etap 44: akapit na końcu (wygląd, presety, ostatnie projekty). | Instrukcja dla użytkownika. |
+| 2026-11-15 | `shared/lang/en.videoeditor.js` | Etap 45: 10 tłumaczeń na końcu. | Interfejs po angielsku. |
+| 2026-11-15 | `README.txt` | Etap 45: akapit na końcu (gotowe style, przeciąganie ścieżek). | Instrukcja dla użytkownika. |
 | 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 38: 7 tłumaczeń na końcu. | Interfejs po angielsku. |
 | 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 37: 15 tłumaczeń na końcu. | Interfejs po angielsku. |
 | 2026-11-12 | `shared/lang/en.videoeditor.js` | Etap 36: 11 tłumaczeń na końcu (pole „Koder” i komunikaty). | Interfejs po angielsku. |

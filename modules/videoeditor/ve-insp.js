@@ -46,7 +46,7 @@ let secs=[],secB=null;
 function secBtn(){if(!secB)return;const any=secs.some(s=>s.get());secB.textContent=any?"⊟":"⊞";secB.title=JI18N.t(any?"Zwiń wszystkie sekcje":"Rozwiń wszystkie sekcje")}
 function addSecBtn(top){secB=E("button","secall");secB.onclick=()=>{const any=secs.some(s=>s.get());secs.forEach(s=>s.set(!any));secBtn()};top.append(secB);setTimeout(secBtn,0)}
 // pokaż sekcję (otwórz i przewiń do niej) - np. klik w znaczek „fx” na klipie
-VE.showInspSec=title=>{const s=secs.find(q=>q.title===title);if(!s)return false;s.set(true);secBtn();s.h.scrollIntoView({block:"start",behavior:"smooth"});s.h.classList.add("flash");setTimeout(()=>s.h.classList.remove("flash"),900);return true};
+VE.showInspSec=title=>{const s=secs.find(q=>q.title===title);if(!s)return false;inspTok++;s.set(true);secBtn();s.h.scrollIntoView({block:"start",behavior:"smooth"});s.h.classList.add("flash");setTimeout(()=>s.h.classList.remove("flash"),900);return true};
 function after(key){VE.commit("~"+key);VE.rerender();VE.redraw()}
 // suwak z polem liczbowym i (opcjonalnie) keyframes
 const SL_DEF={x:.5,y:.5,sc:1,rot:0,al:1,spd:1,tx:.5,ty:.5,trot:0,tal:1,size:.14,famt:1,vfi:0,vfo:0};
@@ -110,8 +110,22 @@ function buttons(par,list){
 const tcParse=v=>{v=String(v).trim().replace(",",".");if(/^\d+(\.\d+)?$/.test(v))return+v;const m=v.match(/^(\d+):(\d{1,2}(?:\.\d+)?)$/);return m?(+m[1])*60+(+m[2]):NaN};
 
 /* ---------- glowny budowniczy ---------- */
+// Panel jest budowany od nowa przy każdym zaznaczeniu i zmianie. Tuż po zbudowaniu dochodziły jeszcze ikony przycisków i znak „zwiń wszystko”
+// (ok. 10 px wysokości), a przeglądarka „pilnując” przewinięcia przesuwała wtedy panel o 5-6 px - przy każdym kliknięciu klipu („pasek skacze”).
+// Teraz: znak jest od razu, pilnowanie przez przeglądarkę wyłączone (CSS overflow-anchor), a przewinięcie przywracane jawnie.
+// Zostaje, dopóki panel jest tego samego rodzaju (np. inny klip wideo); przy innym rodzaju panel zaczyna od góry. (2026-11-15)
+let inspKind="",inspTok=0;
 VE.inspect=function(){
- const root=$("insp");root.textContent="";ups=[];kfUps=[];secs=[];secB=null;
+ const root=$("insp"),y0=root.scrollTop;
+ const cs0=VE.selClips?VE.selClips():[];
+ const kind=VE.selTrans?"trans":(VE.selTrack&&!VE.sel.size)?"track":!cs0.length?"proj":cs0.length>1?"multi":"clip:"+cs0[0].k+(cs0[0].bar?":bar":"");
+ inspBuild(root);if(secB)secBtn();
+ const y=kind===inspKind?y0:0,tok=++inspTok,put=()=>{if(tok===inspTok&&root.scrollTop!==y)root.scrollTop=y};
+ put();queueMicrotask(put);requestAnimationFrame(put); // po ikonach (dochodzą zaraz po zbudowaniu) i przed narysowaniem
+ inspKind=kind;
+};
+function inspBuild(root){
+ root.textContent="";ups=[];kfUps=[];secs=[];secB=null;
  const p=P();if(!p)return;
  const top=E("div","ihead");root.append(top);addSecBtn(top);
  if(VE.selTrans){return transPanel(root,top)}
@@ -120,7 +134,7 @@ VE.inspect=function(){
  if(!cs.length)return projectPanel(root,top);
  if(cs.length>1)return multiPanel(root,top,cs);
  clipPanel(root,top,cs[0]);
-};
+}
 VE.tick=function(){
  const p=P();if(!p)return;
  $("tc").textContent=VE.fmtT(VE.tm,p.fps);
@@ -243,6 +257,7 @@ function clipPanel(root,top,c){
   buttons(b,[{label:"Resetuj transformację",fn:()=>{Object.assign(c.tf,{x:.5,y:.5,sc:1,rot:0,alpha:1});for(const k of["x","y","sc","rot","alpha"])delete c.kf[k];VE.commit("tf");VE.inspect();VE.rerender();VE.redraw()}}]);
  }
  if(c.k==="video"||c.k==="image"){
+  if(VE.lookSection)VE.lookSection(section(root,"Gotowe style",false),c,sum);
   const b=section(root,"Kolor",false);{const n=Object.values(c.cc||{}).filter(v=>+v).length;sum(b,n?"● "+n:"")}
   const cc=c.cc;
   for(const [key,lb,mn,mx] of[["bri","Jasność",-100,100],["con","Kontrast",-100,100],["sat","Nasycenie",-100,100],["hue","Odcień",-180,180],["tmp","Temperatura",-100,100]])
