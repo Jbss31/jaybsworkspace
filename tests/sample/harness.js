@@ -61,10 +61,11 @@ async function launchChromium(o = {}) {
   await ctx.exposeFunction("__sl", async (name, args) => {
     try {
       if (name === "pickFolder") { const d = bridge.pick; if (!d) return { ok: true, value: null }; return { ok: true, value: await lib.addFolders(d) }; }
+      if (name === "read") { const b = await lib.read(args[0]); return { ok: true, value: { __b64: b.toString("base64") } }; }   // jak Uint8Array w programie
       return { ok: true, value: await lib.call(name, args) };
     } catch (e) { return { ok: false, err: String(e && e.message || e) }; }
   });
-  await ctx.addInitScript(`if(window===window.top){window.__jp={};window.jaybs={sl:(n,a)=>window.__sl(n,a),onSl:cb=>{window.__slev=cb},pathsFor:f=>[...f].map(x=>window.__jp[x.name]||""),onFullscreen(){}}}`);
+  await ctx.addInitScript(`if(window===window.top){window.__jp={};window.jaybs={sl:async(n,a)=>{const r=await window.__sl(n,a);if(r&&r.ok&&r.value&&typeof r.value.__b64==="string"){const s=atob(r.value.__b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);r.value=u}return r},onSl:cb=>{window.__slev=cb},pathsFor:f=>[...f].map(x=>window.__jp[x.name]||""),onFullscreen(){}}}`);
   page = await ctx.newPage(); const errors = [];
   zbieraj(page, errors);
   await page.goto("file://" + ROOT + "/hub/index.html");

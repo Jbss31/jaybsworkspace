@@ -7,7 +7,7 @@ const $=id=>document.getElementById(id);
 const EMB=window.parent!==window;
 const I=window.JI18N;
 const T=(s,...a)=>{try{return I?I.t(s,...a):s}catch{return s}};
-const SL=window.SL={version:"b",theme:0,folders:[],samples:[],started:performance.now(),EMB,T,$,stats:{}};
+const SL=window.SL={version:"c",theme:0,folders:[],samples:[],started:performance.now(),EMB,T,$,stats:{}};
 
 // ---------- zdarzenia i błędy (czyta je tryb diagnostyczny i testy) ----------
 const MAXE=300;SL.events=[];SL.errors=[];
@@ -38,15 +38,22 @@ addEventListener("message",e=>{
   const d=e.data;if(!d||typeof d!=="object"||e.source!==parent)return;
   if(d.type==="jaybs-theme"&&Number.isInteger(d.i))applyTheme(d.i);
   else if(d.type==="jaybs-lang"){SL.event("lang",{lang:String(d.lang||"").slice(0,5)});setTimeout(()=>{if(SL.list)SL.list.refresh();if(SL.lib)SL.lib.renderFolders()},0)}
-  else if(d.type==="jaybs-cmd"){/* mini-odtwarzacz huba: odtwarzanie dochodzi w etapie c */}
+  else if(d.type==="jaybs-cmd"&&SL.player)SL.player.cmd(String(d.cmd||""));   // mini-odtwarzacz huba (i wyłączność odtwarzania między modułami)
 });
 
 // ---------- skróty klawiszowe (wspólny edytor skrótów JKEYS, moduł "sample") ----------
-const G={lib:"Library",list:"List",sys:"Program"};
+const G={lib:"Library",list:"List",play:"Preview",sys:"Program"};
 JKEYS.define("sample",[
  {id:"add",label:"Add folders",keys:["Ctrl+O"],group:G.lib},
  {id:"rescan",label:"Check all folders for new samples",keys:["F5"],group:G.lib},
  {id:"help",label:"Keyboard shortcuts",keys:["?"],group:G.lib},
+ {id:"play",label:"Play / stop the selected sample",keys:["Space"],group:G.play},
+ {id:"replay",label:"Play from the start",keys:["Enter"],group:G.play},
+ {id:"loop",label:"Loop on / off",keys:["L"],group:G.play},
+ {id:"volup",label:"Volume up",keys:["Ctrl+Up"],group:G.play},
+ {id:"voldn",label:"Volume down",keys:["Ctrl+Down"],group:G.play},
+ {id:"p1",label:"Click on the waveform: play from that point",keys:["Click"],group:G.play,fixed:true},
+ {id:"p2",label:"Double-click a sample: play it from the start",keys:["Double-click"],group:G.play,fixed:true},
  {id:"selall",label:"Select all samples in the list",keys:["Ctrl+A"],group:G.list},
  {id:"l1",label:"Previous / next sample (with Shift: extend the selection)",keys:["Up","Down"],group:G.list,fixed:true},
  {id:"l2",label:"Page up / down, first / last sample",keys:["PageUp","PageDown","Home","End"],group:G.list,fixed:true},
@@ -67,10 +74,15 @@ addEventListener("keydown",e=>{
   const el=e.target,typing=el&&(el.tagName==="INPUT"&&el.type!=="range"||el.tagName==="TEXTAREA"||el.isContentEditable);
   if(typing||document.getElementById("jkeys-ovl"))return;
   const id=JKEYS.actionFor("sample",e);
+  if((id==="play"||id==="replay")&&el&&/^(BUTTON|SELECT|A)$/.test(el.tagName))return;   // Spacja/Enter na przycisku = zwykłe kliknięcie przycisku
   if(id==="help"){e.preventDefault();help()}
   else if(id==="add"){e.preventDefault();if(SL.lib)SL.lib.pick()}
   else if(id==="rescan"){e.preventDefault();if(SL.lib)SL.lib.rescan(null)}
   else if(id==="selall"){e.preventDefault();if(SL.list)SL.list.selectAll()}
+  else if(SL.player&&id==="play"){e.preventDefault();SL.player.toggle()}
+  else if(SL.player&&id==="replay"){e.preventDefault();const L=SL.list,s=L.view[L.cur]||SL.player.cur;if(s)SL.player.play(s)}
+  else if(SL.player&&id==="loop"){e.preventDefault();SL.player.setLoop(!SL.player.loop)}
+  else if(SL.player&&(id==="volup"||id==="voldn")){e.preventDefault();SL.player.setVol(SL.player.vol+(id==="volup"?5:-5))}
 });
 
 // ---------- start: wywołuje sl-lib.js po wczytaniu wszystkich plików ----------

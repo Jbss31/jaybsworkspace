@@ -30,6 +30,8 @@ D.data=function(){
       loadMs:SL.stats.loadMs||0,buildMs:SL.stats.buildMs||0,sortMs:SL.stats.sortMs||0},
     list:(()=>{const r=SL.stats.render||[];return{rows:SL.stats.rows||0,renders:r.length,avgMs:r.length?r1(r.reduce((a,b)=>a+b,0)/r.length*10)/10:0,maxMs:r.length?Math.max(...r):0}})(),
     frames:{n:gaps.length,avg:gaps.length?r1(gaps.reduce((a,b)=>a+b,0)/gaps.length):0,p95:r1(pct(gaps,.95)),max:r1(gaps.length?Math.max(...gaps):0),long:gaps.filter(x=>x>50).length},
+    player:(()=>{const P=SL.player;if(!P)return null;const c=P.ctx;return Object.assign({state:P.state,sample:P.cur?P.cur.name+"."+P.cur.ext.toLowerCase():"",pos:+P.where().toFixed(2),vol:P.vol,loop:P.loop,auto:P.auto,
+      ctx:c?c.state:"—",ctxRate:c?c.sampleRate:0,latencyMs:c?Math.round(((c.baseLatency||0)+(c.outputLatency||0))*1000):0},P.stats)})(),
     memory:mem,system:system(),
     events:SL.events.slice(-40),errors:SL.errors.slice(-20)};
 };
@@ -44,6 +46,9 @@ function lines(d){
   if(sc.folder!=null)L.push(`${T("Checking folder")} #${sc.folder}: ${sc.phase} · ${sc.found} ${T("found")}`+(sc.phase==="stat"?` · ${sc.done}/${sc.found}`:"")+` · ${T("in queue")} ${sc.queue||0}`);
   if(ls)L.push(`${T("Last check")}: #${ls.folder} · ${ls.found} ${T("samples")} · +${ls.added||0} / −${ls.removed||0} · ${ls.dirs} ${T("folders")} · ${(ls.ms/1000).toFixed(2)} s`+(ls.found&&ls.ms?` · ${Math.round(ls.found/(ls.ms/1000))} ${T("files/s")}`:"")+(ls.missing?" · "+T("not found"):"")+(ls.cancelled?" · "+T("stopped"):""));
   L.push(`${T("Window")}: ${s.window} · ${T("frame gap")} ${T("avg")} ${d.frames.avg} / 95% ${d.frames.p95} / max ${d.frames.max} ms · ${T("long (>50 ms)")}: ${d.frames.long}`);
+  const p=d.player;
+  if(p){L.push(`${T("Preview")}: ${p.state}`+(p.sample?` · ${p.sample} · ${p.pos} / ${p.dur||0} s · ${p.ch||"?"} ${T("ch")} · ${p.sr||"?"} Hz`:"")+` · ${T("volume")} ${p.vol}%`+(p.loop?" · "+T("loop"):"")+(p.auto?"":" · "+T("click to play: off")));
+    if(p.startMs!=null)L.push(`  ${T("start")} ${p.startMs} ms (${T("read")} ${p.readMs} ms, ${T("decode")} ${p.decodeMs} ms, ${p.fileMB} MB${p.cached?", "+T("from memory"):""}) · ${T("audio")} ${p.ctx} ${p.ctxRate} Hz, ${T("output latency")} ${p.latencyMs} ms`)}
   if(d.memory)L.push(`${T("Memory")}: ${d.memory.usedMB} / ${d.memory.totalMB} MB`);
   L.push(`${T("Theme")} ${d.theme} · ${T("language")} ${d.lang} · ${T("running")} ${d.uptime} s`);
   L.push(`${T("Errors")}: ${d.errors.length}`);

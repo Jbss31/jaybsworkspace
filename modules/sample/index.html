@@ -37,7 +37,11 @@ input[type=range]{accent-color:var(--pacc);width:110px}
 .empty b{font-size:calc(18px*var(--fs,1));letter-spacing:2px;text-shadow:var(--glow,0 0 6px var(--lcd))}
 .empty span{opacity:.9}
 /* odtwarzacz na dole: fala wybranego sampla + głośność */
-#wave{flex:1 1 200px;min-width:120px;height:44px;background:var(--lcdbg);color:var(--lcd);display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap}
+#wave{position:relative;flex:1 1 200px;min-width:120px;height:58px;background:var(--lcdbg);color:var(--lcd);overflow:hidden}
+#wv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:pointer}
+#wvl{position:absolute;left:0;top:0;right:0;height:calc(15px*var(--fs,1));line-height:calc(15px*var(--fs,1));padding:0 6px;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:calc(11px*var(--fs,1));background:var(--lcdbg);border-bottom:1px solid color-mix(in srgb,var(--lcd) 25%,transparent)}
+#volv{min-width:4ch;text-align:right}
+#bPlay{min-width:84px}
 #status{padding:3px 10px;background:var(--lcdbg);color:var(--lcd);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:24px}
 @media(max-width:700px){#work{grid-template-columns:minmax(0,1fr)}#side{display:none}}
 /* foldery w panelu bocznym */
@@ -119,12 +123,14 @@ input[type=range]{accent-color:var(--pacc);width:110px}
 
 <div class="bar bevel" role="group" aria-label="Player">
  <button id="bPlay" data-ico="play" disabled title="Play or stop the selected sample (Space)">Play</button>
- <div id="wave" class="inset" aria-label="Waveform of the selected sample">No sample selected</div>
- <label title="Preview volume – does not change your files">Volume <input id="vol" type="range" min="0" max="100" step="1" value="80" disabled aria-label="Volume"></label>
+ <button id="bLoop" data-ico="rotate" aria-pressed="false" title="Loop: play the sample over and over (L)">Loop</button>
+ <button id="bAuto" data-ico="speaker" aria-pressed="true" title="Play a sample as soon as you click it or move to it with the arrow keys">Click to play</button>
+ <div id="wave" class="inset"><canvas id="wv" aria-label="Waveform of the selected sample – click to play from that point"></canvas><span id="wvl" data-noi18n>No sample selected</span></div>
+ <label title="Preview volume – does not change your files. Double-click: 80%">Volume <input id="vol" type="range" min="0" max="100" step="1" value="80" aria-label="Volume"><span id="volv" data-noi18n>80%</span></label>
 </div>
 
 <div id="status" class="inset" role="status" aria-live="polite"></div>
 </main>
 <script src="../../shared/themes.js"></script><script src="../../shared/icons.js"></script><script src="../../shared/keys.js"></script>
-<script src="sl-app.js"></script><script src="sl-list.js"></script><script src="sl-lib.js"></script><script src="sl-diag.js"></script>
+<script src="../../shared/scrub.js"></script><script src="sl-app.js"></script><script src="sl-aiff.js"></script><script src="sl-list.js"></script><script src="sl-player.js"></script><script src="sl-lib.js"></script><script src="sl-diag.js"></script>
 </body></html>

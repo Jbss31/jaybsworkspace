@@ -96,6 +96,7 @@ function select(k,mode){
   else{L.sel.clear();L.sel.add(L.view[k].id);L.anchor=k}
   L.cur=k;ensure(k);paint(true);info();
   SL.event("select",{n:L.sel.size});
+  if(SL.onSelect)SL.onSelect(L.view[k],mode);
 }
 L.select=select;
 L.selectAll=()=>{if(!L.view.length)return;for(const s of L.view)L.sel.add(s.id);if(L.cur<0)L.cur=0;paint(true);info();SL.event("select",{n:L.sel.size})};

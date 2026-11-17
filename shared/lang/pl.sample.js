@@ -160,7 +160,37 @@ const D={
  "in queue":"w kolejce",
  "Last check":"Ostatnie sprawdzenie",
  "files/s":"plików/s",
- "stopped":"zatrzymane"
+ "stopped":"zatrzymane",
+ /* etap c: odsłuch */
+ "Loop":"Pętla",
+ "Loop: play the sample over and over (L)":"Pętla: odtwarzaj sampel w kółko (L)",
+ "Click to play":"Odsłuch po kliknięciu",
+ "Play a sample as soon as you click it or move to it with the arrow keys":"Odtwarzaj sampel od razu po kliknięciu albo przejściu na niego strzałkami",
+ "Waveform of the selected sample – click to play from that point":"Fala wybranego sampla – kliknij, żeby odtworzyć od tego miejsca",
+ "Preview volume – does not change your files. Double-click: 80%":"Głośność odsłuchu – nie zmienia Twoich plików. Dwuklik: 80%",
+ "Loading {0}…":"Wczytuję {0}…",
+ "Cannot play: {0}":"Nie da się odtworzyć: {0}",
+ "File not found on disk: {0}. Check the folder (↻).":"Nie ma pliku na dysku: {0}. Sprawdź folder (↻).",
+ "This file is too large to preview (over 200 MB): {0}":"Ten plik jest za duży do odsłuchu (ponad 200 MB): {0}",
+ "This file cannot be played: {0} (unsupported or damaged audio).":"Tego pliku nie da się odtworzyć: {0} (nieobsługiwany albo uszkodzony dźwięk).",
+ "Preview":"Odsłuch",
+ "Play / stop the selected sample":"Odtwórz / zatrzymaj wybrany sampel",
+ "Play from the start":"Odtwórz od początku",
+ "Loop on / off":"Pętla wł. / wył.",
+ "Volume up":"Głośniej",
+ "Volume down":"Ciszej",
+ "Click on the waveform: play from that point":"Klik w falę: odtwarzanie od tego miejsca",
+ "Double-click a sample: play it from the start":"Dwuklik w sampel: odtwarzanie od początku",
+ "ch":"kan.",
+ "volume":"głośność",
+ "loop":"pętla",
+ "click to play: off":"odsłuch po kliknięciu: wył.",
+ "start":"start",
+ "read":"odczyt",
+ "decode":"dekodowanie",
+ "from memory":"z pamięci",
+ "audio":"dźwięk",
+ "output latency":"opóźnienie wyjścia"
 };
 JI18N.add("pl",D);
 })();

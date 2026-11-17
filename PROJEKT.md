@@ -1033,6 +1033,8 @@ konfiguracja repozytorium) — plik, co zmieniono i po co. Ułatwia łączenie z
 | 2026-11-17 | `preload.js` | Sample Library, etap b: w `window.jaybs` po `onImg` dopisane `sl(name,args)` (kanał `sl`) i `onSl(cb)` (kanał `sl-event`). | Biblioteka sampli. |
 | 2026-11-17 | `package.json` | Sample Library, etap b: `build.files` + `"sample/**/*"` (na końcu listy) — bez tego silnik nie trafi do .exe. | Zbudowany program. |
 | 2026-11-17 | `shared/lang/pl.sample.js` | Etap b: ok. 75 tłumaczeń na końcu. | Język PL. |
+| 2026-11-17 | `hub/index.html` | Sample Library, etap c: w bloku `jaybs-sl` lista dozwolonych + `"read"`; wynik `read` (bajty pliku do odsłuchu) przekazywany do ramki bez kopiowania (`postMessage(…, [bufor])`). | Odsłuch sampli. |
+| 2026-11-17 | `shared/lang/pl.sample.js` | Etap c: 31 tłumaczeń na końcu. | Język PL. |
 
 Pliki wspólne programu (hub, `shared/*`, `main.js`, `preload.js`, `host.js`, `package.json`, `.github/`) — od przejęcia zmieniony
 `shared/lang/en.videoeditor.js` (etapy 23, 24, 27), `main.js` (etap 27, `pickSave` z opcją GIF), `README.txt` (etap 27) — wpisy w tabeli wyżej;
@@ -1678,7 +1680,7 @@ stąd `ZASADY-PRACY.md`, sekcja 13 i system testów. Innych modułów ten czat n
 a) szkielet: zakładka, kafelek, układ okna, motywy, PL/EN, skróty, tryb diagnostyczny, testy — **zrobione, testy u użytkownika 45/1 (fałszywy alarm
    schowka, poprawiony), commit `1b584a6` (2026-11-16)** ·
 b) biblioteka: dodawanie folderów (okno + przeciąganie), skan w procesie głównym, indeks na dysku (`userData`), lista wirtualna, odświeżanie;
-   test-pomiar szybkości u użytkownika — **kod gotowy (2026-11-17), czeka na test użytkownika** · c) odsłuch, fala, głośność, pętla, mini-odtwarzacz huba · d) przeciąganie do FL Studio / Eksploratora
+   test-pomiar szybkości u użytkownika — **zrobione, testy u użytkownika 98/0, commit `d7ff344` (2026-11-17)** · c) odsłuch, fala, głośność, pętla, mini-odtwarzacz huba — **kod gotowy (2026-11-17), czeka na test użytkownika (także na ucho)** · d) przeciąganie do FL Studio / Eksploratora
    (`webContents.startDrag`), „Pokaż w folderze” · e) BPM i tonacja w tle, długość, typ (pętla / pojedynczy dźwięk) · f) wyszukiwanie, filtry
    (BPM, tonacja, długość, gatunek, data dodania do biblioteki, data pliku), tagi (także wielu sampli naraz), ulubione · g) „Wyślij do…”, dopracowanie.
 
@@ -1757,3 +1759,40 @@ nadpisywało `hidden`) — wykryte dopiero na zrzucie, test uzupełniony o licze
 - NIE sprawdzono: Electron na Windows (okno wyboru folderów, kanał IPC, NTFS i Windows Defender przy dziesiątkach tysięcy plików — pomiar `t_pomiar`
   u użytkownika), **upuszczenie prawdziwego folderu z Eksploratora** (test w Electronie dodaje foldery bez przeciągania — do sprawdzenia ręcznie),
   dyski sieciowe, ścieżki dłuższe niż 260 znaków.
+
+### Test użytkownika etapu b (2026-11-17)
+**98 OK, 0 BŁĄD** (Windows, Electron 33.4.11; `t_biblioteka` 42 — w Electronie bez kontroli nakładki upuszczania). Użytkownik: „moje testy wszystkie
+przeszły pozytywnie”. Pomiar u użytkownika: 20 000 plików / 421 folderów — przeglądanie **0,58 s** (34 tys. plików/s), od kliknięcia do listy 1,31 s,
+wczytanie listy: silnik 56 ms, budowa 5 ms; sortowanie kolumny 6–59 ms; przewijanie: odstęp klatek 95% = 6 ms, rysowanie wierszy śr. 0,5 ms;
+pamięć modułu 17,4 MB; ponowne sprawdzenie bez zmian 0,61 s. (Utworzenie 20 000 plików testowych na NTFS: 9,2 s.)
+
+### Etap c — odsłuch (2026-11-17)
+Prośba użytkownika (z planu): „sampel można było kliknąć”, „fajnie jakby była opcja głośności też”.
+- `sample/core.js`: polecenie `read(id)` — bajty pliku TYLKO dla sampla z biblioteki (po id), do 200 MB; błędy `not-in-library`, `missing`, `too-big`.
+- `modules/sample/sl-player.js` (nowy): jeden `AudioContext` (`latencyHint:"interactive"`) + `GainNode`; dekodowanie przez `decodeAudioData`,
+  AIFF przez `sl-aiff.js`; pamięć ostatnio słuchanych (zdekodowanych) sampli do 256 MB — ponowny odsłuch bez czytania pliku; przy szybkim
+  przechodzeniu strzałkami starsze żądania są porzucane (gra sampel pod kursorem). Fala: 2048 przedziałów min/max, rysowana do wysokości
+  (dopasowana do szczytu — ciche sample też widać, cisza zostaje płaska), część odtworzona jaśniej, kursor odtwarzania; nad falą osobny pasek:
+  nazwa · czas / długość. Klik w falę = odtwarzanie od tego miejsca. Przyciski: Graj/Zatrzymaj, Pętla (L), „Odsłuch po kliknięciu”
+  (domyślnie włączony: klik albo strzałka = odsłuch; wyłączony: dwuklik / Spacja / Enter). Głośność: suwak (`JSCRUB.range`), Ctrl+↑/↓ (±5%),
+  dwuklik = 80%, krzywa kwadratowa, zmiana płynna (30 ms); zapamiętane: `localStorage` `jaybs_sl_vol`, `jaybs_sl_loop`, `jaybs_sl_auto`.
+  Mini-odtwarzacz huba: `jaybs-now` (tytuł, stan, pozycja co ~1 s), `jaybs-cmd` toggle / pause (■ w hubie i wyłączność: gdy inny moduł
+  zaczyna grać, Sample Library cichnie). Komunikaty: plik usunięty z dysku, za duży, nie da się odtworzyć (uszkodzony / nieobsługiwany).
+- `modules/sample/sl-aiff.js` (nowy): dekoder AIFF/AIFC (Chromium go nie ma): PCM 8/16/24/32 bit big-endian, `sowt` (little-endian, Logic /
+  GarageBand), `fl32`/`fl64`, `raw `; kompresowane (ima4, ulaw, alaw) → komunikat „nie da się odtworzyć”.
+- `sl-app.js` (skróty w grupie „Odsłuch”: Spacja, Enter, L, Ctrl+↑/↓; pozycje stałe: klik w falę, dwuklik; Spacja/Enter na przycisku = zwykłe
+  kliknięcie), `sl-list.js` (`SL.onSelect`), `sl-diag.js` (stan odsłuchu, czasy: odczyt / dekodowanie / start, z pamięci, opóźnienie wyjścia),
+  `index.html` (pasek odtwarzacza), `harness.js` (most testowy: `read` jako base64 → `Uint8Array`), `run.js`.
+- Test `t_odsluch.js` (40): 12 formatów generowanych przez ffmpeg (WAV 16/24/float, MP3, FLAC, OGG, Opus, M4A, AIFF 16/24, AIFC sowt / float) —
+  każdy gra, zdekodowany dźwięk ma **440 Hz i 1,5 s** (sprawdza też kolejność bajtów w dekoderze AIFF); fala, klik w 75% = od 7,5 s, Spacja,
+  Enter, przycisk, pętla (0,4 s gra po 1,2 s), głośność (wzmocnienie 0,49 przy 70%), szybkie strzałki, wyłączony odsłuch po kliknięciu + dwuklik,
+  hub (tytuł, ■, ▶, wyłączność), uszkodzony / usunięty plik, ponowny odsłuch z pamięci, raport diagnostyczny, PL. Format, którego ffmpeg nie
+  umie zapisać, jest pomijany z informacją.
+- Błąd znaleziony testem (poprawiony): rozpoznanie AIFF wymagało więcej niż 12 bajtów nagłówka, a dostawało dokładnie 12 — AIFF nie grał.
+
+### Sprawdzenia etapu c (2026-11-17, sesja Claude: Chrome + Playwright + silnik w Node, bez Electrona)
+- `node tests/sample/run.js pelny`: **139 OK, 0 BŁĄD** (t_odsluch 40). Start odsłuchu krótkiego sampla w chmurze: 12–90 ms (odczyt + dekodowanie).
+- Pasek odtwarzacza obejrzany w 18 motywach (EN/PL).
+- NIE sprawdzono: **słuchem** (czy dźwięk brzmi dobrze, bez trzasków na początku/końcu, głośność), prawdziwe karty dźwiękowe i opóźnienie na Windows,
+  bardzo długie pliki (setki MB), AIFF z prawdziwych bibliotek (np. Apple Loops z dodatkowymi blokami), WAV z kompresją ADPCM (Chromium go nie gra →
+  komunikat).

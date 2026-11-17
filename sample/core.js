@@ -198,6 +198,16 @@ function createLibrary(o = {}) {
   }
   // ścieżka pliku z biblioteki (do odsłuchu i przeciągania w kolejnych etapach): tylko pliki z indeksu
   function pathOf(id) { load(); const s = db.samples.find(x => x[S_ID] === id); if (!s) return null; const f = db.folders.find(x => x.id === s[S_F]); return f ? path.join(f.path, ...s[S_REL].split("/")) : null; }
+  // zawartość pliku do odsłuchu: TYLKO sampel z biblioteki (po id), do 200 MB; plik się nie zmienia (tylko odczyt)
+  const MAX_READ = 200 * 1048576;
+  async function read(id) {
+    const p = pathOf(+id);
+    if (!p) throw new Error("not-in-library");
+    let st; try { st = await fsp.stat(p); } catch { throw new Error("missing"); }
+    if (!st.isFile()) throw new Error("missing");
+    if (st.size > MAX_READ) throw new Error("too-big");
+    return fsp.readFile(p);
+  }
   const caps = () => ({ version: VERSION, formats: ["wav", "mp3", "flac", "aif", "aiff", "ogg", "opus", "m4a"], maxFolders: MAX_FOLDERS, maxSamples: MAX_SAMPLES });
   const idle = async () => { while (running || queue.length) await new Promise(r => setTimeout(r, 20)); await saving; };
   // polecenia modułu (wspólne dla procesu głównego i testów); okno wyboru folderów obsługuje engine.js
@@ -210,9 +220,10 @@ function createLibrary(o = {}) {
       case "removeFolder": return removeFolder(+args[0]);
       case "rescan": return rescan(args[0] == null ? null : +args[0]);
       case "cancel": return cancel();
+      case "read": return read(args[0]);
       default: throw new Error("Nieznana funkcja");
     }
   }
-  return { call, caps, list, addFolders, removeFolder, rescan, autoRescan, cancel, pathOf, idle, file: () => file, flush: () => save() };
+  return { call, read, caps, list, addFolders, removeFolder, rescan, autoRescan, cancel, pathOf, idle, file: () => file, flush: () => save() };
 }
 module.exports = { createLibrary, AUDIO, VERSION };
