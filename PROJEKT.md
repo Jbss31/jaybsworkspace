@@ -2024,3 +2024,13 @@ Library: 2 file(s).” (EN) i „Z Sample Library: 1 plik(ów).” (PL), bez „
 ### Sprawdzenia punktu c (2026-11-17, sesja Claude)
 - `node tests/sample/run.js pelny`: **273 OK, 0 BŁĄD** (t_nuty 17, t_wyslij 14).
 - NIE sprawdzono: trafność nut na prawdziwych 808 / basach użytkownika (mocno przesterowane 808, długie „glide”, akordowe one-shoty — wtedy „?” albo brak).
+
+### Wyniki użytkownika — punkt c (2026-11-18)
+- Commit `5aa5859` na GitHubie; testy użytkownika i jego sprawdzenia ręczne: OK.
+
+### Poprawka: zaznaczony kafelek wybranego folderu (2026-11-18, prośba użytkownika)
+- Błąd: klik w folder filtrował listę, ale kafelek nie zmieniał wyglądu (klasa `on` była ustawiana tylko przy pełnym odświeżeniu panelu).
+- `sl-lib.js`: `lib.markFolder()` przestawia `on` i `aria-pressed` na kafelkach bez przebudowy panelu (fokus zostaje); wołane z `L.setFolder`
+  (`sl-list.js`) i po każdym `renderFolders`. `index.html`: wybrany kafelek ma ciemniejsze tło i pasek w kolorze akcentu z lewej (działa w każdym motywie).
+- `t_biblioteka`: +2 sprawdzenia (zaznaczony tylko kliknięty folder; po „Wszystkie sample” tylko ten kafelek) + zrzut `folder-zaznaczony.png`.
+- `node tests/sample/run.js pelny`: **275 OK, 0 BŁĄD**.

@@ -109,6 +109,14 @@ lib.renderFolders=function(){
     row.append(nm,rs,x);box.appendChild(row);
   }
   $("bStop").hidden=scan.folder==null;
+  lib.markFolder();
+};
+// zaznaczenie wybranego kafelka folderu (bez przebudowy panelu, żeby nie gubić fokusu)
+lib.markFolder=function(){
+  for(const b of $("folders").querySelectorAll(".nm")){
+    const on=b.id==="fAll"?L.folder==null:L.folder!=null&&String(L.folder)===b.parentNode.dataset.id;
+    b.classList.toggle("on",on);b.setAttribute("aria-pressed",on?"true":"false");
+  }
 };
 async function removeClick(f){
   if(armed!==f.id){armed=f.id;clearTimeout(armedT);armedT=setTimeout(()=>{armed=null;lib.renderFolders()},3000);lib.renderFolders();return}

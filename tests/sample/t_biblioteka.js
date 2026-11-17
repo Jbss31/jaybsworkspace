@@ -53,8 +53,12 @@ const prof = H.MODE === "electron" ? fs.mkdtempSync(path.join(os.tmpdir(), "jayb
   // 5. folder w panelu = filtr; sortowanie kolumn
   await sl.click('.fl[data-id] .nm >> nth=1'); await s.page.waitForTimeout(150);
   st = await stan(); c.ok(st.view === 4 && st.count === "4 / 19" && st.rows === 4, "klik w folder Melodie pokazuje tylko jego sample", st);
+  const zazn = () => sl.evaluate(() => [...document.querySelectorAll("#folders .nm")].map(b => (b.classList.contains("on") ? 1 : 0) + (b.getAttribute("aria-pressed") === "true" ? 1 : 0)).join(""));
+  let zz = await zazn(); c.ok(zz === "0020", "zaznaczony jest tylko kafelek klikniętego folderu (Melodie)", zz);
+  await H.shot(s.page, "folder-zaznaczony.png");
   await sl.click("#fAll"); await s.page.waitForTimeout(150);
   c.ok((await stan()).view === 19, "„Wszystkie sample” pokazuje wszystko");
+  zz = await zazn(); c.ok(zz === "2000", "po „Wszystkie sample” zaznaczony jest tylko ten kafelek", zz);
   await sl.click('#hdr [data-sort="size"]'); await s.page.waitForTimeout(150);
   let srt = await sl.evaluate(() => ({ s: SL.list.view.map(x => x.size), a: document.querySelector('#hdr [data-sort="size"]').getAttribute("aria-sort") }));
   c.ok(srt.a === "descending" && srt.s.every((x, i, a) => !i || a[i - 1] >= x), "sortowanie po rozmiarze (od największego)", srt);

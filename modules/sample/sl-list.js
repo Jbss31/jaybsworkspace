@@ -56,7 +56,7 @@ L.rebuild=function(keepScroll){
   if(!keepScroll)vp.scrollTop=0;
   paint(true);SL.lib&&SL.lib.emptyState();
 };
-L.setFolder=f=>{L.folder=f;L.rebuild();SL.event("folder",{f})};
+L.setFolder=f=>{L.folder=f;L.rebuild();if(SL.lib)SL.lib.markFolder();SL.event("folder",{f})};
 L.setSort=by=>{if(!SORTS.includes(by))return;sort=sort.by===by?{by,desc:!sort.desc}:{by,desc:by==="size"||by==="bt"||by==="add"};SL.save("sort",sort);L.rebuild(true);SL.event("sort",sort);if(SL.ana)SL.ana.kick()};
 L.firstVisible=()=>Math.floor(vp.scrollTop/RH);
 for(const b of document.querySelectorAll("#hdr [data-sort]"))b.onclick=()=>L.setSort(b.dataset.sort);
