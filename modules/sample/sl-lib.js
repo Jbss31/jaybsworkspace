@@ -69,7 +69,8 @@ function onEvent(ev){
     else scan={folder:ev.folder,phase:ev.phase,found:ev.found||0,done:ev.done||0,dirs:ev.dirs||0,queue:ev.queue||0};
     lib.renderFolders();lib.emptyState();
     if(scan.folder!=null){const f=folderById.get(scan.folder);SL.status(scan.phase==="stat"?"Checking {0}: reading file details {1} / {2}…":"Checking {0}: {1} samples found in {2} folders…",f?f.name:"…",scan.phase==="stat"?scan.done:scan.found,scan.phase==="stat"?scan.found:scan.dirs)}
-  }else if(ev.type==="changed"){clearTimeout(reloadT);reloadT=setTimeout(()=>lib.reload(),120)}
+  }else if(ev.type==="drag-end"){clearTimeout(dragT);SL.dragging=false;SL.event("drag-end",{n:ev.n})}
+  else if(ev.type==="changed"){clearTimeout(reloadT);reloadT=setTimeout(()=>lib.reload(),120)}
   else if(ev.type==="error"){SL.err(ev.where||"engine",ev.msg);SL.status("{0}",ev.msg||"")}
 }
 
@@ -136,6 +137,22 @@ lib.pick=async function(){
 lib.add=async function(paths){
   try{const r=await SL.call("addFolders",[paths]);report(r);await lib.reload();return r}catch(e){SL.status("{0}",e.message)}
 };
+// przeciąganie do innych programów i „Pokaż w folderze” (silnik: tylko pliki z biblioteki, które istnieją)
+SL.dragging=false;let dragT=0;
+lib.drag=async function(ids){
+  if(!ids.length)return;
+  SL.dragging=true;clearTimeout(dragT);dragT=setTimeout(()=>{SL.dragging=false},60000);
+  SL.status(ids.length>1?"Dragging {0} samples – drop them into FL Studio or a folder.":"Dragging the sample – drop it into FL Studio or a folder.",ids.length);
+  SL.event("drag",{n:ids.length});
+  try{const n=await SL.call("drag",[ids]);SL.stats.lastDrag={n,ask:ids.length}}
+  catch(e){SL.dragging=false;SL.status(/missing/.test(e.message)?"The file is no longer on disk. Check the folder (↻).":"{0}",e.message);SL.event("drag-err",{msg:String(e.message).slice(0,60)})}
+};
+lib.reveal=async function(){
+  const s=L.view[L.cur]||(SL.player&&SL.player.cur);if(!s){SL.status("Select a sample first.");return}
+  try{await SL.call("reveal",[s.id]);SL.event("reveal",{id:s.id})}
+  catch(e){SL.status(/missing/.test(e.message)?"The file is no longer on disk. Check the folder (↻).":"{0}",e.message)}
+};
+$("bReveal").onclick=()=>lib.reveal();
 lib.rescan=async function(id){
   if(!SL.folders.length)return;
   try{await SL.call("rescan",[id]);SL.event("rescan",{id})}catch(e){SL.status("{0}",e.message)}
@@ -146,7 +163,7 @@ $("bStop").onclick=async()=>{try{await SL.call("cancel")}catch(e){SL.status("{0}
 
 // przeciąganie folderów z Eksploratora (tylko pliki z zewnątrz - typ "Files")
 const work=$("work"),drop=$("drop");let depth=0;
-const isFiles=e=>e.dataTransfer&&[...e.dataTransfer.types].includes("Files");
+const isFiles=e=>!SL.dragging&&e.dataTransfer&&[...e.dataTransfer.types].includes("Files");   // własne przeciąganie sampli się nie liczy
 work.addEventListener("dragenter",e=>{if(!isFiles(e))return;e.preventDefault();depth++;drop.classList.add("on")});
 work.addEventListener("dragover",e=>{if(!isFiles(e))return;e.preventDefault();e.dataTransfer.dropEffect="copy"});
 work.addEventListener("dragleave",e=>{if(!isFiles(e))return;depth=Math.max(0,depth-1);if(!depth)drop.classList.remove("on")});

@@ -61,6 +61,7 @@ async function launchChromium(o = {}) {
   await ctx.exposeFunction("__sl", async (name, args) => {
     try {
       if (name === "pickFolder") { const d = bridge.pick; if (!d) return { ok: true, value: null }; return { ok: true, value: await lib.addFolders(d) }; }
+      if (name === "drag" || name === "reveal") { const p = await lib.paths(name === "drag" ? args[0] : [args[0]]); if (!p.length) return { ok: false, err: "missing" }; (bridge[name + "s"] = bridge[name + "s"] || []).push(p); if (name === "drag" && page) page.evaluate(n => window.__slev && window.__slev({ type: "drag-end", n }), p.length).catch(() => { }); return { ok: true, value: name === "drag" ? p.length : true }; }   // w programie: startDrag / showItemInFolder
       if (name === "read") { const b = await lib.read(args[0]); return { ok: true, value: { __b64: b.toString("base64") } }; }   // jak Uint8Array w programie
       return { ok: true, value: await lib.call(name, args) };
     } catch (e) { return { ok: false, err: String(e && e.message || e) }; }
@@ -114,6 +115,18 @@ async function dropFolders(s, dirs) {
     w.dispatchEvent(new DragEvent("drop", o));
   }, dirs.map(d => path.basename(d)));
 }
+// przeciąganie do innych programów i „Pokaż w folderze”: w programie podmieniamy startDrag i showItemInFolder (zapis zamiast prawdziwego okna)
+async function hookOut(s) {
+  if (!s.app) { s.bridge.drags = []; s.bridge.reveals = []; return true; }
+  return s.app.evaluate(({ webContents, shell }) => {
+    globalThis.__drags = []; globalThis.__reveals = [];
+    for (const wc of webContents.getAllWebContents()) wc.startDrag = o => globalThis.__drags.push({ files: o.files || [o.file], empty: o.icon.isEmpty(), size: o.icon.getSize() });
+    try { shell.showItemInFolder = p => globalThis.__reveals.push(p); } catch { }
+    return shell.showItemInFolder.toString().includes("__reveals");
+  });
+}
+const drags = s => s.app ? s.app.evaluate(() => globalThis.__drags) : Promise.resolve(s.bridge.drags.map(f => ({ files: f, empty: false, size: { width: 32, height: 32 } })));
+const reveals = s => s.app ? s.app.evaluate(() => globalThis.__reveals) : Promise.resolve(s.bridge.reveals.map(x => x[0]));
 // czekanie, aż silnik skończy przeglądać foldery i lista w module się odświeży
 async function idle(s, ms = 120000) {
   await s.sl.waitForFunction(() => SL.scanState && SL.scanState().folder == null && !document.getElementById("bStop").offsetParent, null, { timeout: ms, polling: 100 });
@@ -127,4 +140,4 @@ function wav(p, ms = 50) {
   b.writeUInt32LE(44100, 24); b.writeUInt32LE(88200, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write("data", 36); b.writeUInt32LE(n, 40);
   fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, b);
 }
-module.exports = { MODE, ROOT, OUT, ELECTRON, launch, launchApp, waitFrame, checker, shot, pick, dropFolders, idle, wav };
+module.exports = { MODE, ROOT, OUT, ELECTRON, launch, launchApp, waitFrame, checker, shot, pick, dropFolders, idle, wav, hookOut, drags, reveals };

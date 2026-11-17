@@ -55,7 +55,7 @@ L.metrics=function(){
   sp.style.height=L.view.length*RH+"px";paint(true);
 };
 function mkRow(){
-  const r=document.createElement("div");r.className="row cols";r.setAttribute("role","option");
+  const r=document.createElement("div");r.className="row cols";r.setAttribute("role","option");r.draggable=true;
   for(let k=0;k<6;k++){const c=document.createElement("span");if(k===3)c.className="r";if(k>=4)c.className="dim";r.appendChild(c)}
   win.appendChild(r);return r;
 }
@@ -102,11 +102,24 @@ L.select=select;
 L.selectAll=()=>{if(!L.view.length)return;for(const s of L.view)L.sel.add(s.id);if(L.cur<0)L.cur=0;paint(true);info();SL.event("select",{n:L.sel.size})};
 L.clear=()=>{const s=L.view[L.cur];L.sel.clear();if(s)L.sel.add(s.id);paint(true);info()};
 L.selected=()=>L.view.filter(s=>L.sel.has(s.id));
+// mousedown bez preventDefault (inaczej nie dałoby się przeciągać); zaznaczanie tekstu blokuje CSS user-select:none.
+// Klik w sampel z większego zaznaczenia: pojedyncze zaznaczenie dopiero po puszczeniu przycisku (żeby dało się przeciągnąć całą grupę).
+let pend=-1;
 win.addEventListener("mousedown",e=>{
   const r=e.target.closest(".row");if(!r||r.dataset.i==="")return;
-  const k=+r.dataset.i;e.preventDefault();vp.focus({preventScroll:true});
+  const k=+r.dataset.i;vp.focus({preventScroll:true});pend=-1;
   if(e.button!==0){if(!L.sel.has(L.view[k].id))select(k);return}
+  if(!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&L.sel.size>1&&L.sel.has(L.view[k].id)){pend=k;L.cur=k;paint(true);return}
   select(k,e.shiftKey?"range":(e.ctrlKey||e.metaKey)?"toggle":null);
+});
+win.addEventListener("mouseup",e=>{if(pend>=0&&e.button===0){const k=pend;pend=-1;select(k)}});
+// przeciąganie do FL Studio / Eksploratora: zaznaczone sample (gdy wiersz jest w zaznaczeniu) albo ten jeden; plik przeciąga system (silnik)
+win.addEventListener("dragstart",e=>{
+  const r=e.target.closest&&e.target.closest(".row");e.preventDefault();pend=-1;
+  if(!r||r.dataset.i===""||!SL.lib)return;
+  const s=L.view[+r.dataset.i];if(!s)return;
+  if(!L.sel.has(s.id))select(+r.dataset.i);
+  SL.lib.drag(L.selected().map(x=>x.id));
 });
 vp.addEventListener("keydown",e=>{
   const page=Math.max(1,Math.floor(vp.clientHeight/RH)-1),n=L.view.length;

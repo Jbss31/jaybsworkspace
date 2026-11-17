@@ -208,6 +208,15 @@ function createLibrary(o = {}) {
     if (st.size > MAX_READ) throw new Error("too-big");
     return fsp.readFile(p);
   }
+  // ścieżki istniejących plików z biblioteki (do przeciągania do FL Studio / Eksploratora i „Pokaż w folderze”)
+  async function paths(ids) {
+    const out = [];
+    for (const id of (Array.isArray(ids) ? ids : []).slice(0, 200)) {
+      const p = pathOf(+id); if (!p) continue;
+      try { if ((await fsp.stat(p)).isFile()) out.push(p); } catch { }
+    }
+    return out;
+  }
   const caps = () => ({ version: VERSION, formats: ["wav", "mp3", "flac", "aif", "aiff", "ogg", "opus", "m4a"], maxFolders: MAX_FOLDERS, maxSamples: MAX_SAMPLES });
   const idle = async () => { while (running || queue.length) await new Promise(r => setTimeout(r, 20)); await saving; };
   // polecenia modułu (wspólne dla procesu głównego i testów); okno wyboru folderów obsługuje engine.js
@@ -224,6 +233,6 @@ function createLibrary(o = {}) {
       default: throw new Error("Nieznana funkcja");
     }
   }
-  return { call, read, caps, list, addFolders, removeFolder, rescan, autoRescan, cancel, pathOf, idle, file: () => file, flush: () => save() };
+  return { call, read, paths, caps, list, addFolders, removeFolder, rescan, autoRescan, cancel, pathOf, idle, file: () => file, flush: () => save() };
 }
 module.exports = { createLibrary, AUDIO, VERSION };

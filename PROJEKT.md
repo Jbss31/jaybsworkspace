@@ -1035,6 +1035,8 @@ konfiguracja repozytorium) — plik, co zmieniono i po co. Ułatwia łączenie z
 | 2026-11-17 | `shared/lang/pl.sample.js` | Etap b: ok. 75 tłumaczeń na końcu. | Język PL. |
 | 2026-11-17 | `hub/index.html` | Sample Library, etap c: w bloku `jaybs-sl` lista dozwolonych + `"read"`; wynik `read` (bajty pliku do odsłuchu) przekazywany do ramki bez kopiowania (`postMessage(…, [bufor])`). | Odsłuch sampli. |
 | 2026-11-17 | `shared/lang/pl.sample.js` | Etap c: 31 tłumaczeń na końcu. | Język PL. |
+| 2026-11-17 | `hub/index.html` | Sample Library, etap d: w bloku `jaybs-sl` lista dozwolonych + `"drag"`, `"reveal"`. `main.js` i `preload.js` bez zmian (całość w `sample/engine.js`, ten sam kanał `sl`). | Przeciąganie do FL Studio, „Pokaż w folderze”. |
+| 2026-11-17 | `shared/lang/pl.sample.js` | Etap d: 8 tłumaczeń na końcu. | Język PL. |
 
 Pliki wspólne programu (hub, `shared/*`, `main.js`, `preload.js`, `host.js`, `package.json`, `.github/`) — od przejęcia zmieniony
 `shared/lang/en.videoeditor.js` (etapy 23, 24, 27), `main.js` (etap 27, `pickSave` z opcją GIF), `README.txt` (etap 27) — wpisy w tabeli wyżej;
@@ -1680,8 +1682,8 @@ stąd `ZASADY-PRACY.md`, sekcja 13 i system testów. Innych modułów ten czat n
 a) szkielet: zakładka, kafelek, układ okna, motywy, PL/EN, skróty, tryb diagnostyczny, testy — **zrobione, testy u użytkownika 45/1 (fałszywy alarm
    schowka, poprawiony), commit `1b584a6` (2026-11-16)** ·
 b) biblioteka: dodawanie folderów (okno + przeciąganie), skan w procesie głównym, indeks na dysku (`userData`), lista wirtualna, odświeżanie;
-   test-pomiar szybkości u użytkownika — **zrobione, testy u użytkownika 98/0, commit `d7ff344` (2026-11-17)** · c) odsłuch, fala, głośność, pętla, mini-odtwarzacz huba — **kod gotowy (2026-11-17), czeka na test użytkownika (także na ucho)** · d) przeciąganie do FL Studio / Eksploratora
-   (`webContents.startDrag`), „Pokaż w folderze” · e) BPM i tonacja w tle, długość, typ (pętla / pojedynczy dźwięk) · f) wyszukiwanie, filtry
+   test-pomiar szybkości u użytkownika — **zrobione, testy u użytkownika 98/0, commit `d7ff344` (2026-11-17)** · c) odsłuch, fala, głośność, pętla, mini-odtwarzacz huba — **zrobione, testy u użytkownika 138/0, commit `44b7040` (2026-11-17)** · d) przeciąganie do FL Studio / Eksploratora
+   (`webContents.startDrag`), „Pokaż w folderze” — **kod gotowy (2026-11-17), czeka na test użytkownika (ręcznie: upuszczenie w FL)** · e) BPM i tonacja w tle, długość, typ (pętla / pojedynczy dźwięk) · f) wyszukiwanie, filtry
    (BPM, tonacja, długość, gatunek, data dodania do biblioteki, data pliku), tagi (także wielu sampli naraz), ulubione · g) „Wyślij do…”, dopracowanie.
 
 ### Etap a — szkielet (2026-11-16)
@@ -1796,3 +1798,33 @@ Prośba użytkownika (z planu): „sampel można było kliknąć”, „fajnie j
 - NIE sprawdzono: **słuchem** (czy dźwięk brzmi dobrze, bez trzasków na początku/końcu, głośność), prawdziwe karty dźwiękowe i opóźnienie na Windows,
   bardzo długie pliki (setki MB), AIFF z prawdziwych bibliotek (np. Apple Loops z dodatkowymi blokami), WAV z kompresją ADPCM (Chromium go nie gra →
   komunikat).
+
+### Test użytkownika etapu c (2026-11-17)
+**138 OK, 0 BŁĄD** (Windows, Electron 33.4.11). Wszystkie 12 formatów gra (440 Hz, 1,5 s; OGG 1,522 s — dopełnienie kodera Vorbis, w tolerancji).
+Start odsłuchu u użytkownika: **6,3 ms** (odczyt 3,4 ms, dekodowanie 2,2 ms). Użytkownik: „moje testy wszystkie przeszły pozytywnie”.
+Uwaga z przebiegu rozmowy: po przerwie sesji pliki etapu c trafiły na dysk dopiero 2026-11-17 ok. 11:05 (wcześniejsze „testy zrobione” dotyczyły etapu b).
+
+### Etap d — przeciąganie do FL Studio i Eksploratora, „Pokaż w folderze” (2026-11-17)
+Prośba użytkownika: „zrob tak żeby sampel można było kliknac i drag&drop do fl”.
+- `sample/engine.js`: polecenia `drag` (lista id → `e.sender.startDrag({file, files, icon})`; tylko istniejące pliki z biblioteki, do 200 naraz;
+  po powrocie `startDrag` — na Windows wraca po upuszczeniu — zdarzenie `drag-end`) i `reveal` (`shell.showItemInFolder`). Ikona pod kursorem
+  rysowana w kodzie (`nativeImage.createFromBitmap`, 32×32, ramka z falą; dla kilku plików podwójna ramka) — bez pliku graficznego.
+  Electron przeciąga plik jako KOPIĘ/łącze (bez przenoszenia) — oryginał zostaje w bibliotece.
+- `sample/core.js`: `paths(ids)` — ścieżki istniejących plików z biblioteki.
+- `sl-list.js`: wiersze `draggable`; `dragstart` → `preventDefault` + `SL.lib.drag(id zaznaczonych)` (wiersz spoza zaznaczenia = tylko on);
+  `mousedown` BEZ `preventDefault` (inaczej przeciąganie się nie zaczyna — zaznaczanie tekstu blokuje CSS); klik w sampel z większego zaznaczenia
+  zaznacza go pojedynczo dopiero po puszczeniu przycisku (żeby dało się przeciągnąć całą grupę).
+- `sl-lib.js`: `lib.drag`, `lib.reveal`, `SL.dragging` (własne przeciąganie nie pokazuje nakładki „Upuść tutaj foldery”), komunikaty.
+- `index.html`: przycisk „Pokaż w folderze” (ikona `eye`); `sl-app.js`: Ctrl+E, pozycja stała „Przeciągnij sampel…” w oknie skrótów.
+- `harness.js`: `hookOut()` — w Electronie podmienia `webContents.startDrag` i `shell.showItemInFolder` na zapis (test nie otwiera okien Eksploratora),
+  `drags()`, `reveals()`; most Chromium: `drag` / `reveal` + zdarzenie `drag-end`.
+- Test `t_przeciaganie.js` (18): prawdziwe przeciągnięcie myszą wiersza (plik, ikona 32×32), 4 zaznaczone razem w kolejności listy, zaznaczenie zostaje,
+  klik w grupę bez przeciągania = jeden, polskie litery w nazwie, brak nakładki przy własnym przeciąganiu, „Pokaż w folderze” (przycisk, Ctrl+E),
+  usunięty plik (komunikat, brak przeciągania), pliki na dysku bez zmian, okno skrótów, PL.
+- Poprawiony błąd testów: `t_przeciaganie` (pierwsza wersja) i `t_pomiar` dodawały przesunięcie ramki modułu do `boundingBox()`, który w Playwright
+  dla elementu w ramce jest już liczony względem całego okna — mysz trafiała w zły wiersz (w `t_pomiar` bez skutków: kółko i tak trafiało w listę).
+
+### Sprawdzenia etapu d (2026-11-17, sesja Claude: Chrome + Playwright + silnik w Node, bez Electrona)
+- `node tests/sample/run.js pelny`: **157 OK, 0 BŁĄD** (t_przeciaganie 18).
+- NIE sprawdzono (nie da się automatycznie): **upuszczenie w FL Studio** (kanał / playlista / sampler), upuszczenie kilku plików naraz w FL,
+  upuszczenie w Eksploratorze (czy kopiuje, a oryginał zostaje), wygląd ikony pod kursorem, prawdziwe okno Eksploratora z „Pokaż w folderze”.

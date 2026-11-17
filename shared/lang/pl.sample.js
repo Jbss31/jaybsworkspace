@@ -190,7 +190,16 @@ const D={
  "decode":"dekodowanie",
  "from memory":"z pamięci",
  "audio":"dźwięk",
- "output latency":"opóźnienie wyjścia"
+ "output latency":"opóźnienie wyjścia",
+ /* etap d: przeciąganie do FL Studio, „Pokaż w folderze” */
+ "Show in folder":"Pokaż w folderze",
+ "Show the selected sample in Explorer (Ctrl+E)":"Pokaż wybrany sampel w Eksploratorze (Ctrl+E)",
+ "Dragging {0} samples – drop them into FL Studio or a folder.":"Przeciągasz sample ({0}) – upuść je w FL Studio albo w folderze.",
+ "Dragging the sample – drop it into FL Studio or a folder.":"Przeciągasz sampel – upuść go w FL Studio albo w folderze.",
+ "The file is no longer on disk. Check the folder (↻).":"Tego pliku nie ma już na dysku. Sprawdź folder (↻).",
+ "Select a sample first.":"Najpierw wybierz sampel.",
+ "Show the sample in Explorer":"Pokaż sampel w Eksploratorze",
+ "Drag a sample (or all selected) into FL Studio or a folder":"Przeciągnij sampel (albo wszystkie zaznaczone) do FL Studio albo do folderu"
 };
 JI18N.add("pl",D);
 })();

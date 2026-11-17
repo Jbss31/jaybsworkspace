@@ -7,7 +7,7 @@ const $=id=>document.getElementById(id);
 const EMB=window.parent!==window;
 const I=window.JI18N;
 const T=(s,...a)=>{try{return I?I.t(s,...a):s}catch{return s}};
-const SL=window.SL={version:"c",theme:0,folders:[],samples:[],started:performance.now(),EMB,T,$,stats:{}};
+const SL=window.SL={version:"d",theme:0,folders:[],samples:[],started:performance.now(),EMB,T,$,stats:{}};
 
 // ---------- zdarzenia i błędy (czyta je tryb diagnostyczny i testy) ----------
 const MAXE=300;SL.events=[];SL.errors=[];
@@ -55,6 +55,8 @@ JKEYS.define("sample",[
  {id:"p1",label:"Click on the waveform: play from that point",keys:["Click"],group:G.play,fixed:true},
  {id:"p2",label:"Double-click a sample: play it from the start",keys:["Double-click"],group:G.play,fixed:true},
  {id:"selall",label:"Select all samples in the list",keys:["Ctrl+A"],group:G.list},
+ {id:"reveal",label:"Show the sample in Explorer",keys:["Ctrl+E"],group:G.list},
+ {id:"l5",label:"Drag a sample (or all selected) into FL Studio or a folder",keys:["Drag"],group:G.list,fixed:true},
  {id:"l1",label:"Previous / next sample (with Shift: extend the selection)",keys:["Up","Down"],group:G.list,fixed:true},
  {id:"l2",label:"Page up / down, first / last sample",keys:["PageUp","PageDown","Home","End"],group:G.list,fixed:true},
  {id:"l3",label:"Click: select · Ctrl+click: add / remove · Shift+click: range",keys:["Ctrl+click","Shift+click"],group:G.list,fixed:true},
@@ -79,6 +81,7 @@ addEventListener("keydown",e=>{
   else if(id==="add"){e.preventDefault();if(SL.lib)SL.lib.pick()}
   else if(id==="rescan"){e.preventDefault();if(SL.lib)SL.lib.rescan(null)}
   else if(id==="selall"){e.preventDefault();if(SL.list)SL.list.selectAll()}
+  else if(id==="reveal"){e.preventDefault();if(SL.lib)SL.lib.reveal()}
   else if(SL.player&&id==="play"){e.preventDefault();SL.player.toggle()}
   else if(SL.player&&id==="replay"){e.preventDefault();const L=SL.list,s=L.view[L.cur]||SL.player.cur;if(s)SL.player.play(s)}
   else if(SL.player&&id==="loop"){e.preventDefault();SL.player.setLoop(!SL.player.loop)}

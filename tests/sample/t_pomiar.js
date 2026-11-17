@@ -42,9 +42,8 @@ const K = H.MODE === "electron" ? 1 : 5;
   await s.page.keyboard.press("Control+Shift+D"); await s.page.waitForTimeout(300);
   await sl.evaluate(() => { SL.diag.reset(); SL.stats.render.length = 0; });
   await sl.evaluate(() => SL.diag.toggle(false)); await sl.evaluate(() => SL.diag.toggle(true));   // pomiar klatek od zera
-  const box = await sl.locator("#vp").boundingBox(), fr = s.page.frames().find(f => f === sl.page().mainFrame()) && null;
-  const vb = await s.page.evaluate(() => { const r = document.querySelector('iframe[title="sample"]').getBoundingClientRect(); return { x: r.left, y: r.top }; });
-  await s.page.mouse.move(vb.x + box.x + box.width / 2, vb.y + box.y + box.height / 2);
+  const box = await sl.locator("#vp").boundingBox();   // w ramce: już względem całego okna
+  await s.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   for (let i = 0; i < 60; i++) { await s.page.mouse.wheel(0, i < 40 ? 900 : -1500); await s.page.waitForTimeout(45); }
   await s.page.keyboard.press("End"); await s.page.waitForTimeout(200); await s.page.keyboard.press("Home"); await s.page.waitForTimeout(200);
   const f = await sl.evaluate(() => SL.diag.data()), top = await sl.evaluate(() => document.getElementById("vp").scrollTop);
