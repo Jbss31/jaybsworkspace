@@ -58,7 +58,7 @@ input[type=range]{accent-color:var(--pacc);width:110px}
 .fl.missing .nm b{text-decoration:line-through}
 /* lista sampli (wirtualna: rysowane są tylko widoczne wiersze) */
 #list{display:grid;grid-template-rows:auto minmax(0,1fr)}
-.cols{display:grid;grid-template-columns:minmax(140px,3fr) minmax(100px,2fr) 58px 80px 132px 132px}
+.cols{display:grid;grid-template-columns:minmax(130px,3fr) minmax(90px,2fr) 72px 52px 66px 72px 62px 76px 94px 94px}
 .hdr{background:var(--pg);color:var(--tx);border-bottom:2px solid var(--lo)}
 .hdr button{border:0;border-radius:0;background:none;padding:3px 6px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:inherit}
 .hdr button.r,.row .r{text-align:right}
@@ -74,7 +74,8 @@ input[type=range]{accent-color:var(--pacc);width:110px}
 .row.sel{background:var(--lcd);color:var(--lcdbg);text-shadow:none}
 .row.cur{outline:1px dashed var(--lacc);outline-offset:-1px}
 .row .dim{opacity:.75}
-@media(max-width:1100px){.cols{grid-template-columns:minmax(140px,3fr) minmax(90px,2fr) 54px 76px 132px}.cols>:nth-child(6){display:none}}
+@media(max-width:1250px){.cols{grid-template-columns:minmax(130px,3fr) minmax(90px,2fr) 72px 52px 66px 72px 62px 76px}.cols>:nth-child(9),.cols>:nth-child(10){display:none}}
+@media(max-width:1000px){.cols{grid-template-columns:minmax(120px,3fr) minmax(80px,2fr) 70px 50px 66px 72px}.cols>:nth-child(n+7){display:none}}
 /* upuszczanie folderów z Eksploratora */
 #drop{position:absolute;inset:0;z-index:5;display:none;align-items:center;justify-content:center;background:color-mix(in srgb,var(--lcdbg) 80%,transparent);color:var(--lacc);border:3px dashed var(--lacc);font-size:calc(16px*var(--fs,1));letter-spacing:2px;text-align:center;pointer-events:none;padding:20px}
 #drop.on{display:flex}
@@ -92,6 +93,8 @@ input[type=range]{accent-color:var(--pacc);width:110px}
  <button id="bReveal" data-ico="eye" title="Show the selected sample in Explorer (Ctrl+E)">Show in folder</button>
  <input id="q" type="search" disabled placeholder="Search samples…" aria-label="Search samples" title="Search by file name, folder or tag (arrives in a later stage)">
  <span class="sp"></span>
+ <span class="ro inset" id="roAna"><small>ANALYSIS</small><span id="nAna" data-noi18n>—</span></span>
+ <button id="bAna" class="mini" data-noi18n>⏸</button>
  <span class="ro inset" id="roCount" title="Number of samples shown in the list"><small>SAMPLES</small><span id="nCount" data-noi18n>0</span></span>
  <button id="bKeys" title="Keyboard shortcuts (?)" aria-label="Shortcuts">⌨ ?</button>
 </div>
@@ -106,6 +109,10 @@ input[type=range]{accent-color:var(--pacc);width:110px}
   <div class="hdr cols" role="row" id="hdr">
    <button data-sort="name" role="columnheader" title="Sort by name">Name</button>
    <button data-sort="dir" role="columnheader" title="Sort by folder">Location</button>
+   <button data-sort="kind" role="columnheader" title="Sort by type: loop or one-shot (a single hit or note)">Type</button>
+   <button data-sort="bpm" class="r" role="columnheader" title="Sort by tempo. Taken from the file name, from the exact length of a loop, or detected by listening">BPM</button>
+   <button data-sort="key" role="columnheader" title="Sort by key. Taken from the file name or detected; “?” = not sure">Key</button>
+   <button data-sort="dur" class="r" role="columnheader" title="Sort by length">Length</button>
    <button data-sort="ext" role="columnheader" title="Sort by file format">Format</button>
    <button data-sort="size" class="r" role="columnheader" title="Sort by file size">Size</button>
    <button data-sort="bt" role="columnheader" title="Sort by the date the file appeared on this computer (copied or downloaded)">On this PC</button>
@@ -133,5 +140,5 @@ input[type=range]{accent-color:var(--pacc);width:110px}
 <div id="status" class="inset" role="status" aria-live="polite"></div>
 </main>
 <script src="../../shared/themes.js"></script><script src="../../shared/icons.js"></script><script src="../../shared/keys.js"></script>
-<script src="../../shared/scrub.js"></script><script src="sl-app.js"></script><script src="sl-aiff.js"></script><script src="sl-list.js"></script><script src="sl-player.js"></script><script src="sl-lib.js"></script><script src="sl-diag.js"></script>
+<script src="../../shared/scrub.js"></script><script src="sl-app.js"></script><script src="sl-aiff.js"></script><script src="sl-dsp.js"></script><script src="sl-list.js"></script><script src="sl-player.js"></script><script src="sl-ana.js"></script><script src="sl-lib.js"></script><script src="sl-diag.js"></script>
 </body></html>

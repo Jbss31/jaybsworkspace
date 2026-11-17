@@ -51,6 +51,12 @@ function register({ ipcMain, dialog, app, getWin }) {
       return { ok: true, value: await L.call(name, args) };
     } catch (err) { return { ok: false, err: String(err && err.message || err) }; }
   });
-  app.on("before-quit", () => { try { if (lib) lib.flush(); } catch { } });
+  // zamykanie programu: najpierw dokończ zapis biblioteki (wyniki analizy zapisywane są z opóźnieniem 2 s)
+  let quitting = false;
+  app.on("before-quit", e => {
+    if (quitting || !lib || !lib.dirty()) return;
+    e.preventDefault(); quitting = true;
+    Promise.resolve(lib.flush()).catch(() => { }).finally(() => app.quit());
+  });
 }
 module.exports = { register, dragIcon };

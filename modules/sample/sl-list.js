@@ -6,7 +6,7 @@ const SL=window.SL,$=SL.$,T=SL.T;
 const coll=new Intl.Collator(undefined,{numeric:true,sensitivity:"base"});
 const vp=$("vp"),sp=$("sp"),win=$("win");
 const L=SL.list={view:[],sel:new Set(),cur:-1,anchor:-1,folder:null};
-const SORTS=["name","dir","ext","size","bt","add"];
+const SORTS=["name","dir","kind","bpm","key","dur","ext","size","bt","add"];
 let sort=SL.load("sort",{by:"name",desc:false},v=>v&&SORTS.includes(v.by));
 let RH=22,pool=[],first=0,raf=0;
 const rt=[];   // czasy rysowania (ms) dla diagnostyki
@@ -15,6 +15,8 @@ SL.stats.render=rt;
 // ---------- formatowanie (bez tłumaczenia: liczby i daty wyglądają tak samo w obu językach) ----------
 const z=n=>String(n).padStart(2,"0");
 L.date=ms=>{if(!ms)return"—";const d=new Date(ms);return`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`};
+L.day=ms=>{if(!ms)return"—";const d=new Date(ms);return`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`};
+L.len=t=>t<10?t.toFixed(2)+" s":t<60?t.toFixed(1)+" s":Math.floor(t/60)+":"+z(Math.round(t%60));
 L.size=b=>b<1024?b+" B":b<1048576?(b/1024).toFixed(b<10240?1:0)+" KB":(b/1048576).toFixed(b<10485760?2:1)+" MB";
 
 // ---------- widok: folder + sortowanie ----------
@@ -24,6 +26,11 @@ function cmp(by){
     case"dir":return(a,b)=>coll.compare(a.dir,b.dir)||coll.compare(a.name,b.name);
     case"ext":return(a,b)=>a.ext<b.ext?-1:a.ext>b.ext?1:coll.compare(a.name,b.name);
     case"size":return(a,b)=>a.size-b.size||coll.compare(a.name,b.name);
+    // nieznane (jeszcze nie policzone / brak) zawsze na końcu - także przy odwróconej kolejności (patrz rebuild)
+    case"bpm":return(a,b)=>(a.bpm||1e9)-(b.bpm||1e9)||coll.compare(a.name,b.name);
+    case"dur":return(a,b)=>(a.dur||1e9)-(b.dur||1e9)||coll.compare(a.name,b.name);
+    case"key":return(a,b)=>((a.key>=0?a.key:99)-(b.key>=0?b.key:99))||coll.compare(a.name,b.name);
+    case"kind":return(a,b)=>((a.kind||9)-(b.kind||9))||coll.compare(a.name,b.name);
     case"bt":return(a,b)=>a.bt-b.bt||coll.compare(a.name,b.name);
     default:return(a,b)=>a.add-b.add||coll.compare(a.name,b.name);
   }
@@ -31,7 +38,9 @@ function cmp(by){
 L.rebuild=function(keepScroll){
   const t0=performance.now(),S=SL.samples,f=L.folder;
   let v=f==null?S.slice():S.filter(s=>s.f===f);
-  v.sort(cmp(sort.by));if(sort.desc)v.reverse();
+  v.sort(cmp(sort.by));
+  if(sort.desc){const unk=sort.by==="bpm"?s=>!s.bpm:sort.by==="dur"?s=>!s.dur:sort.by==="key"?s=>s.key<0:sort.by==="kind"?s=>!s.kind:null;
+    if(unk){const a=v.filter(s=>!unk(s)).reverse(),b=v.filter(unk);v=a.concat(b)}else v.reverse()}
   L.view=v;
   // zaznaczenie: zostają tylko sample widoczne w nowym widoku
   const ids=new Set(v.map(s=>s.id));for(const id of[...L.sel])if(!ids.has(id))L.sel.delete(id);
@@ -45,7 +54,8 @@ L.rebuild=function(keepScroll){
   paint(true);SL.lib&&SL.lib.emptyState();
 };
 L.setFolder=f=>{L.folder=f;L.rebuild();SL.event("folder",{f})};
-L.setSort=by=>{if(!SORTS.includes(by))return;sort=sort.by===by?{by,desc:!sort.desc}:{by,desc:by==="size"||by==="bt"||by==="add"};SL.save("sort",sort);L.rebuild(true);SL.event("sort",sort)};
+L.setSort=by=>{if(!SORTS.includes(by))return;sort=sort.by===by?{by,desc:!sort.desc}:{by,desc:by==="size"||by==="bt"||by==="add"};SL.save("sort",sort);L.rebuild(true);SL.event("sort",sort);if(SL.ana)SL.ana.kick()};
+L.firstVisible=()=>Math.floor(vp.scrollTop/RH);
 for(const b of document.querySelectorAll("#hdr [data-sort]"))b.onclick=()=>L.setSort(b.dataset.sort);
 
 // ---------- lista wirtualna ----------
@@ -56,7 +66,8 @@ L.metrics=function(){
 };
 function mkRow(){
   const r=document.createElement("div");r.className="row cols";r.setAttribute("role","option");r.draggable=true;
-  for(let k=0;k<6;k++){const c=document.createElement("span");if(k===3)c.className="r";if(k>=4)c.className="dim";r.appendChild(c)}
+  // kolumny: nazwa, położenie, typ, BPM, tonacja, długość, format, rozmiar, na tym PC, dodano
+  for(let k=0;k<10;k++){const c=document.createElement("span");if(k===3||k===5||k===7)c.className="r";if(k===2||k>=8)c.className="dim";r.appendChild(c)}
   win.appendChild(r);return r;
 }
 function paint(force){
@@ -71,7 +82,13 @@ function paint(force){
     if(i>=cnt||!s){r.hidden=true;r.dataset.i="";continue}
     r.hidden=false;r.dataset.i=k;r.id="sr"+s.id;
     const c=r.children;
-    c[0].textContent=s.name;c[1].textContent=s.dir;c[2].textContent=s.ext;c[3].textContent=L.size(s.size);c[4].textContent=L.date(s.bt);c[5].textContent=L.date(s.add);
+    const an=SL.ana,wait=an&&an.pending(s);
+    c[0].textContent=s.name;c[1].textContent=s.dir;
+    c[2].textContent=wait?"…":s.kind===2?T("loop"):s.kind===1?T("one-shot"):"";
+    c[3].textContent=wait?"…":s.bpm?String(s.bpm):"";
+    c[4].textContent=wait?"…":s.key>=0?an.keyName(s.key)+(s.unsure?"?":""):"";
+    c[5].textContent=wait?"…":s.dur?L.len(s.dur):"";
+    c[6].textContent=s.ext;c[7].textContent=L.size(s.size);c[8].textContent=L.day(s.bt);c[9].textContent=L.day(s.add);
     const on=L.sel.has(s.id);r.classList.toggle("sel",on);r.setAttribute("aria-selected",on);r.classList.toggle("cur",k===L.cur);
   }
   vp.setAttribute("aria-activedescendant",L.cur>=0&&L.view[L.cur]?"sr"+L.view[L.cur].id:"");
@@ -79,7 +96,8 @@ function paint(force){
   SL.stats.rows=cnt;
 }
 L.refresh=()=>paint(true);
-vp.addEventListener("scroll",()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;paint(false)})},{passive:true});
+let scrT=0;
+vp.addEventListener("scroll",()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;paint(false)});clearTimeout(scrT);scrT=setTimeout(()=>{if(SL.ana)SL.ana.kick()},600)},{passive:true});   // analiza: najpierw to, co widać
 new ResizeObserver(()=>paint(true)).observe(vp);
 
 // ---------- zaznaczanie ----------

@@ -32,6 +32,7 @@ D.data=function(){
     frames:{n:gaps.length,avg:gaps.length?r1(gaps.reduce((a,b)=>a+b,0)/gaps.length):0,p95:r1(pct(gaps,.95)),max:r1(gaps.length?Math.max(...gaps):0),long:gaps.filter(x=>x>50).length},
     player:(()=>{const P=SL.player;if(!P)return null;const c=P.ctx;return Object.assign({state:P.state,sample:P.cur?P.cur.name+"."+P.cur.ext.toLowerCase():"",pos:+P.where().toFixed(2),vol:P.vol,loop:P.loop,auto:P.auto,
       ctx:c?c.state:"—",ctxRate:c?c.sampleRate:0,latencyMs:c?Math.round(((c.baseLatency||0)+(c.outputLatency||0))*1000):0},P.stats)})(),
+    analysis:(()=>{const A=SL.ana;if(!A)return null;return{on:A.on,busy:A.busy,done:A.done,total:A.total,errors:A.errors,n:A.stats.n,avgMs:A.stats.n?+(A.stats.ms/A.stats.n).toFixed(1):0,last:A.stats.last}})(),
     memory:mem,system:system(),
     events:SL.events.slice(-40),errors:SL.errors.slice(-20)};
 };
@@ -49,6 +50,8 @@ function lines(d){
   const p=d.player;
   if(p){L.push(`${T("Preview")}: ${p.state}`+(p.sample?` · ${p.sample} · ${p.pos} / ${p.dur||0} s · ${p.ch||"?"} ${T("ch")} · ${p.sr||"?"} Hz`:"")+` · ${T("volume")} ${p.vol}%`+(p.loop?" · "+T("loop"):"")+(p.auto?"":" · "+T("click to play: off")));
     if(p.startMs!=null)L.push(`  ${T("start")} ${p.startMs} ms (${T("read")} ${p.readMs} ms, ${T("decode")} ${p.decodeMs} ms, ${p.fileMB} MB${p.cached?", "+T("from memory"):""}) · ${T("audio")} ${p.ctx} ${p.ctxRate} Hz, ${T("output latency")} ${p.latencyMs} ms`)}
+  const a=d.analysis;
+  if(a)L.push(`${T("Analysis")}: ${a.done} / ${a.total}`+(a.on?(a.busy?" · "+T("working"):""):" · "+T("paused"))+(a.n?` · ${a.n} ${T("this session")}, ${T("avg")} ${a.avgMs} ms`+(a.last?` (${T("read")} ${a.last.read}, ${T("decode")} ${a.last.decode}, BPM/${T("key")} ${a.last.dsp} ms)`:""):"")+(a.errors?` · ${T("errors")} ${a.errors}`:""));
   if(d.memory)L.push(`${T("Memory")}: ${d.memory.usedMB} / ${d.memory.totalMB} MB`);
   L.push(`${T("Theme")} ${d.theme} · ${T("language")} ${d.lang} · ${T("running")} ${d.uptime} s`);
   L.push(`${T("Errors")}: ${d.errors.length}`);

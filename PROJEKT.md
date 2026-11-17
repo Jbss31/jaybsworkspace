@@ -1037,6 +1037,8 @@ konfiguracja repozytorium) — plik, co zmieniono i po co. Ułatwia łączenie z
 | 2026-11-17 | `shared/lang/pl.sample.js` | Etap c: 31 tłumaczeń na końcu. | Język PL. |
 | 2026-11-17 | `hub/index.html` | Sample Library, etap d: w bloku `jaybs-sl` lista dozwolonych + `"drag"`, `"reveal"`. `main.js` i `preload.js` bez zmian (całość w `sample/engine.js`, ten sam kanał `sl`). | Przeciąganie do FL Studio, „Pokaż w folderze”. |
 | 2026-11-17 | `shared/lang/pl.sample.js` | Etap d: 8 tłumaczeń na końcu. | Język PL. |
+| 2026-11-17 | `hub/index.html` | Sample Library, etap e: w bloku `jaybs-sl` lista dozwolonych + `"setMeta"` (wyniki analizy BPM / tonacji / długości do zapisu w bibliotece). | Analiza sampli. |
+| 2026-11-17 | `shared/lang/pl.sample.js` | Etap e: 22 tłumaczenia na końcu (klucz `paused` = „wstrzymano”, jak w `pl.js` — bez kolizji). | Język PL. |
 
 Pliki wspólne programu (hub, `shared/*`, `main.js`, `preload.js`, `host.js`, `package.json`, `.github/`) — od przejęcia zmieniony
 `shared/lang/en.videoeditor.js` (etapy 23, 24, 27), `main.js` (etap 27, `pickSave` z opcją GIF), `README.txt` (etap 27) — wpisy w tabeli wyżej;
@@ -1683,7 +1685,7 @@ a) szkielet: zakładka, kafelek, układ okna, motywy, PL/EN, skróty, tryb diagn
    schowka, poprawiony), commit `1b584a6` (2026-11-16)** ·
 b) biblioteka: dodawanie folderów (okno + przeciąganie), skan w procesie głównym, indeks na dysku (`userData`), lista wirtualna, odświeżanie;
    test-pomiar szybkości u użytkownika — **zrobione, testy u użytkownika 98/0, commit `d7ff344` (2026-11-17)** · c) odsłuch, fala, głośność, pętla, mini-odtwarzacz huba — **zrobione, testy u użytkownika 138/0, commit `44b7040` (2026-11-17)** · d) przeciąganie do FL Studio / Eksploratora
-   (`webContents.startDrag`), „Pokaż w folderze” — **kod gotowy (2026-11-17), czeka na test użytkownika (ręcznie: upuszczenie w FL)** · e) BPM i tonacja w tle, długość, typ (pętla / pojedynczy dźwięk) · f) wyszukiwanie, filtry
+   (`webContents.startDrag`), „Pokaż w folderze” — **zrobione, testy u użytkownika 156/0, commit `c855ee8` (2026-11-17)** · e) BPM i tonacja w tle, długość, typ (pętla / pojedynczy dźwięk) — **kod gotowy (2026-11-17), czeka na test użytkownika** · f) wyszukiwanie, filtry
    (BPM, tonacja, długość, gatunek, data dodania do biblioteki, data pliku), tagi (także wielu sampli naraz), ulubione · g) „Wyślij do…”, dopracowanie.
 
 ### Etap a — szkielet (2026-11-16)
@@ -1828,3 +1830,47 @@ Prośba użytkownika: „zrob tak żeby sampel można było kliknac i drag&drop 
 - `node tests/sample/run.js pelny`: **157 OK, 0 BŁĄD** (t_przeciaganie 18).
 - NIE sprawdzono (nie da się automatycznie): **upuszczenie w FL Studio** (kanał / playlista / sampler), upuszczenie kilku plików naraz w FL,
   upuszczenie w Eksploratorze (czy kopiuje, a oryginał zostaje), wygląd ikony pod kursorem, prawdziwe okno Eksploratora z „Pokaż w folderze”.
+
+### Test użytkownika etapu d (2026-11-17)
+**156 OK, 0 BŁĄD** (Windows, Electron 33.4.11; `t_przeciaganie` 18). Użytkownik napisał „działaj dalej” — nie opisał osobno ręcznego sprawdzenia
+upuszczenia w FL Studio (do potwierdzenia przy kolejnym raporcie).
+
+### Etap e — analiza: długość, BPM, tonacja, typ (2026-11-17)
+- `modules/sample/sl-dsp.js` (nowy): **kopia** funkcji Beat Renamera (`getFFT, normEnv, dftMag, foldBpm, analyzeBPM, pearson, analyzeKey, mg2`,
+  profile `KK_*`/`TP_*`) wyciągnięta programem z `modules/renamer/index.html` bez zmian, opakowana w `SLDSP_WORKER()` (Web Worker z Blob, jak MIDI;
+  w Node zwraca funkcje). Zgodność z oryginałem sprawdza `t_analiza` (identyczne liczby). Przy zmianie silnika Beat Renamera: ten sam skrypt
+  kopiowania albo decyzja o wspólnym pliku (wymaga zgody użytkownika).
+- `modules/sample/sl-ana.js` (nowy): kolejka w tle (najpierw sample widoczne na liście — po przewinięciu / sortowaniu / zmianie folderu kolejność
+  się przelicza); `read` → dekodowanie do 22 050 Hz mono, środkowe 120 s (jak Beat Renamer; AIFF przez `sl-aiff.js`) → worker (BPM gdy ≥ 1,5 s
+  i ≥ 300 ramek, tonacja gdy ≥ 2,2 s i nazwa nie wskazuje perkusji). Źródła, w tej kolejności: **nazwa pliku** (BPM: „140 bpm”, „bpm140”, goła liczba
+  60–200 tylko w nazwie z „loop”; tonacja: osobne słowo „Am”, „F#m”, „Bbmin”, „C#maj”, „F minor”, „CM”, „Bb”, sama litera się nie liczy),
+  **długość pętli** (pełna liczba taktów 4/4: 1–32 takty, 60–200 BPM, zgodna z analizą w dowolnej oktawie ±4% → dokładne BPM, całkowite gdy
+  ±0,35), **analiza** (dźwięki ≥ 4 s, które nie są pętlą). Oktawa tempa jak w Beat Renamerze: **zakres 78–156** (DnB 174 → 87, chyba że w nazwie).
+  Typ: pętla („loop” w nazwie albo dopasowanie do taktów); one-shot („one shot”/„hit” w nazwie, < 1 s, albo nazwa perkusyjna — kick, snare, 808…
+  — bez „loop” i < 4 s: wtedy bez dopasowania do taktów, długi ogon 808 to nie takt); inaczej nieznany. Cisza (szczyt < 0,0001): tylko długość.
+  Błąd odczytu / dekodowania: zapisany (długość 0), bez ponawiania. Wyniki do silnika partiami (25 albo co 2 s) — `setMeta`.
+  Przycisk ⏸ / ▶ (zapamiętany `jaybs_sl_ana`), wskaźnik „ANALIZA nn% / ✓”, odsłuch ma pierwszeństwo.
+- `sample/core.js`: `meta` (id → `[sig "rozmiar:data", dur, bpm, bpmSrc 0-3, key -1..23, keySrc 0-2, unsure, kind 0-2, ver]`) w `library.json`
+  (pole `meta`, sprawdzanie wartości przy odczycie, usuwane z samplami); `setMeta` (do 5000 naraz, zapis z opóźnieniem 2 s); `dirty()`, `flush()`.
+  Zmieniony plik (inny rozmiar / data) = inny podpis → analiza od nowa.
+- `sample/engine.js`: przy zamykaniu programu (`before-quit`) najpierw kończy zaległy zapis biblioteki (`preventDefault` → `flush` → `app.quit()`).
+  Istniejący `before-quit` Video Editora w `main.js` wykona się dwa razy (ma try/catch — bez skutków).
+- Lista: kolumny Nazwa, Położenie, **Typ, BPM, Tonacja, Długość**, Format, Rozmiar, Na tym PC, Dodano (daty bez godziny); „…” = jeszcze nie
+  policzone; „?” przy tonacji = niepewna. Sortowanie po nowych kolumnach (nieznane zawsze na końcu, także malejąco). Wąskie okno: < 1250 px bez dat,
+  < 1000 px bez formatu i rozmiaru.
+- `sl-diag.js`: analiza (gotowe / wszystkie, w tej sesji, śr. ms, ostatni: odczyt / dekodowanie / BPM+tonacja, błędy).
+- Test `t_analiza.js` (24): kopia = Beat Renamer; 13 nazw plików; pliki z ffmpeg (`aevalsrc`): pętle perkusyjne 128 / 90 / 140 / 174 BPM w pełnych
+  taktach, akordy Am–Dm–E–Am (G# tylko w a-moll) → **Am**, C–F–G–C → **C**, nazwa „Melody 120 BPM Gm” (nazwa wygrywa z dźwiękiem), kick 0,4 s,
+  808 3 s (one-shot), cisza, uszkodzony plik; wiersz listy; sortowanie po BPM; raport; ponowne uruchomienie bez ponownej analizy; zmieniony plik
+  liczony od nowa; pauza i wznowienie; PL. `t_pomiar`: jeśli jest `tests\dane-lokalne\audio\sample\` — analiza prawdziwych sampli (do 3 min)
+  z podsumowaniem (pętle, one-shoty, BPM z nazwy / z długości, tonacje, niepewne).
+- Błędy znalezione testami w trakcie (poprawione): oktawa tempa (pierwsza wersja wybierała 180 zamiast 90 i 200 zamiast 100 — teraz zakres
+  Beat Renamera); wyniki zapisywane z opóźnieniem ginęły przy szybkim zamknięciu (zapis przed zamknięciem); przycisk pauzy nie zmieniał języka
+  podpowiedzi; polskie nagłówki „Tonacja”, „Długość”, „Format” ucięte (szersze kolumny); kolizja klucza „paused” z `pl.js`.
+
+### Sprawdzenia etapu e (2026-11-17, sesja Claude: Chrome + Playwright + silnik w Node, bez Electrona)
+- `node tests/sample/run.js pelny`: **181 OK, 0 BŁĄD** (t_analiza 24). Analiza w chmurze: śr. 110–130 ms na plik 5–11 s.
+- Szacunek dla biblioteki użytkownika (kilkadziesiąt tysięcy sampli): rzędu 1–2 godzin pracy w tle przy pierwszym uruchomieniu (raz; potem tylko
+  nowe / zmienione pliki) — do zmierzenia u użytkownika (`t_pomiar` z `audio\sample\`).
+- NIE sprawdzono: trafność na prawdziwych samplach użytkownika (zwłaszcza tonacja pętli perkusyjnych bez słowa „drum” w nazwie — dostają tonację
+  z „?”), obciążenie procesora przy pracy w FL Studio w tym samym czasie, AIFF w analizie (ten sam dekoder co odsłuch).

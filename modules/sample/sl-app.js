@@ -7,7 +7,7 @@ const $=id=>document.getElementById(id);
 const EMB=window.parent!==window;
 const I=window.JI18N;
 const T=(s,...a)=>{try{return I?I.t(s,...a):s}catch{return s}};
-const SL=window.SL={version:"d",theme:0,folders:[],samples:[],started:performance.now(),EMB,T,$,stats:{}};
+const SL=window.SL={version:"e",theme:0,folders:[],samples:[],started:performance.now(),EMB,T,$,stats:{}};
 
 // ---------- zdarzenia i błędy (czyta je tryb diagnostyczny i testy) ----------
 const MAXE=300;SL.events=[];SL.errors=[];
@@ -37,7 +37,7 @@ SL.applyTheme=applyTheme;
 addEventListener("message",e=>{
   const d=e.data;if(!d||typeof d!=="object"||e.source!==parent)return;
   if(d.type==="jaybs-theme"&&Number.isInteger(d.i))applyTheme(d.i);
-  else if(d.type==="jaybs-lang"){SL.event("lang",{lang:String(d.lang||"").slice(0,5)});setTimeout(()=>{if(SL.list)SL.list.refresh();if(SL.lib)SL.lib.renderFolders()},0)}
+  else if(d.type==="jaybs-lang"){SL.event("lang",{lang:String(d.lang||"").slice(0,5)});setTimeout(()=>{if(SL.list)SL.list.refresh();if(SL.lib)SL.lib.renderFolders();if(SL.ana)SL.ana.ui();if(SL.player)SL.player.ui()},0)}
   else if(d.type==="jaybs-cmd"&&SL.player)SL.player.cmd(String(d.cmd||""));   // mini-odtwarzacz huba (i wyłączność odtwarzania między modułami)
 });
 

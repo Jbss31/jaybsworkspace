@@ -29,6 +29,10 @@ function build(v){
     const rel=r[2],sl=rel.lastIndexOf("/"),file=rel.slice(sl+1),dot=file.lastIndexOf(".");
     out.push({id:r[0],f:r[1],rel,name:dot>0?file.slice(0,dot):file,ext:dot>0?file.slice(dot+1).toUpperCase():"",dir:f.name+(sl>0?"/"+rel.slice(0,sl):""),size:+r[3]||0,mt:+r[4]||0,bt:+r[5]||0,add:+r[6]||0});
   }
+  // wyniki analizy (etap e): id -> {sig, dur, bpm, ...}; nieaktualne (plik zmieniony) sl-ana.js policzy od nowa
+  const meta=new Map();
+  for(const m of Array.isArray(v.meta)?v.meta:[])if(Array.isArray(m)&&m.length>=10)meta.set(m[0],{sig:m[1],dur:+m[2]||0,bpm:+m[3]||0,bpmSrc:m[4]|0,key:Number.isInteger(m[5])?m[5]:-1,keySrc:m[6]|0,unsure:m[7]|0,kind:m[8]|0,ver:m[9]|0});
+  for(const s of out){s.meta=meta.get(s.id)||null;if(SL.ana)SL.ana.apply(s);else{s.dur=0;s.bpm=0;s.key=-1;s.kind=0}}
   SL.samples=out;SL.rev=v.rev;
   if(L.folder!=null&&!folderById.has(L.folder))L.folder=null;
   SL.stats.buildMs=+(performance.now()-t0).toFixed(1);
@@ -43,7 +47,7 @@ lib.reload=async function(first){
       const v=await SL.call("list",first?["start"]:[]);
       SL.stats.loadMs=+(performance.now()-t0).toFixed(1);
       build(v);if(v.scanning!=null&&!scan.folder)scan={folder:v.scanning,phase:"list",found:0};
-      lib.renderFolders();L.rebuild(true);
+      lib.renderFolders();L.rebuild(true);if(SL.ana)SL.ana.kick();
       if(v.warn&&v.warn.code==="corrupt"){lib.warned=true;SL.status("The library file was damaged and has been set aside ({0}). Add your folders again – your samples were not touched.",v.warn.file)}
       SL.event("loaded",{folders:SL.folders.length,samples:SL.samples.length,ms:SL.stats.loadMs});
     }catch(e){SL.status("{0}",e.message);SL.err("load",e.message)}

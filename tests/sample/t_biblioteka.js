@@ -115,7 +115,7 @@ const prof = H.MODE === "electron" ? fs.mkdtempSync(path.join(os.tmpdir(), "jayb
   // 10. PL: panel, nagłówki, komunikaty
   await s.page.evaluate(() => JI18N.hub("pl")); await s.page.waitForTimeout(400);
   const pl = await sl.evaluate(() => ({ hdr: [...document.querySelectorAll("#hdr button")].map(b => b.textContent), all: document.querySelector("#fAll b").textContent, sm: document.querySelector(".fl[data-id] small").textContent }));
-  c.ok(pl.hdr.join() === "Nazwa,Położenie,Format,Rozmiar,Na tym PC,Dodano" && pl.all === "Wszystkie sample" && /sampli|sample/.test(pl.sm), "PL: nagłówki, „Wszystkie sample”, liczby w panelu", pl);
+  c.ok(pl.hdr.join() === "Nazwa,Położenie,Typ,BPM,Tonacja,Długość,Format,Rozmiar,Na tym PC,Dodano" && pl.all === "Wszystkie sample" && /sampli|sample/.test(pl.sm), "PL: nagłówki, „Wszystkie sample”, liczby w panelu", pl);
   await sl.evaluate(() => SL.lib.rescan(null)); await H.idle(s);
   c.ok(/nic się nie zmieniło/.test((await stan()).status), "PL: komunikat po sprawdzeniu folderów", (await stan()).status);
   await H.shot(s.page, "biblioteka_pl.png");

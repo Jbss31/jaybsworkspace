@@ -70,7 +70,7 @@ async function launchChromium(o = {}) {
   page = await ctx.newPage(); const errors = [];
   zbieraj(page, errors);
   await page.goto("file://" + ROOT + "/hub/index.html");
-  return { app: null, page, errors, main: [], lib, bridge, slDir, close: async () => { await lib.idle().catch(() => { }); await browser.close(); if (!o.slDir) try { fs.rmSync(slDir, { recursive: true, force: true }); } catch { } } };
+  return { app: null, page, errors, main: [], lib, bridge, slDir, close: async () => { await lib.idle().catch(() => { }); await Promise.resolve(lib.flush()).catch(() => { }); await browser.close(); if (!o.slDir) try { fs.rmSync(slDir, { recursive: true, force: true }); } catch { } } };
 }
 async function waitFrame(page, mod) {
   const re = new RegExp("modules/" + mod + "/index\\.html");

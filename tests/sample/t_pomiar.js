@@ -71,6 +71,16 @@ const K = H.MODE === "electron" ? 1 : 5;
     d = await sl.evaluate(() => SL.diag.data().library);
     console.log(`pomiar: prawdziwe sample (${PRAWDZIWE}): ${d.lastScan.found} plików w ${d.lastScan.dirs} folderach, ${(d.lastScan.ms / 1000).toFixed(2)} s`);
     c.ok(d.lastScan.found > 0, "prawdziwe sample znalezione", d.lastScan);
+    // analiza BPM / tonacji / długości na prawdziwych samplach: ten folder pierwszy, do 3 minut
+    const fid = await sl.evaluate(p => { const f = SL.folders.find(x => x.path.replace(/[\\/]+$/, "").toLowerCase() === p.replace(/[\\/]+$/, "").toLowerCase()); return f ? f.id : null; }, PRAWDZIWE);
+    if (fid != null) {
+      await sl.evaluate(id => { SL.list.setFolder(id); SL.ana.stats.n = 0; SL.ana.stats.ms = 0; SL.ana.kick(); }, fid);
+      const t1 = Date.now();
+      await sl.waitForFunction(id => { const v = SL.samples.filter(x => x.f === id); return v.every(x => !SL.ana.pending(x)); }, fid, { timeout: 180000, polling: 500 }).catch(() => { });
+      const r = await sl.evaluate(id => { const v = SL.samples.filter(x => x.f === id), done = v.filter(x => !SL.ana.pending(x)); return { all: v.length, done: done.length, loops: done.filter(x => x.kind === 2).length, shots: done.filter(x => x.kind === 1).length, bpm: done.filter(x => x.bpm).length, bpmName: done.filter(x => x.bpmSrc === 2).length, bpmLen: done.filter(x => x.bpmSrc === 3).length, key: done.filter(x => x.key >= 0).length, keyName: done.filter(x => x.keySrc === 2).length, unsure: done.filter(x => x.unsure).length, n: SL.ana.stats.n, avg: SL.ana.stats.n ? +(SL.ana.stats.ms / SL.ana.stats.n).toFixed(1) : 0, err: SL.ana.errors }; }, fid);
+      console.log(`pomiar: analiza prawdziwych sampli: ${r.done} / ${r.all} w ${((Date.now() - t1) / 1000).toFixed(1)} s (śr. ${r.avg} ms na plik); pętle ${r.loops}, one-shoty ${r.shots}; BPM ${r.bpm} (z nazwy ${r.bpmName}, z długości pętli ${r.bpmLen}); tonacja ${r.key} (z nazwy ${r.keyName}, niepewne ${r.unsure})`);
+      c.ok(r.done > 0, "analiza prawdziwych sampli działa", r);
+    }
   } else console.log("pomiar: brak folderu tests\\dane-lokalne\\audio\\sample\\ - pomiar na prawdziwych samplach pominięty (opis w CO_TU_WRZUCIC.txt)");
 
   const errs = s.errors.slice(); await s.close();

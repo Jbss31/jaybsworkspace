@@ -14,6 +14,8 @@ const inside = (child, parent) => { const c = norm(child), p = norm(parent); ret
 const num = (x, d = 0) => Number.isFinite(+x) ? +x : d;
 
 // próbka w pamięci: [id, folderId, rel ("a/b.wav", zawsze "/"), size, mtime, btime, added]
+// wynik analizy (etap e), osobno: id -> [sig ("size:mtime"), dur (s), bpm (0 = brak), bpmSrc (0 brak, 1 analiza, 2 nazwa, 3 długość pętli),
+//   key (-1 brak, 0-11 dur, 12-23 moll), keySrc (0 brak, 1 analiza, 2 nazwa), unsure (0/1), kind (0 nieznany, 1 pojedynczy dźwięk, 2 pętla), ver]
 const S_ID = 0, S_F = 1, S_REL = 2, S_SIZE = 3, S_MT = 4, S_BT = 5, S_ADD = 6;
 
 function createLibrary(o = {}) {
@@ -25,7 +27,12 @@ function createLibrary(o = {}) {
   const queue = []; let running = null, autoDone = false;
 
   // ---------- zapis / odczyt (try/catch + sprawdzenie każdej wartości) ----------
-  function empty() { return { app: "jaybs-sample-library", version: VERSION, nextId: 1, nextFolder: 1, folders: [], samples: [] }; }
+  function empty() { return { app: "jaybs-sample-library", version: VERSION, nextId: 1, nextFolder: 1, folders: [], samples: [], meta: new Map() }; }
+  function cleanMeta(m) {
+    if (!Array.isArray(m) || m.length < 9 || typeof m[0] !== "string" || m[0].length > 40) return null;
+    const n = (x, lo, hi, d) => Number.isFinite(+x) && +x >= lo && +x <= hi ? +x : d;
+    return [m[0], n(m[1], 0, 86400, 0), n(m[2], 0, 999, 0), n(m[3], 0, 3, 0) | 0, n(m[4], -1, 23, -1) | 0, n(m[5], 0, 2, 0) | 0, m[6] ? 1 : 0, n(m[7], 0, 2, 0) | 0, n(m[8], 0, 99, 0) | 0];
+  }
   function sanitize(d) {
     if (!d || typeof d !== "object" || d.app !== "jaybs-sample-library" || !Array.isArray(d.folders) || !Array.isArray(d.samples)) throw new Error("bad file");
     const out = empty(), fid = new Set();
@@ -41,6 +48,7 @@ function createLibrary(o = {}) {
       out.samples.push([s[S_ID], s[S_F], s[S_REL], num(s[S_SIZE]), num(s[S_MT]), num(s[S_BT]), num(s[S_ADD])]);
       if (out.samples.length >= MAX_SAMPLES) break;
     }
+    if (Array.isArray(d.meta)) for (const r of d.meta) { if (!Array.isArray(r) || !ids.has(r[0])) continue; const m = cleanMeta(r.slice(1)); if (m) out.meta.set(r[0], m); }
     out.nextId = Math.max(num(d.nextId, 1), ...[...ids].map(x => x + 1), 1);
     out.nextFolder = Math.max(num(d.nextFolder, 1), ...[...fid].map(x => x + 1), 1);
     return out;
@@ -63,14 +71,16 @@ function createLibrary(o = {}) {
   }
   function recount() { const c = new Map(); for (const s of db.samples) c.set(s[S_F], (c.get(s[S_F]) || 0) + 1); for (const f of db.folders) f.count = c.get(f.id) || 0; }
   function save(soon) {
-    clearTimeout(saveTimer);
+    clearTimeout(saveTimer); saveTimer = null;
     const go = () => { saving = saving.then(async () => {
-      const tmp = file + ".tmp", txt = JSON.stringify({ app: db.app, version: VERSION, nextId: db.nextId, nextFolder: db.nextFolder, folders: db.folders.map(f => ({ id: f.id, path: f.path, added: f.added, scanned: f.scanned, state: f.state, ms: f.ms })), samples: db.samples });
+      const alive = new Set(db.samples.map(x => x[S_ID]));
+      const tmp = file + ".tmp", txt = JSON.stringify({ app: db.app, version: VERSION, nextId: db.nextId, nextFolder: db.nextFolder, folders: db.folders.map(f => ({ id: f.id, path: f.path, added: f.added, scanned: f.scanned, state: f.state, ms: f.ms })), samples: db.samples,
+        meta: [...db.meta].filter(([id]) => alive.has(id)).map(([id, m]) => [id, ...m]) });
       await fsp.mkdir(dir, { recursive: true });
       await fsp.writeFile(tmp, txt);
       await fsp.rename(tmp, file);   // podmiana dopiero po udanym zapisie
     }).catch(e => emit({ type: "error", where: "save", msg: String(e && e.message || e) })); return saving; };
-    if (soon) { saveTimer = setTimeout(go, 300); return null; }
+    if (soon) { saveTimer = setTimeout(() => { saveTimer = null; go(); }, soon === true ? 300 : soon); return null; }
     return go();
   }
   const changed = () => { rev++; recount(); emit({ type: "changed", rev }); };
@@ -187,13 +197,26 @@ function createLibrary(o = {}) {
   }
 
   // ---------- dla modułu ----------
+  // wyniki analizy z modułu: [{id, sig, dur, bpm, bpmSrc, key, keySrc, unsure, kind, ver}] - zapis z opóźnieniem (seria wyników = jeden zapis)
+  function setMeta(items) {
+    load();
+    const ids = new Set(db.samples.map(x => x[S_ID])); let n = 0;
+    for (const it of (Array.isArray(items) ? items : []).slice(0, 5000)) {
+      if (!it || !ids.has(it.id)) continue;
+      const m = cleanMeta([String(it.sig || ""), it.dur, it.bpm, it.bpmSrc, it.key, it.keySrc, it.unsure, it.kind, it.ver]);
+      if (m) { db.meta.set(it.id, m); n++; }
+    }
+    if (n) save(2000);
+    return n;
+  }
   function list() {
     load();
     const w = warn; warn = null;
     return {
       rev, scanning: running ? running.id : null, queue: queue.slice(), warn: w,
       folders: db.folders.map(f => ({ id: f.id, path: f.path, name: path.basename(f.path) || f.path, added: f.added, scanned: f.scanned, count: f.count, state: f.state, ms: f.ms })),
-      samples: db.samples   // kolumny jak S_*: id, folder, rel, size, mtime, btime, added
+      samples: db.samples,  // kolumny jak S_*: id, folder, rel, size, mtime, btime, added
+      meta: [...db.meta].map(([id, m]) => [id, ...m])
     };
   }
   // ścieżka pliku z biblioteki (do odsłuchu i przeciągania w kolejnych etapach): tylko pliki z indeksu
@@ -230,9 +253,12 @@ function createLibrary(o = {}) {
       case "rescan": return rescan(args[0] == null ? null : +args[0]);
       case "cancel": return cancel();
       case "read": return read(args[0]);
+      case "setMeta": return setMeta(args[0]);
       default: throw new Error("Nieznana funkcja");
     }
   }
-  return { call, read, paths, caps, list, addFolders, removeFolder, rescan, autoRescan, cancel, pathOf, idle, file: () => file, flush: () => save() };
+  return { call, read, paths, setMeta, caps, list, addFolders, removeFolder, rescan, autoRescan, cancel, pathOf, idle, file: () => file,
+    // zapis zaległych zmian teraz (zamykanie programu); dirty = czeka zapis z opóźnieniem
+    dirty: () => !!saveTimer, flush: () => saveTimer ? save() : saving };
 }
 module.exports = { createLibrary, AUDIO, VERSION };

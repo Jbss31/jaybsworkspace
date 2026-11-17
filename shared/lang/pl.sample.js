@@ -199,7 +199,30 @@ const D={
  "The file is no longer on disk. Check the folder (↻).":"Tego pliku nie ma już na dysku. Sprawdź folder (↻).",
  "Select a sample first.":"Najpierw wybierz sampel.",
  "Show the sample in Explorer":"Pokaż sampel w Eksploratorze",
- "Drag a sample (or all selected) into FL Studio or a folder":"Przeciągnij sampel (albo wszystkie zaznaczone) do FL Studio albo do folderu"
+ "Drag a sample (or all selected) into FL Studio or a folder":"Przeciągnij sampel (albo wszystkie zaznaczone) do FL Studio albo do folderu",
+ /* etap e: analiza BPM, tonacji, długości, typu */
+ "Type":"Typ",
+ "Key":"Tonacja",
+ "Length":"Długość",
+ "Sort by type: loop or one-shot (a single hit or note)":"Sortuj po typie: pętla albo one-shot (pojedyncze uderzenie lub nuta)",
+ "Sort by tempo. Taken from the file name, from the exact length of a loop, or detected by listening":"Sortuj po tempie. Z nazwy pliku, z dokładnej długości pętli albo wykryte ze słuchu",
+ "Sort by key. Taken from the file name or detected; “?” = not sure":"Sortuj po tonacji. Z nazwy pliku albo wykryta; „?” = niepewna",
+ "Sort by length":"Sortuj po długości",
+ "loop":"pętla",
+ "one-shot":"one-shot",
+ "ANALYSIS":"ANALIZA",
+ "Pause the analysis of BPM, key and length (it continues later)":"Wstrzymaj analizę BPM, tonacji i długości (dokończy się później)",
+ "Resume the analysis of BPM, key and length":"Wznów analizę BPM, tonacji i długości",
+ "Pause the analysis":"Wstrzymaj analizę",
+ "Resume the analysis":"Wznów analizę",
+ "Analysis of BPM, key, length and type: {0} of {1} samples done":"Analiza BPM, tonacji, długości i typu: gotowe {0} z {1} sampli",
+ "{0} files could not be read":"nie udało się odczytać plików: {0}",
+ "Analysis":"Analiza",
+ "working":"pracuje",
+ "paused":"wstrzymano",
+ "this session":"w tej sesji",
+ "key":"tonacja",
+ "errors":"błędy"
 };
 JI18N.add("pl",D);
 })();
