@@ -7,7 +7,7 @@ const $=id=>document.getElementById(id);
 const EMB=window.parent!==window;
 const I=window.JI18N;
 const T=(s,...a)=>{try{return I?I.t(s,...a):s}catch{return s}};
-const SL=window.SL={version:"e",theme:0,folders:[],samples:[],started:performance.now(),EMB,T,$,stats:{}};
+const SL=window.SL={version:"f",theme:0,folders:[],samples:[],started:performance.now(),EMB,T,$,stats:{}};
 
 // ---------- zdarzenia i błędy (czyta je tryb diagnostyczny i testy) ----------
 const MAXE=300;SL.events=[];SL.errors=[];
@@ -37,12 +37,12 @@ SL.applyTheme=applyTheme;
 addEventListener("message",e=>{
   const d=e.data;if(!d||typeof d!=="object"||e.source!==parent)return;
   if(d.type==="jaybs-theme"&&Number.isInteger(d.i))applyTheme(d.i);
-  else if(d.type==="jaybs-lang"){SL.event("lang",{lang:String(d.lang||"").slice(0,5)});setTimeout(()=>{if(SL.list)SL.list.refresh();if(SL.lib)SL.lib.renderFolders();if(SL.ana)SL.ana.ui();if(SL.player)SL.player.ui()},0)}
+  else if(d.type==="jaybs-lang"){SL.event("lang",{lang:String(d.lang||"").slice(0,5)});setTimeout(()=>{if(SL.list)SL.list.refresh();if(SL.lib)SL.lib.renderFolders();if(SL.ana)SL.ana.ui();if(SL.player)SL.player.ui();if(SL.tags)SL.tags.chips()},0)}
   else if(d.type==="jaybs-cmd"&&SL.player)SL.player.cmd(String(d.cmd||""));   // mini-odtwarzacz huba (i wyłączność odtwarzania między modułami)
 });
 
 // ---------- skróty klawiszowe (wspólny edytor skrótów JKEYS, moduł "sample") ----------
-const G={lib:"Library",list:"List",play:"Preview",sys:"Program"};
+const G={lib:"Library",list:"List",tags:"Search and tags",play:"Preview",sys:"Program"};
 JKEYS.define("sample",[
  {id:"add",label:"Add folders",keys:["Ctrl+O"],group:G.lib},
  {id:"rescan",label:"Check all folders for new samples",keys:["F5"],group:G.lib},
@@ -56,6 +56,12 @@ JKEYS.define("sample",[
  {id:"p2",label:"Double-click a sample: play it from the start",keys:["Double-click"],group:G.play,fixed:true},
  {id:"selall",label:"Select all samples in the list",keys:["Ctrl+A"],group:G.list},
  {id:"reveal",label:"Show the sample in Explorer",keys:["Ctrl+E"],group:G.list},
+ {id:"search",label:"Search",keys:["Ctrl+F"],group:G.tags},
+ {id:"tags",label:"Tags for the selected samples",keys:["T"],group:G.tags},
+ {id:"fav",label:"Favourite on / off for the selected samples",keys:["F"],group:G.tags},
+ {id:"undo",label:"Undo a tag / favourite change",keys:["Ctrl+Z"],group:G.tags},
+ {id:"redo",label:"Redo",keys:["Ctrl+Y","Ctrl+Shift+Z"],group:G.tags},
+ {id:"t1",label:"Click a tag in the panel: filter · drop dragged samples on a tag: tag them",keys:["Click","Drag"],group:G.tags,fixed:true},
  {id:"l5",label:"Drag a sample (or all selected) into FL Studio or a folder",keys:["Drag"],group:G.list,fixed:true},
  {id:"l1",label:"Previous / next sample (with Shift: extend the selection)",keys:["Up","Down"],group:G.list,fixed:true},
  {id:"l2",label:"Page up / down, first / last sample",keys:["PageUp","PageDown","Home","End"],group:G.list,fixed:true},
@@ -74,7 +80,7 @@ addEventListener("keydown",e=>{
   if((e.ctrlKey||e.metaKey)&&e.shiftKey&&!e.altKey&&e.code==="KeyD"){e.preventDefault();if(SL.diag)SL.diag.toggle();return}
   if(e.key==="F2"||e.key==="F8"){e.preventDefault();if(EMB)parent.postMessage({type:"jaybs-key",key:e.key},"*");return}
   const el=e.target,typing=el&&(el.tagName==="INPUT"&&el.type!=="range"||el.tagName==="TEXTAREA"||el.isContentEditable);
-  if(typing||document.getElementById("jkeys-ovl"))return;
+  if(typing||document.getElementById("jkeys-ovl")||(SL.tags&&SL.tags.isOpen()))return;
   const id=JKEYS.actionFor("sample",e);
   if((id==="play"||id==="replay")&&el&&/^(BUTTON|SELECT|A)$/.test(el.tagName))return;   // Spacja/Enter na przycisku = zwykłe kliknięcie przycisku
   if(id==="help"){e.preventDefault();help()}
@@ -82,6 +88,11 @@ addEventListener("keydown",e=>{
   else if(id==="rescan"){e.preventDefault();if(SL.lib)SL.lib.rescan(null)}
   else if(id==="selall"){e.preventDefault();if(SL.list)SL.list.selectAll()}
   else if(id==="reveal"){e.preventDefault();if(SL.lib)SL.lib.reveal()}
+  else if(id==="search"){e.preventDefault();$("q").focus();$("q").select()}
+  else if(SL.tags&&id==="tags"){e.preventDefault();SL.tags.open()}
+  else if(SL.tags&&id==="fav"){e.preventDefault();const L=SL.list,v=L.selected();SL.tags.fav(v.length?v:L.view[L.cur]?[L.view[L.cur]]:[])}
+  else if(SL.tags&&id==="undo"){e.preventDefault();SL.tags.undo()}
+  else if(SL.tags&&id==="redo"){e.preventDefault();SL.tags.redo()}
   else if(SL.player&&id==="play"){e.preventDefault();SL.player.toggle()}
   else if(SL.player&&id==="replay"){e.preventDefault();const L=SL.list,s=L.view[L.cur]||SL.player.cur;if(s)SL.player.play(s)}
   else if(SL.player&&id==="loop"){e.preventDefault();SL.player.setLoop(!SL.player.loop)}

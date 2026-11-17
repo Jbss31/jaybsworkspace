@@ -6,7 +6,7 @@ const SL=window.SL,$=SL.$,T=SL.T;
 const coll=new Intl.Collator(undefined,{numeric:true,sensitivity:"base"});
 const vp=$("vp"),sp=$("sp"),win=$("win");
 const L=SL.list={view:[],sel:new Set(),cur:-1,anchor:-1,folder:null};
-const SORTS=["name","dir","kind","bpm","key","dur","ext","size","bt","add"];
+const SORTS=["fav","name","dir","kind","bpm","key","dur","ext","size","bt","add"];
 let sort=SL.load("sort",{by:"name",desc:false},v=>v&&SORTS.includes(v.by));
 let RH=22,pool=[],first=0,raf=0;
 const rt=[];   // czasy rysowania (ms) dla diagnostyki
@@ -30,6 +30,7 @@ function cmp(by){
     case"bpm":return(a,b)=>(a.bpm||1e9)-(b.bpm||1e9)||coll.compare(a.name,b.name);
     case"dur":return(a,b)=>(a.dur||1e9)-(b.dur||1e9)||coll.compare(a.name,b.name);
     case"key":return(a,b)=>((a.key>=0?a.key:99)-(b.key>=0?b.key:99))||coll.compare(a.name,b.name);
+    case"fav":return(a,b)=>(b.fav?1:0)-(a.fav?1:0)||coll.compare(a.name,b.name);
     case"kind":return(a,b)=>((a.kind||9)-(b.kind||9))||coll.compare(a.name,b.name);
     case"bt":return(a,b)=>a.bt-b.bt||coll.compare(a.name,b.name);
     default:return(a,b)=>a.add-b.add||coll.compare(a.name,b.name);
@@ -37,7 +38,8 @@ function cmp(by){
 }
 L.rebuild=function(keepScroll){
   const t0=performance.now(),S=SL.samples,f=L.folder;
-  let v=f==null?S.slice():S.filter(s=>s.f===f);
+  const ft=SL.filter?SL.filter.test:null;
+  let v=S.filter(s=>(f==null||s.f===f)&&(!ft||ft(s)));
   v.sort(cmp(sort.by));
   if(sort.desc){const unk=sort.by==="bpm"?s=>!s.bpm:sort.by==="dur"?s=>!s.dur:sort.by==="key"?s=>s.key<0:sort.by==="kind"?s=>!s.kind:null;
     if(unk){const a=v.filter(s=>!unk(s)).reverse(),b=v.filter(unk);v=a.concat(b)}else v.reverse()}
@@ -48,7 +50,8 @@ L.rebuild=function(keepScroll){
   L.cur=curId!=null?v.findIndex(s=>s.id===curId):-1;L.anchor=L.cur;L.prevView=v;
   SL.stats.sortMs=+(performance.now()-t0).toFixed(1);
   for(const b of document.querySelectorAll("#hdr [data-sort]")){if(b.dataset.sort===sort.by)b.setAttribute("aria-sort",sort.desc?"descending":"ascending");else b.removeAttribute("aria-sort")}
-  $("nCount").textContent=v.length.toLocaleString("en-US").replace(/,/g," ");
+  const sp_=n=>n.toLocaleString("en-US").replace(/,/g," ");
+  $("nCount").textContent=v.length===S.length?sp_(v.length):sp_(v.length)+" / "+sp_(S.length);
   sp.style.height=v.length*RH+"px";
   if(!keepScroll)vp.scrollTop=0;
   paint(true);SL.lib&&SL.lib.emptyState();
@@ -66,8 +69,8 @@ L.metrics=function(){
 };
 function mkRow(){
   const r=document.createElement("div");r.className="row cols";r.setAttribute("role","option");r.draggable=true;
-  // kolumny: nazwa, położenie, typ, BPM, tonacja, długość, format, rozmiar, na tym PC, dodano
-  for(let k=0;k<10;k++){const c=document.createElement("span");if(k===3||k===5||k===7)c.className="r";if(k===2||k>=8)c.className="dim";r.appendChild(c)}
+  // kolumny: ★, nazwa (+ tagi), położenie, typ, BPM, tonacja, długość, format, rozmiar, na tym PC, dodano
+  for(let k=0;k<11;k++){const c=document.createElement("span");if(k===0)c.className="st";if(k===1){c.className="nm";c.append(document.createElement("b"),document.createElement("small"));c.firstChild.style.fontWeight="normal"}if(k===4||k===6||k===8)c.className="r";if(k===3||k>=9)c.className="dim";r.appendChild(c)}
   win.appendChild(r);return r;
 }
 function paint(force){
@@ -83,12 +86,13 @@ function paint(force){
     r.hidden=false;r.dataset.i=k;r.id="sr"+s.id;
     const c=r.children;
     const an=SL.ana,wait=an&&an.pending(s);
-    c[0].textContent=s.name;c[1].textContent=s.dir;
-    c[2].textContent=wait?"…":s.kind===2?T("loop"):s.kind===1?T("one-shot"):"";
-    c[3].textContent=wait?"…":s.bpm?String(s.bpm):"";
-    c[4].textContent=wait?"…":s.key>=0?an.keyName(s.key)+(s.unsure?"?":""):"";
-    c[5].textContent=wait?"…":s.dur?L.len(s.dur):"";
-    c[6].textContent=s.ext;c[7].textContent=L.size(s.size);c[8].textContent=L.day(s.bt);c[9].textContent=L.day(s.add);
+    c[0].textContent=s.fav?"★":"☆";c[0].classList.toggle("on",!!s.fav);
+    c[1].firstChild.textContent=s.name;c[1].lastChild.textContent=s.tags&&s.tags.length?s.tags.join(", "):"";c[2].textContent=s.dir;
+    c[3].textContent=wait?"…":s.kind===2?T("loop"):s.kind===1?T("one-shot"):"";
+    c[4].textContent=wait?"…":s.bpm?String(s.bpm):"";
+    c[5].textContent=wait?"…":s.key>=0?an.keyName(s.key)+(s.unsure?"?":""):"";
+    c[6].textContent=wait?"…":s.dur?L.len(s.dur):"";
+    c[7].textContent=s.ext;c[8].textContent=L.size(s.size);c[9].textContent=L.day(s.bt);c[10].textContent=L.day(s.add);
     const on=L.sel.has(s.id);r.classList.toggle("sel",on);r.setAttribute("aria-selected",on);r.classList.toggle("cur",k===L.cur);
   }
   vp.setAttribute("aria-activedescendant",L.cur>=0&&L.view[L.cur]?"sr"+L.view[L.cur].id:"");
@@ -126,6 +130,7 @@ let pend=-1;
 win.addEventListener("mousedown",e=>{
   const r=e.target.closest(".row");if(!r||r.dataset.i==="")return;
   const k=+r.dataset.i;vp.focus({preventScroll:true});pend=-1;
+  if(e.button===0&&e.target.closest(".st")&&SL.tags){e.preventDefault();const s=L.view[k];SL.tags.fav(L.sel.has(s.id)&&L.sel.size>1?L.selected():[s]);return}   // ★ = ulubione (bez odsłuchu)
   if(e.button!==0){if(!L.sel.has(L.view[k].id))select(k);return}
   if(!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&L.sel.size>1&&L.sel.has(L.view[k].id)){pend=k;L.cur=k;paint(true);return}
   select(k,e.shiftKey?"range":(e.ctrlKey||e.metaKey)?"toggle":null);

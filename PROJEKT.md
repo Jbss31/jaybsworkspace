@@ -1039,6 +1039,8 @@ konfiguracja repozytorium) — plik, co zmieniono i po co. Ułatwia łączenie z
 | 2026-11-17 | `shared/lang/pl.sample.js` | Etap d: 8 tłumaczeń na końcu. | Język PL. |
 | 2026-11-17 | `hub/index.html` | Sample Library, etap e: w bloku `jaybs-sl` lista dozwolonych + `"setMeta"` (wyniki analizy BPM / tonacji / długości do zapisu w bibliotece). | Analiza sampli. |
 | 2026-11-17 | `shared/lang/pl.sample.js` | Etap e: 22 tłumaczenia na końcu (klucz `paused` = „wstrzymano”, jak w `pl.js` — bez kolizji). | Język PL. |
+| 2026-11-17 | `hub/index.html` | Sample Library, etap f: w bloku `jaybs-sl` lista dozwolonych + `"setTags"` (tagi i ulubione). | Tagi i ulubione. |
+| 2026-11-17 | `shared/lang/pl.sample.js` | Etap f: 76 tłumaczeń na końcu. | Język PL. |
 
 Pliki wspólne programu (hub, `shared/*`, `main.js`, `preload.js`, `host.js`, `package.json`, `.github/`) — od przejęcia zmieniony
 `shared/lang/en.videoeditor.js` (etapy 23, 24, 27), `main.js` (etap 27, `pickSave` z opcją GIF), `README.txt` (etap 27) — wpisy w tabeli wyżej;
@@ -1685,8 +1687,8 @@ a) szkielet: zakładka, kafelek, układ okna, motywy, PL/EN, skróty, tryb diagn
    schowka, poprawiony), commit `1b584a6` (2026-11-16)** ·
 b) biblioteka: dodawanie folderów (okno + przeciąganie), skan w procesie głównym, indeks na dysku (`userData`), lista wirtualna, odświeżanie;
    test-pomiar szybkości u użytkownika — **zrobione, testy u użytkownika 98/0, commit `d7ff344` (2026-11-17)** · c) odsłuch, fala, głośność, pętla, mini-odtwarzacz huba — **zrobione, testy u użytkownika 138/0, commit `44b7040` (2026-11-17)** · d) przeciąganie do FL Studio / Eksploratora
-   (`webContents.startDrag`), „Pokaż w folderze” — **zrobione, testy u użytkownika 156/0, commit `c855ee8` (2026-11-17)** · e) BPM i tonacja w tle, długość, typ (pętla / pojedynczy dźwięk) — **kod gotowy (2026-11-17), czeka na test użytkownika** · f) wyszukiwanie, filtry
-   (BPM, tonacja, długość, gatunek, data dodania do biblioteki, data pliku), tagi (także wielu sampli naraz), ulubione · g) „Wyślij do…”, dopracowanie.
+   (`webContents.startDrag`), „Pokaż w folderze” — **zrobione, testy u użytkownika 156/0, commit `c855ee8` (2026-11-17)** · e) BPM i tonacja w tle, długość, typ (pętla / pojedynczy dźwięk) — **zrobione, testy u użytkownika 180/0, commit `bef28de` (2026-11-17)** · f) wyszukiwanie, filtry
+   (BPM, tonacja, długość, gatunek, data dodania do biblioteki, data pliku), tagi (także wielu sampli naraz), ulubione — **kod gotowy (2026-11-17), czeka na test użytkownika** · g) „Wyślij do…”, dopracowanie.
 
 ### Etap a — szkielet (2026-11-16)
 Nowe pliki:
@@ -1874,3 +1876,46 @@ upuszczenia w FL Studio (do potwierdzenia przy kolejnym raporcie).
   nowe / zmienione pliki) — do zmierzenia u użytkownika (`t_pomiar` z `audio\sample\`).
 - NIE sprawdzono: trafność na prawdziwych samplach użytkownika (zwłaszcza tonacja pętli perkusyjnych bez słowa „drum” w nazwie — dostają tonację
   z „?”), obciążenie procesora przy pracy w FL Studio w tym samym czasie, AIFF w analizie (ten sam dekoder co odsłuch).
+
+### Test użytkownika etapu e (2026-11-17)
+**180 OK, 0 BŁĄD** (Windows, Electron 33.4.11). Analiza u użytkownika: **śr. 38 ms na plik** (11 plików 0,9 s) → kilkadziesiąt tysięcy sampli
+≈ 30 minut pracy w tle (jednorazowo). Użytkownik: „testy zrobione, wszystko z mojej strony też sprawdzone i działa” (także ręczne sprawdzenie etapu d).
+
+### Na później: integracja z MIDI Extractorem / Stem Extractorem (prośba użytkownika 2026-11-17: „rozważ w przyszłości integrację z midi/stem extractorem”)
+Stan: Stem Extractor jest w module MIDI Extractor (widok STEMS, HTDemucs) na gałęzi `midi-extractor` (commit `04aa89a`), **jeszcze nie w `main`**
+— gałąź `sample-library` ma tylko widok NOTES z `main`. Pomysły (do etapu g albo osobnego etapu, po scaleniu `midi-extractor` do `main`):
+- z listy sampli: „Wyślij do… → MIDI Extractor (nuty)” i „→ Stem Extractor (rozdziel na ścieżki)” — wspólny mechanizm `SEND` / `jaybs-send` w hubie;
+- w drugą stronę: ścieżki zapisane przez Stem Extractor („wokal”, „perkusja”, „bas”, „reszta”) od razu w bibliotece — np. folder wyjściowy
+  dodany automatycznie albo przycisk „Dodaj do biblioteki” w STEMS, z tagami `stem`, `vocals` / `drums` / `bass` / `other` i nazwą źródła;
+- pętle perkusyjne bez tonacji: tonacja z wydzielonej ścieżki melodycznej (opcjonalnie);
+- MIDI z sampla melodycznego: plik .mid obok sampla albo przeciągany do FL Studio jak sampel.
+Wymaga uzgodnienia z czatem MIDI Extractora (pliki wspólne: hub, lista `SEND`) — przed zmianą zapytać użytkownika.
+
+### Etap f — wyszukiwarka, filtry, tagi, ulubione (2026-11-17)
+- `sample/core.js`: `tags` (id → do 30 tagów: małe litery, bez znaków sterujących, pojedyncze spacje, ≤ 32 znaki) i `fav` (zbiór id) w `library.json`
+  (pola `tags`, `fav`; sprawdzane przy odczycie, usuwane z samplami); `setTags([[id, [tagi], ulubiony], …])` zastępuje stan podanych sampli
+  (dodawanie / usuwanie / cofanie liczy moduł).
+- `modules/sample/sl-filter.js` (nowy): wyszukiwarka (nazwa, położenie, format, tagi; kilka słów = wszystkie; „-słowo” wyklucza; Ctrl+F; Esc czyści;
+  Enter / ↓ = na listę), filtry: typ (Wszystkie / Pętle / One-shoty), tylko ulubione, BPM od–do (+ „też połowa / podwójne tempo”), tonacja (24, z kodem
+  Camelot) + „też zgodne tonacje” (równoległa i ±1 na kole Camelot), długość od–do (s), „Dodano” i „Na tym PC”: dziś / 7 / 30 dni / rok, tagi (klik
+  w panelu; kilka = wszystkie naraz). Liczba aktywnych filtrów przy FILTRY, ✕ czyści wszystko, licznik sampli „widoczne / wszystkie”, zapamiętane
+  w `localStorage.jaybs_sl_filters` (sprawdzane przy odczycie). Pusty wynik: „Brak pasujących sampli” z podpowiedzią.
+- `modules/sample/sl-tags.js` (nowy): okno „Tagi…” (przycisk, T) dla zaznaczonych sampli — dodanie kilku tagów naraz (po przecinku, podpowiedzi
+  z istniejących tagów), lista tagów zaznaczenia z liczbą „n/wszystkie” i ✕ (usuń ze wszystkich), „Dodaj nazwy folderów jako tagi” (podfoldery bez
+  folderu głównego biblioteki i nazw ogólnych: Loops, One Shots, Samples, Pack, Vol 2…; bez numerów na początku i nawiasów); Esc zamyka (także gdy
+  fokus zgubił się po ✕). Ulubione: ★ w pierwszej kolumnie (klik bez odsłuchu; w zaznaczonej grupie = cała grupa), F, przycisk ★. Tagi w panelu
+  (najczęstsze 30 + „wszystkie tagi”) = filtr; upuszczenie przeciąganych sampli na tag = otagowanie. Cofanie / ponawianie (Ctrl+Z / Ctrl+Y,
+  Ctrl+Shift+Z) do 50 kroków. Gatunki = tagi (decyzja z etapu planowania: z dźwięku nie da się ich wiarygodnie rozpoznać).
+- Lista: kolumna ★ (sortowanie po ulubionych), tagi wyszarzone obok nazwy; `sl-list.js` filtruje przez `SL.filter.test`.
+- `sl-app.js`: skróty w grupie „Szukanie i tagi”: Ctrl+F, T, F, Ctrl+Z, Ctrl+Y / Ctrl+Shift+Z; klawisze modułu nie działają, gdy okno tagów jest otwarte.
+- Test `t_filtry.js` (38): pisanie w wyszukiwarce (słowa, „-słowo”, folder, Esc, Ctrl+F), każdy filtr prawdziwymi kliknięciami (typ, BPM, połowa /
+  podwójne, tonacja, zgodne, Camelot, długość, daty — także logika na sztucznych datach), kilka filtrów naraz, zapamiętanie, ✕, pusty wynik; tagi dla
+  3 zaznaczonych (T, wpisanie, Enter: małe litery, bez powtórzeń), ✕ w oknie, Esc, tagi z nazw folderów, panel tagów (liczby, filtr, dwa tagi),
+  szukanie po tagach, Ctrl+Z / Ctrl+Y, ★ i F, filtr i sortowanie ulubionych, upuszczenie na tag, ponowne uruchomienie (tagi, ulubione), PL.
+  Dostosowane: `t_i18n` (symbole ★ ☆ – s wspólne dla języków), `t_biblioteka` (kolumna ★, licznik „4 / 19” po wyborze folderu), `t_analiza` (kolumna ★).
+- Błąd znaleziony testem (poprawiony): po usunięciu tagu przyciskiem ✕ fokus „gubił się” i Esc nie zamykał okna tagów.
+
+### Sprawdzenia etapu f (2026-11-17, sesja Claude: Chrome + Playwright + silnik w Node, bez Electrona)
+- `node tests/sample/run.js pelny`: **219 OK, 0 BŁĄD** (t_filtry 38). Panel filtrów i okno tagów obejrzane w 18 motywach (EN/PL).
+- NIE sprawdzono: upuszczenie przeciąganych sampli na tag w prawdziwym programie (systemowe przeciąganie na własne okno — test symuluje zdarzenia),
+  szybkość filtrów przy kilkudziesięciu tysiącach sampli z tagami (filtr = jedno przejście po liście; sortowanie ~50 ms u użytkownika).

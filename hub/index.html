@@ -202,7 +202,7 @@ addEventListener("message",async e=>{
   }
   else if(d.type==="jaybs-sl"){ // Sample Library: biblioteka sampli (sample/engine.js)
     const reply=o=>e.source.postMessage(Object.assign({type:"jaybs-sl-result",id:d.id},o),"*");
-    if(src!=="sample"||!["caps","list","pickFolder","addFolders","removeFolder","rescan","cancel","pathsFor","read","drag","reveal","setMeta"].includes(d.name)||!Array.isArray(d.args))return reply({ok:false,err:"Rejected"});
+    if(src!=="sample"||!["caps","list","pickFolder","addFolders","removeFolder","rescan","cancel","pathsFor","read","drag","reveal","setMeta","setTags"].includes(d.name)||!Array.isArray(d.args))return reply({ok:false,err:"Rejected"});
     if(!window.jaybs||!window.jaybs.sl)return reply({ok:false,err:"The sample library only works inside the Jaybs Workspace app."});
     try{
       if(d.name==="pathsFor"){const fl=d.args[0];if(!Array.isArray(fl)||fl.length>1000||!fl.every(f=>f instanceof File))return reply({ok:false,err:"Rejected"});reply({ok:true,value:window.jaybs.pathsFor(fl)});return}

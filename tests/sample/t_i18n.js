@@ -1,7 +1,7 @@
 // Etap a: język. Po polsku nie zostaje żaden angielski tekst (moduł, kafelek huba, panel diagnostyki, okno skrótów), nic nie jest ucięte.
 const H = require("./harness");
 // teksty takie same w obu językach (nazwy własne, skróty, liczby)
-const STALE = /^(SAMPLE LIBRARY|BPM|Format|↻|Sample Library|⌨ \?|✕|0|F2|F3|F8|F11|\?|Ctrl \+ Shift \+ D|Program|OPEN ▶|[\d\s.,:×·\/%-]*)$/;
+const STALE = /^(SAMPLE LIBRARY|BPM|Format|↻|★|☆|–|s|Sample Library|⌨ \?|✕|0|F2|F3|F8|F11|\?|Ctrl \+ Shift \+ D|Program|OPEN ▶|[\d\s.,:×·\/%-]*)$/;
 const zbierz = () => {
   const out = [], vis = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);

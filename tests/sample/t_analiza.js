@@ -85,7 +85,7 @@ function renamer() {
   }
   c.ok(a.errors === 1 && wyn["Broken.wav"] && wyn["Broken.wav"].dur === 0, "uszkodzony plik: jeden błąd, bez długości i BPM", { a, broken: wyn["Broken.wav"] });
   // lista: komórki
-  const kom = await sl.evaluate(() => { const k = SL.list.view.findIndex(x => x.name === "Chords Loop"); const r = document.querySelector(`#win .row[data-i="${k}"]`); return r ? [...r.children].slice(0, 6).map(e => e.textContent) : null; });
+  const kom = await sl.evaluate(() => { const k = SL.list.view.findIndex(x => x.name === "Chords Loop"); const r = document.querySelector(`#win .row[data-i="${k}"]`); return r ? [...r.children].slice(1, 7).map(e => e.firstChild && e.firstChild.nodeType === 1 ? e.firstChild.textContent : e.textContent) : null; });   // bez kolumny ★
   c.ok(kom && kom[2] === "loop" && kom[3] === "100" && /^Am\??$/.test(kom[4]) && kom[5] === "9.60 s", "wiersz listy: typ, BPM, tonacja, długość", kom);
   const ana = await sl.evaluate(() => ({ t: document.getElementById("nAna").textContent, b: document.getElementById("bAna").textContent }));
   c.ok(ana.t === "✓", "wskaźnik analizy: gotowe (✓)", ana);
@@ -129,7 +129,7 @@ function renamer() {
   c.ok(await s2.sl.evaluate(() => SL.samples.find(x => x.name === "Drum Loop 02").bpm) === 128, "▶ wznawia: nowy plik policzony (128 BPM)");
   // 9. PL
   await s2.page.evaluate(() => JI18N.hub("pl")); await s2.page.waitForTimeout(400);
-  st = await s2.sl.evaluate(() => { const k = SL.list.view.findIndex(x => x.name === "Kick 01"), r = document.querySelector(`#win .row[data-i="${k}"]`); return { hdr: [...document.querySelectorAll("#hdr button")].slice(2, 6).map(b => b.textContent), kick: r && r.children[2].textContent, loop: document.querySelector('#win .row[data-i="0"]').children[2].textContent, ana: document.querySelector("#roAna small").textContent }; });
+  st = await s2.sl.evaluate(() => { const k = SL.list.view.findIndex(x => x.name === "Kick 01"), r = document.querySelector(`#win .row[data-i="${k}"]`); return { hdr: [...document.querySelectorAll("#hdr button")].slice(3, 7).map(b => b.textContent), kick: r && r.children[3].textContent, loop: document.querySelector('#win .row[data-i="0"]').children[3].textContent, ana: document.querySelector("#roAna small").textContent }; });
   c.ok(st.hdr.join() === "Typ,BPM,Tonacja,Długość" && st.kick === "one-shot" && st.ana === "ANALIZA", "PL: nagłówki i typ", st);
   await H.shot(s2.page, "analiza_pl.png");
   const err2 = s2.errors.slice(); await s2.close();

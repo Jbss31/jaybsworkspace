@@ -27,7 +27,18 @@ function createLibrary(o = {}) {
   const queue = []; let running = null, autoDone = false;
 
   // ---------- zapis / odczyt (try/catch + sprawdzenie każdej wartości) ----------
-  function empty() { return { app: "jaybs-sample-library", version: VERSION, nextId: 1, nextFolder: 1, folders: [], samples: [], meta: new Map() }; }
+  function empty() { return { app: "jaybs-sample-library", version: VERSION, nextId: 1, nextFolder: 1, folders: [], samples: [], meta: new Map(), tags: new Map(), fav: new Set() }; }
+  // tag: małe litery, bez znaków sterujących, pojedyncze spacje, do 32 znaków; do 30 tagów na sampel
+  function cleanTags(a) {
+    const out = [];
+    for (const t of Array.isArray(a) ? a : []) {
+      if (typeof t !== "string") continue;
+      const v = t.replace(/[\u0000-\u001f\u007f,;]+/g, " ").replace(/\s+/g, " ").trim().toLowerCase().slice(0, 32);
+      if (v && !out.includes(v)) out.push(v);
+      if (out.length >= 30) break;
+    }
+    return out;
+  }
   function cleanMeta(m) {
     if (!Array.isArray(m) || m.length < 9 || typeof m[0] !== "string" || m[0].length > 40) return null;
     const n = (x, lo, hi, d) => Number.isFinite(+x) && +x >= lo && +x <= hi ? +x : d;
@@ -48,6 +59,8 @@ function createLibrary(o = {}) {
       out.samples.push([s[S_ID], s[S_F], s[S_REL], num(s[S_SIZE]), num(s[S_MT]), num(s[S_BT]), num(s[S_ADD])]);
       if (out.samples.length >= MAX_SAMPLES) break;
     }
+    if (Array.isArray(d.tags)) for (const r of d.tags) { if (!Array.isArray(r) || !ids.has(r[0])) continue; const t = cleanTags(r[1]); if (t.length) out.tags.set(r[0], t); }
+    if (Array.isArray(d.fav)) for (const id of d.fav) if (ids.has(id)) out.fav.add(id);
     if (Array.isArray(d.meta)) for (const r of d.meta) { if (!Array.isArray(r) || !ids.has(r[0])) continue; const m = cleanMeta(r.slice(1)); if (m) out.meta.set(r[0], m); }
     out.nextId = Math.max(num(d.nextId, 1), ...[...ids].map(x => x + 1), 1);
     out.nextFolder = Math.max(num(d.nextFolder, 1), ...[...fid].map(x => x + 1), 1);
@@ -75,7 +88,8 @@ function createLibrary(o = {}) {
     const go = () => { saving = saving.then(async () => {
       const alive = new Set(db.samples.map(x => x[S_ID]));
       const tmp = file + ".tmp", txt = JSON.stringify({ app: db.app, version: VERSION, nextId: db.nextId, nextFolder: db.nextFolder, folders: db.folders.map(f => ({ id: f.id, path: f.path, added: f.added, scanned: f.scanned, state: f.state, ms: f.ms })), samples: db.samples,
-        meta: [...db.meta].filter(([id]) => alive.has(id)).map(([id, m]) => [id, ...m]) });
+        meta: [...db.meta].filter(([id]) => alive.has(id)).map(([id, m]) => [id, ...m]),
+        tags: [...db.tags].filter(([id]) => alive.has(id)), fav: [...db.fav].filter(id => alive.has(id)) });
       await fsp.mkdir(dir, { recursive: true });
       await fsp.writeFile(tmp, txt);
       await fsp.rename(tmp, file);   // podmiana dopiero po udanym zapisie
@@ -209,6 +223,20 @@ function createLibrary(o = {}) {
     if (n) save(2000);
     return n;
   }
+  // tagi i ulubione z modułu: [[id, [tagi], ulubiony 0/1], ...] - zastępuje stan podanych sampli (moduł liczy dodawanie / usuwanie / cofanie)
+  function setTags(items) {
+    load();
+    const ids = new Set(db.samples.map(x => x[S_ID])); let n = 0;
+    for (const it of (Array.isArray(items) ? items : []).slice(0, 500000)) {
+      if (!Array.isArray(it) || !ids.has(it[0])) continue;
+      const t = cleanTags(it[1]);
+      if (t.length) db.tags.set(it[0], t); else db.tags.delete(it[0]);
+      if (it[2]) db.fav.add(it[0]); else db.fav.delete(it[0]);
+      n++;
+    }
+    if (n) save(true);
+    return n;
+  }
   function list() {
     load();
     const w = warn; warn = null;
@@ -216,7 +244,8 @@ function createLibrary(o = {}) {
       rev, scanning: running ? running.id : null, queue: queue.slice(), warn: w,
       folders: db.folders.map(f => ({ id: f.id, path: f.path, name: path.basename(f.path) || f.path, added: f.added, scanned: f.scanned, count: f.count, state: f.state, ms: f.ms })),
       samples: db.samples,  // kolumny jak S_*: id, folder, rel, size, mtime, btime, added
-      meta: [...db.meta].map(([id, m]) => [id, ...m])
+      meta: [...db.meta].map(([id, m]) => [id, ...m]),
+      tags: [...db.tags], fav: [...db.fav]
     };
   }
   // ścieżka pliku z biblioteki (do odsłuchu i przeciągania w kolejnych etapach): tylko pliki z indeksu
@@ -254,10 +283,11 @@ function createLibrary(o = {}) {
       case "cancel": return cancel();
       case "read": return read(args[0]);
       case "setMeta": return setMeta(args[0]);
+      case "setTags": return setTags(args[0]);
       default: throw new Error("Nieznana funkcja");
     }
   }
-  return { call, read, paths, setMeta, caps, list, addFolders, removeFolder, rescan, autoRescan, cancel, pathOf, idle, file: () => file,
+  return { call, read, paths, setMeta, setTags, caps, list, addFolders, removeFolder, rescan, autoRescan, cancel, pathOf, idle, file: () => file,
     // zapis zaległych zmian teraz (zamykanie programu); dirty = czeka zapis z opóźnieniem
     dirty: () => !!saveTimer, flush: () => saveTimer ? save() : saving };
 }

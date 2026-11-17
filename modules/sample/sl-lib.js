@@ -32,6 +32,8 @@ function build(v){
   // wyniki analizy (etap e): id -> {sig, dur, bpm, ...}; nieaktualne (plik zmieniony) sl-ana.js policzy od nowa
   const meta=new Map();
   for(const m of Array.isArray(v.meta)?v.meta:[])if(Array.isArray(m)&&m.length>=10)meta.set(m[0],{sig:m[1],dur:+m[2]||0,bpm:+m[3]||0,bpmSrc:m[4]|0,key:Number.isInteger(m[5])?m[5]:-1,keySrc:m[6]|0,unsure:m[7]|0,kind:m[8]|0,ver:m[9]|0});
+  const tags=new Map(Array.isArray(v.tags)?v.tags.filter(x=>Array.isArray(x)&&Array.isArray(x[1])):[]),fav=new Set(Array.isArray(v.fav)?v.fav:[]);
+  for(const s of out){s.tags=tags.get(s.id)||[];s.fav=fav.has(s.id);}
   for(const s of out){s.meta=meta.get(s.id)||null;if(SL.ana)SL.ana.apply(s);else{s.dur=0;s.bpm=0;s.key=-1;s.kind=0}}
   SL.samples=out;SL.rev=v.rev;
   if(L.folder!=null&&!folderById.has(L.folder))L.folder=null;
@@ -47,7 +49,7 @@ lib.reload=async function(first){
       const v=await SL.call("list",first?["start"]:[]);
       SL.stats.loadMs=+(performance.now()-t0).toFixed(1);
       build(v);if(v.scanning!=null&&!scan.folder)scan={folder:v.scanning,phase:"list",found:0};
-      lib.renderFolders();L.rebuild(true);if(SL.ana)SL.ana.kick();
+      lib.renderFolders();L.rebuild(true);if(SL.ana)SL.ana.kick();if(SL.tags)SL.tags.chips();
       if(v.warn&&v.warn.code==="corrupt"){lib.warned=true;SL.status("The library file was damaged and has been set aside ({0}). Add your folders again – your samples were not touched.",v.warn.file)}
       SL.event("loaded",{folders:SL.folders.length,samples:SL.samples.length,ms:SL.stats.loadMs});
     }catch(e){SL.status("{0}",e.message);SL.err("load",e.message)}
@@ -121,6 +123,7 @@ lib.emptyState=function(){
   box.classList.toggle("click",none);
   if(none){$("emptyT").textContent=T("YOUR SAMPLE LIBRARY");$("emptyA").hidden=false;$("emptyB").textContent=T("Click here or use “Add folder…”, or drop folders from Explorer onto this list.")}
   else if(scan.folder!=null){$("emptyT").textContent=T("CHECKING YOUR FOLDERS…");$("emptyA").hidden=true;$("emptyB").textContent=T("{0} samples found so far.",scan.found||0)}
+  else if(SL.filter&&SL.filter.active()){$("emptyT").textContent=T("NO SAMPLES MATCH");$("emptyA").hidden=true;$("emptyB").textContent=T("Change the search or the filters, or clear them (✕ next to FILTERS).")}
   else{$("emptyT").textContent=T("NO SAMPLES HERE");$("emptyA").hidden=true;$("emptyB").textContent=T("This folder has no audio files (WAV, MP3, FLAC, AIFF, OGG, M4A).")}
 };
 $("emptyBox").onclick=()=>{if(!SL.folders.length)lib.pick()};
@@ -145,7 +148,7 @@ lib.add=async function(paths){
 SL.dragging=false;let dragT=0;
 lib.drag=async function(ids){
   if(!ids.length)return;
-  SL.dragging=true;clearTimeout(dragT);dragT=setTimeout(()=>{SL.dragging=false},60000);
+  SL.dragging=true;clearTimeout(dragT);const want=new Set(ids);lib.dragged=SL.samples.filter(s=>want.has(s.id));   // do upuszczenia na tag w paneludragT=setTimeout(()=>{SL.dragging=false},60000);
   SL.status(ids.length>1?"Dragging {0} samples – drop them into FL Studio or a folder.":"Dragging the sample – drop it into FL Studio or a folder.",ids.length);
   SL.event("drag",{n:ids.length});
   try{const n=await SL.call("drag",[ids]);SL.stats.lastDrag={n,ask:ids.length}}
