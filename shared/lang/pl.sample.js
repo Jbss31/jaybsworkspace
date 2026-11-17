@@ -303,7 +303,14 @@ const D={
  "Favourite on / off for the selected samples":"Ulubione wł. / wył. dla zaznaczonych sampli",
  "Undo a tag / favourite change":"Cofnij zmianę tagów / ulubionych",
  "Redo":"Ponów",
- "Click a tag in the panel: filter · drop dragged samples on a tag: tag them":"Klik w tag w panelu: filtr · upuszczenie przeciąganych sampli na tag: otagowanie"
+ "Click a tag in the panel: filter · drop dragged samples on a tag: tag them":"Klik w tag w panelu: filtr · upuszczenie przeciąganych sampli na tag: otagowanie",
+ /* etap g: „Wyślij do…” */
+ "Send to…":"Wyślij do…",
+ "Send the selected samples to another module":"Wyślij zaznaczone sample do innego modułu",
+ "Convert to another format (WAV, MP3, FLAC…), change sample rate or bit depth, normalise loudness":"Zamień na inny format (WAV, MP3, FLAC…), zmień częstotliwość lub rozdzielczość, wyrównaj głośność",
+ "Sent to {0}: {1} samples.":"Wysłano do {0}: sampli {1}.",
+ "Sent to {0}: the first {1} of {2} selected samples (limit 500).":"Wysłano do {0}: pierwsze {1} z {2} zaznaczonych sampli (limit 500).",
+ "Send the selected samples to Audio Converter":"Wyślij zaznaczone sample do Audio Convertera"
 };
 JI18N.add("pl",D);
 })();

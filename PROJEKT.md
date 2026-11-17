@@ -1041,6 +1041,8 @@ konfiguracja repozytorium) — plik, co zmieniono i po co. Ułatwia łączenie z
 | 2026-11-17 | `shared/lang/pl.sample.js` | Etap e: 22 tłumaczenia na końcu (klucz `paused` = „wstrzymano”, jak w `pl.js` — bez kolizji). | Język PL. |
 | 2026-11-17 | `hub/index.html` | Sample Library, etap f: w bloku `jaybs-sl` lista dozwolonych + `"setTags"` (tagi i ulubione). | Tagi i ulubione. |
 | 2026-11-17 | `shared/lang/pl.sample.js` | Etap f: 76 tłumaczeń na końcu. | Język PL. |
+| 2026-11-17 | `hub/index.html` | Sample Library, etap g: lista `SEND` + `sample:["converter"]`; w obsłudze `jaybs-send` dla nadawcy `sample` pliki podawane jako numery sampli (`{id}`) — hub ustala ścieżki przez `window.jaybs.sl("paths",[ids])` (tylko istniejące pliki z biblioteki), reszta obsługi bez zmian (zmienna `fromLib`). | „Wyślij do…” z Sample Library. |
+| 2026-11-17 | `shared/lang/pl.sample.js` | Etap g: 6 tłumaczeń na końcu. | Język PL. |
 
 Pliki wspólne programu (hub, `shared/*`, `main.js`, `preload.js`, `host.js`, `package.json`, `.github/`) — od przejęcia zmieniony
 `shared/lang/en.videoeditor.js` (etapy 23, 24, 27), `main.js` (etap 27, `pickSave` z opcją GIF), `README.txt` (etap 27) — wpisy w tabeli wyżej;
@@ -1688,7 +1690,7 @@ a) szkielet: zakładka, kafelek, układ okna, motywy, PL/EN, skróty, tryb diagn
 b) biblioteka: dodawanie folderów (okno + przeciąganie), skan w procesie głównym, indeks na dysku (`userData`), lista wirtualna, odświeżanie;
    test-pomiar szybkości u użytkownika — **zrobione, testy u użytkownika 98/0, commit `d7ff344` (2026-11-17)** · c) odsłuch, fala, głośność, pętla, mini-odtwarzacz huba — **zrobione, testy u użytkownika 138/0, commit `44b7040` (2026-11-17)** · d) przeciąganie do FL Studio / Eksploratora
    (`webContents.startDrag`), „Pokaż w folderze” — **zrobione, testy u użytkownika 156/0, commit `c855ee8` (2026-11-17)** · e) BPM i tonacja w tle, długość, typ (pętla / pojedynczy dźwięk) — **zrobione, testy u użytkownika 180/0, commit `bef28de` (2026-11-17)** · f) wyszukiwanie, filtry
-   (BPM, tonacja, długość, gatunek, data dodania do biblioteki, data pliku), tagi (także wielu sampli naraz), ulubione — **kod gotowy (2026-11-17), czeka na test użytkownika** · g) „Wyślij do…”, dopracowanie.
+   (BPM, tonacja, długość, gatunek, data dodania do biblioteki, data pliku), tagi (także wielu sampli naraz), ulubione — **zrobione, testy u użytkownika 218/0, commit `3349617` (2026-11-17)** · g) „Wyślij do…”, dopracowanie — **kod gotowy (2026-11-17), czeka na test użytkownika** (dziś tylko do Audio Convertera, patrz etap g).
 
 ### Etap a — szkielet (2026-11-16)
 Nowe pliki:
@@ -1919,3 +1921,26 @@ Wymaga uzgodnienia z czatem MIDI Extractora (pliki wspólne: hub, lista `SEND`) 
 - `node tests/sample/run.js pelny`: **219 OK, 0 BŁĄD** (t_filtry 38). Panel filtrów i okno tagów obejrzane w 18 motywach (EN/PL).
 - NIE sprawdzono: upuszczenie przeciąganych sampli na tag w prawdziwym programie (systemowe przeciąganie na własne okno — test symuluje zdarzenia),
   szybkość filtrów przy kilkudziesięciu tysiącach sampli z tagami (filtr = jedno przejście po liście; sortowanie ~50 ms u użytkownika).
+
+### Test użytkownika etapu f (2026-11-17)
+**218 OK, 0 BŁĄD** (Windows, Electron 33.4.11; `t_filtry` 38). Użytkownik: „z mojej strony też działa”.
+
+### Etap g — „Wyślij do…” (2026-11-17)
+Sprawdzone w kodzie, kto dziś przyjmuje pliki z innych modułów (`jaybs-receive`): **Audio Converter** — pliki audio ze ścieżką (`purpose:"audio"`);
+Audio Visualizer — tylko obrazy; Beat Renamer — tylko okładka (obraz); MIDI Extractor (widok NOTES w `main`) i Video Editor — nic. Dlatego w tym
+etapie tylko **Sample Library → Audio Converter**. Pozostałe kierunki wymagają zmian w tamtych modułach (ich czaty / zgoda użytkownika) — patrz
+„Na później: integracja z MIDI Extractorem / Stem Extractorem”.
+- `sample/core.js`: polecenie `paths(ids)` dostępne przez `call` (dla huba).
+- `hub/index.html`: `SEND.sample=["converter"]`; dla nadawcy `sample` hub zamienia numery sampli na ścieżki przez silnik biblioteki (moduł nie podaje
+  ścieżek; inne moduły nie mogą wysłać numerów sampli) — sekcja 10.
+- `sl-lib.js`: przycisk „Wyślij do…” z menu (lista `TARGETS` — łatwo dopisać kolejne moduły; Esc, strzałki, klik obok zamyka), zaznaczone sample albo
+  ten pod kursorem, do 500; odsłuch się zatrzymuje (hub przełącza na odbiorcę). Skrót Ctrl+Shift+C = do Audio Convertera.
+- Test `t_wyslij.js` (12): menu, brak zaznaczenia, 2 zaznaczone → Audio Converter dostaje pełne ścieżki (sprawdzane w jego liście `items`), Ctrl+Shift+C,
+  plik usunięty z dysku pominięty, wysłanie do modułu spoza `SEND` ignorowane, okno skrótów, PL. Video Editor po zmianie huba: `t_boot` 2, `t_ui1` 8 OK.
+- **Do decyzji użytkownika:** Audio Converter po odebraniu plików pisze na stałe „Z Beat Renamera: N plik(ów) z nowymi nazwami” (`modules/converter/index.html`,
+  funkcja `receiveAudio`) — także dla plików z Sample Library. Poprawka = jedna linia w Audio Converterze (np. nazwa nadawcy z `d.from`); to cudzy moduł,
+  więc tylko za zgodą użytkownika.
+
+### Sprawdzenia etapu g (2026-11-17, sesja Claude: Chrome + Playwright + silnik w Node, bez Electrona)
+- `node tests/sample/run.js pelny`: **231 OK, 0 BŁĄD** (t_wyslij 12).
+- NIE sprawdzono: konwersja wysłanych sampli w prawdziwym Audio Converterze (w chmurze konwerter nie ma silnika — test sprawdza, że pliki trafiły na jego listę).

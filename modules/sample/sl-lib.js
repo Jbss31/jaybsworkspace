@@ -160,6 +160,34 @@ lib.reveal=async function(){
   catch(e){SL.status(/missing/.test(e.message)?"The file is no longer on disk. Check the folder (↻).":"{0}",e.message)}
 };
 $("bReveal").onclick=()=>lib.reveal();
+
+// ---------- „Wyślij do…”: zaznaczone sample (albo ten pod kursorem) do innego modułu; ścieżki ustala hub przez silnik biblioteki ----------
+// Moduły, które dziś przyjmują pliki audio z innych modułów. MIDI / Stem Extractor i Beat Renamer - po zmianach w nich (PROJEKT.md, sekcja 14).
+const TARGETS=[{to:"converter",name:"Audio Converter",tip:"Convert to another format (WAV, MP3, FLAC…), change sample rate or bit depth, normalise loudness"}];
+const menu=$("sendMenu"),bSend=$("bSend");
+function closeMenu(){menu.hidden=true;bSend.setAttribute("aria-expanded","false")}
+lib.send=function(to){
+  const v=L.selected(),list=v.length?v:L.view[L.cur]?[L.view[L.cur]]:[];
+  if(!list.length){SL.status("Select samples first (click, Ctrl+click, Shift+click or Ctrl+A).");return 0}
+  const t=TARGETS.find(x=>x.to===to);if(!t)return 0;
+  const ids=list.slice(0,500).map(s=>s.id);
+  parent.postMessage({type:"jaybs-send",to,purpose:"audio",files:ids.map(id=>({id}))},"*");
+  if(SL.player&&SL.player.state==="playing")SL.player.stop();
+  SL.status(list.length>500?"Sent to {0}: the first {1} of {2} selected samples (limit 500).":"Sent to {0}: {1} samples.",t.name,ids.length,list.length);
+  SL.event("send",{to,n:ids.length});return ids.length;
+};
+function openMenu(){
+  menu.textContent="";
+  for(const t of TARGETS){const b=document.createElement("button");b.setAttribute("role","menuitem");b.innerHTML="<b></b><small></small>";b.firstChild.textContent=t.name;b.firstChild.setAttribute("data-noi18n","");b.lastChild.textContent=T(t.tip);b.dataset.to=t.to;b.onclick=()=>{closeMenu();lib.send(t.to)};menu.appendChild(b)}
+  menu.hidden=false;bSend.setAttribute("aria-expanded","true");menu.querySelector("button").focus();
+}
+bSend.onclick=e=>{e.stopPropagation();menu.hidden?openMenu():closeMenu()};
+addEventListener("mousedown",e=>{if(!menu.hidden&&!e.target.closest(".sendw"))closeMenu()});
+menu.addEventListener("keydown",e=>{
+  const b=[...menu.querySelectorAll("button")],i=b.indexOf(document.activeElement);
+  if(e.key==="Escape"){e.preventDefault();e.stopPropagation();closeMenu();bSend.focus()}
+  else if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();b[(i+(e.key==="ArrowDown"?1:b.length-1))%b.length].focus()}
+});
 lib.rescan=async function(id){
   if(!SL.folders.length)return;
   try{await SL.call("rescan",[id]);SL.event("rescan",{id})}catch(e){SL.status("{0}",e.message)}

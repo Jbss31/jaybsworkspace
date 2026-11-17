@@ -106,7 +106,7 @@ const I=window.JI18N;
 const T=window.JTHEMES, MODS={visualizer:"../modules/visualizer/index.html",videoeditor:"../modules/videoeditor/index.html",renamer:"../modules/renamer/index.html",loudness:"../modules/loudness/index.html",converter:"../modules/converter/index.html",midi:"../modules/midi/index.html",image:"../modules/image/index.html",sample:"../modules/sample/index.html"};
 const frames={}; let cur="hub", last="visualizer", theme=0;
 // „Wyślij do…”: pliki z jednego modułu do drugiego (kto może wysłać -> dokąd); ready = moduł wysłał jaybs-ready, pend = czeka na gotowość
-const SEND={image:["visualizer","converter","renamer"],renamer:["converter"]}, ready={}, pend={};
+const SEND={image:["visualizer","converter","renamer"],renamer:["converter"],sample:["converter"]}, ready={}, pend={};
 const RPC=new Set(["chooseFolder","fileStart","fileChunk","fileEnd","chooseZip","zipStart","zipAdd","zipChunk","zipFinish"]);
 T.names.forEach((n,i)=>{const o=document.createElement("option");o.value=i;o.textContent=n;$("theme").appendChild(o)});
 function applyTheme(i,from){
@@ -151,7 +151,15 @@ addEventListener("message",async e=>{
   else if(d.type==="jaybs-send"){
     const to=d.to;if(!(SEND[src]||[]).includes(to)||!MODS[to]||!Array.isArray(d.files))return;
     // dwa rodzaje: bajty pliku (data, do 20 × 64 MB) albo plik z dysku (File - ścieżkę ustala hub, do 500), z nową nazwą outName
-    const files=d.files.slice(0,500).map(f=>{
+    // Sample Library wysyła numery sampli (id): ścieżki ustala silnik biblioteki - tylko istniejące pliki z biblioteki
+    let fromLib=null;
+    if(src==="sample"){
+      const ids=d.files.slice(0,500).map(f=>f&&f.id).filter(Number.isInteger);
+      if(!ids.length||!window.jaybs||!window.jaybs.sl)return;
+      const r=await window.jaybs.sl("paths",[ids]);
+      fromLib=(r&&r.ok&&Array.isArray(r.value)?r.value:[]).filter(p=>typeof p==="string"&&p).map(p=>({name:p.split(/[\\/]/).pop().slice(0,200),mime:"",path:p.slice(0,1024),data:null,outName:""}));
+    }
+    const files=fromLib||d.files.slice(0,500).map(f=>{
       if(f&&typeof File!=="undefined"&&f.file instanceof File){const p=window.jaybs&&window.jaybs.pathsFor?window.jaybs.pathsFor([f.file])[0]:"";
         return p?{name:f.file.name.slice(0,200),mime:String(f.file.type||"").slice(0,40),path:p,data:null,outName:typeof f.outName==="string"?f.outName.slice(0,200):""}:null}
       if(f&&typeof f.name==="string"&&ArrayBuffer.isView(f.data)&&f.data.byteLength<=64*1048576)return{name:f.name.slice(0,200),mime:String(f.mime||"").slice(0,40),path:typeof f.path==="string"?f.path.slice(0,1024):"",data:f.data};

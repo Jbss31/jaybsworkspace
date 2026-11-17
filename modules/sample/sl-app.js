@@ -7,7 +7,7 @@ const $=id=>document.getElementById(id);
 const EMB=window.parent!==window;
 const I=window.JI18N;
 const T=(s,...a)=>{try{return I?I.t(s,...a):s}catch{return s}};
-const SL=window.SL={version:"f",theme:0,folders:[],samples:[],started:performance.now(),EMB,T,$,stats:{}};
+const SL=window.SL={version:"g",theme:0,folders:[],samples:[],started:performance.now(),EMB,T,$,stats:{}};
 
 // ---------- zdarzenia i błędy (czyta je tryb diagnostyczny i testy) ----------
 const MAXE=300;SL.events=[];SL.errors=[];
@@ -56,6 +56,7 @@ JKEYS.define("sample",[
  {id:"p2",label:"Double-click a sample: play it from the start",keys:["Double-click"],group:G.play,fixed:true},
  {id:"selall",label:"Select all samples in the list",keys:["Ctrl+A"],group:G.list},
  {id:"reveal",label:"Show the sample in Explorer",keys:["Ctrl+E"],group:G.list},
+ {id:"toconv",label:"Send the selected samples to Audio Converter",keys:["Ctrl+Shift+C"],group:G.list},
  {id:"search",label:"Search",keys:["Ctrl+F"],group:G.tags},
  {id:"tags",label:"Tags for the selected samples",keys:["T"],group:G.tags},
  {id:"fav",label:"Favourite on / off for the selected samples",keys:["F"],group:G.tags},
@@ -88,6 +89,7 @@ addEventListener("keydown",e=>{
   else if(id==="rescan"){e.preventDefault();if(SL.lib)SL.lib.rescan(null)}
   else if(id==="selall"){e.preventDefault();if(SL.list)SL.list.selectAll()}
   else if(id==="reveal"){e.preventDefault();if(SL.lib)SL.lib.reveal()}
+  else if(id==="toconv"){e.preventDefault();if(SL.lib)SL.lib.send("converter")}
   else if(id==="search"){e.preventDefault();$("q").focus();$("q").select()}
   else if(SL.tags&&id==="tags"){e.preventDefault();SL.tags.open()}
   else if(SL.tags&&id==="fav"){e.preventDefault();const L=SL.list,v=L.selected();SL.tags.fav(v.length?v:L.view[L.cur]?[L.view[L.cur]]:[])}

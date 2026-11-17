@@ -284,6 +284,7 @@ function createLibrary(o = {}) {
       case "read": return read(args[0]);
       case "setMeta": return setMeta(args[0]);
       case "setTags": return setTags(args[0]);
+      case "paths": return paths(args[0]);
       default: throw new Error("Nieznana funkcja");
     }
   }
