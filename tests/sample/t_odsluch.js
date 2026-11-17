@@ -109,7 +109,7 @@ ff([...sine(0.5)], "41 usuniety.wav");
   await (await row("01 wav s16.wav")).click(); await s.page.waitForTimeout(400);
   v = await sl.evaluate(() => ({ s: SL.player.state, cur: SL.player.cur && SL.player.cur.name, ls: localStorage.getItem("jaybs_sl_auto") }));
   c.ok(v.s !== "playing" && v.ls === "false", "wyłączony odsłuch po kliknięciu: klik nie gra (zapamiętane)", v);
-  await (await row("02 wav s24.wav")).dblclick(); await czekaj("02 wav s24.wav");
+  await (await row("02 wav s24.wav")).locator("span.nm").dblclick(); await czekaj("02 wav s24.wav");   // dwuklik w nazwę (BPM / tonacja / typ = poprawka)
   c.ok(await sl.evaluate(() => SL.player.state === "playing" && SL.player.cur.name === "02 wav s24"), "dwuklik gra zawsze");
   await sl.click("#bAuto");
 

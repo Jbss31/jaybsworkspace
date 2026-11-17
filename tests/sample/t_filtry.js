@@ -67,7 +67,7 @@ const prof = H.MODE === "electron" ? fs.mkdtempSync(path.join(os.tmpdir(), "jayb
   await sl.locator(`#win .row[data-i="${await idx("Dusty")}"]`).click({ modifiers: ["Control"] });
   await s.page.keyboard.press("t"); await s.page.waitForTimeout(150);
   v = await sl.evaluate(() => ({ open: !document.getElementById("tagDlg").hidden, hd: document.getElementById("tagHd").textContent, f: document.activeElement.id }));
-  c.ok(v.open && /3 selected samples/.test(v.hd) && v.f === "tagIn", "T otwiera „Tagi” dla 3 zaznaczonych", v);
+  c.ok(v.open && /Edit 3 selected samples/.test(v.hd) && v.f === "tagIn", "T otwiera „Tagi” dla 3 zaznaczonych", v);
   await s.page.keyboard.type("Dark, TRAP ,  dark"); await s.page.keyboard.press("Enter"); await s.page.waitForTimeout(200);
   v = await sl.evaluate(() => ({ t: SL.list.selected().map(x => x.tags.join("+")), cur: [...document.querySelectorAll("#tagCur .chip")].map(e => e.textContent) }));
   c.ok(v.t.every(x => x === "dark+trap") && v.cur.join("|") === "dark3/3✕|trap3/3✕", "tagi „dark”, „trap” dodane do 3 (małe litery, bez powtórzeń)", v);
@@ -123,10 +123,10 @@ const prof = H.MODE === "electron" ? fs.mkdtempSync(path.join(os.tmpdir(), "jayb
   // 8. PL
   await s.page.evaluate(() => JI18N.hub("pl")); await s.page.waitForTimeout(400);
   v = await sl.evaluate(() => ({ seg: [...document.querySelectorAll("#fKind button")].map(b => b.textContent).join(), fav: document.getElementById("fFav").textContent, tags: document.getElementById("bTags").textContent.trim(), any: document.querySelector("#fAdd option").textContent, ph: document.getElementById("fBpm0").placeholder }));
-  c.ok(v.seg === "Wszystkie,Pętle,One-shoty" && /Tylko ulubione/.test(v.fav) && v.tags === "Tagi…" && v.any === "kiedykolwiek" && v.ph === "od", "PL: filtry i przyciski", v);
+  c.ok(v.seg === "Wszystkie,Pętle,One-shoty" && /Tylko ulubione/.test(v.fav) && v.tags === "Edytuj…" && v.any === "kiedykolwiek" && v.ph === "od", "PL: filtry i przyciski", v);
   await sl.locator('#win .row[data-i="0"]').click(); await s.page.keyboard.press("t"); await s.page.waitForTimeout(150);
   v = await sl.evaluate(() => ({ hd: document.getElementById("tagHd").textContent, fold: document.getElementById("tagFold").textContent.trim() }));
-  c.ok(/^Tagi: /.test(v.hd) && v.fold === "Dodaj nazwy folderów jako tagi", "PL: okno tagów", v);
+  c.ok(/^Edytuj: /.test(v.hd) && v.fold === "Dodaj nazwy folderów jako tagi", "PL: okno tagów", v);
   await H.shot(s.page, "filtry_pl.png");
   await s.page.keyboard.press("Escape");
   const err2 = s.errors.slice(); await s.close();

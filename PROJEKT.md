@@ -1043,6 +1043,7 @@ konfiguracja repozytorium) — plik, co zmieniono i po co. Ułatwia łączenie z
 | 2026-11-17 | `shared/lang/pl.sample.js` | Etap f: 76 tłumaczeń na końcu. | Język PL. |
 | 2026-11-17 | `hub/index.html` | Sample Library, etap g: lista `SEND` + `sample:["converter"]`; w obsłudze `jaybs-send` dla nadawcy `sample` pliki podawane jako numery sampli (`{id}`) — hub ustala ścieżki przez `window.jaybs.sl("paths",[ids])` (tylko istniejące pliki z biblioteki), reszta obsługi bez zmian (zmienna `fromLib`). | „Wyślij do…” z Sample Library. |
 | 2026-11-17 | `shared/lang/pl.sample.js` | Etap g: 6 tłumaczeń na końcu. | Język PL. |
+| 2026-11-17 | `shared/lang/pl.sample.js` | Punkt b (po etapie g): 37 tłumaczeń na końcu. | Język PL. |
 
 Pliki wspólne programu (hub, `shared/*`, `main.js`, `preload.js`, `host.js`, `package.json`, `.github/`) — od przejęcia zmieniony
 `shared/lang/en.videoeditor.js` (etapy 23, 24, 27), `main.js` (etap 27, `pickSave` z opcją GIF), `README.txt` (etap 27) — wpisy w tabeli wyżej;
@@ -1690,7 +1691,9 @@ a) szkielet: zakładka, kafelek, układ okna, motywy, PL/EN, skróty, tryb diagn
 b) biblioteka: dodawanie folderów (okno + przeciąganie), skan w procesie głównym, indeks na dysku (`userData`), lista wirtualna, odświeżanie;
    test-pomiar szybkości u użytkownika — **zrobione, testy u użytkownika 98/0, commit `d7ff344` (2026-11-17)** · c) odsłuch, fala, głośność, pętla, mini-odtwarzacz huba — **zrobione, testy u użytkownika 138/0, commit `44b7040` (2026-11-17)** · d) przeciąganie do FL Studio / Eksploratora
    (`webContents.startDrag`), „Pokaż w folderze” — **zrobione, testy u użytkownika 156/0, commit `c855ee8` (2026-11-17)** · e) BPM i tonacja w tle, długość, typ (pętla / pojedynczy dźwięk) — **zrobione, testy u użytkownika 180/0, commit `bef28de` (2026-11-17)** · f) wyszukiwanie, filtry
-   (BPM, tonacja, długość, gatunek, data dodania do biblioteki, data pliku), tagi (także wielu sampli naraz), ulubione — **zrobione, testy u użytkownika 218/0, commit `3349617` (2026-11-17)** · g) „Wyślij do…”, dopracowanie — **kod gotowy (2026-11-17), czeka na test użytkownika** (dziś tylko do Audio Convertera, patrz etap g).
+   (BPM, tonacja, długość, gatunek, data dodania do biblioteki, data pliku), tagi (także wielu sampli naraz), ulubione — **zrobione, testy u użytkownika 218/0, commit `3349617` (2026-11-17)** · g) „Wyślij do…”, dopracowanie — **zrobione, testy u użytkownika 230/0, commit `377f952` (2026-11-17)** (dziś tylko do Audio Convertera, patrz etap g).
+Dalej (wybór użytkownika 2026-11-17, w tej kolejności): **d** test zbudowanego programu i przygotowanie Pull Requesta · **b** ręczna poprawka
+BPM / tonacji / typu · **c** nuta one-shotów (np. 808 w C) · **a** fala w każdym wierszu listy · **e** integracja z MIDI / Stem Extractorem.
 
 ### Etap a — szkielet (2026-11-16)
 Nowe pliki:
@@ -1944,3 +1947,49 @@ etapie tylko **Sample Library → Audio Converter**. Pozostałe kierunki wymagaj
 ### Sprawdzenia etapu g (2026-11-17, sesja Claude: Chrome + Playwright + silnik w Node, bez Electrona)
 - `node tests/sample/run.js pelny`: **231 OK, 0 BŁĄD** (t_wyslij 12).
 - NIE sprawdzono: konwersja wysłanych sampli w prawdziwym Audio Converterze (w chmurze konwerter nie ma silnika — test sprawdza, że pliki trafiły na jego listę).
+
+### Test użytkownika etapu g (2026-11-17)
+**230 OK, 0 BŁĄD** (Windows, Electron 33.4.11). Użytkownik: „moje testy są ok”. Bez odpowiedzi w sprawie komunikatu Audio Convertera („Z Beat Renamera…”) —
+sprawa otwarta, nic nie zmienione.
+
+### Punkt d — zbudowany program, przygotowanie do scalenia z `main` (2026-11-17)
+- `package.json` → `build.files` zawiera `sample/**/*` (od etapu b) i `modules/**/*` — silnik i moduł trafiają do programu.
+- Testy na zbudowanym programie: zestaw `exe` w `tests/sample/run.js` (`t_start t_diag t_biblioteka t_odsluch t_przeciaganie t_analiza t_filtry t_wyslij
+  t_poprawki`). Budowanie i test (u użytkownika):
+  `npx electron-builder --win dir "--config.electronDist=node_modules/electron/dist" --publish never`, potem `npm run test:sample -- exe`.
+- Scalenie z `main`: `main` (`cc3106a`, Merge PR #32 video-editor) ma tę samą treść co punkt rozgałęzienia (`267ff1c`) — próbne scalenie w kopii Claude:
+  **0 konfliktów**. Pull Request `sample-library` → `main` tworzy użytkownik na GitHubie po testach (ZASADY-PRACY.md, sekcja 1).
+
+### Lista testów ręcznych Sample Library (czego testy automatyczne nie sprawdzą) — użytkownik podaje numery punktów, które nie działają
+1. „Dodaj folder…” z prawdziwym folderem sampli — lista, liczby w panelu FOLDERY, pierwsza analiza w tle (wskaźnik ANALIZA).
+2. Przeciągnięcie folderu z Eksploratora na listę.
+3. Odsłuch: klik, szybkie strzałki, bez trzasków na początku i końcu, płynna głośność, pętla (L).
+4. Pliki AIFF z Twoich paczek grają (jeśli są).
+5. Przeciągnięcie sampla do FL Studio: Channel Rack i Playlist.
+6. Przeciągnięcie 3–4 zaznaczonych sampli naraz do FL Studio.
+7. Przeciągnięcie sampla do folderu na pulpicie: pojawia się kopia, oryginał zostaje.
+8. „Pokaż w folderze” (Ctrl+E): Eksplorator z zaznaczonym plikiem.
+9. Analiza: BPM i tonacje Twoich pętli — które są złe (nazwy plików)?
+10. Poprawka: zły BPM ×2 / ÷2 albo wpisany, tonacja, typ; zamknij i otwórz program — poprawki zostają.
+11. Tagi: kilka sampli naraz (T), „Dodaj nazwy folderów jako tagi”, przeciągnięcie zaznaczonych sampli na tag w panelu TAGI.
+12. Filtry: BPM od–do z „połowa / podwójne”, tonacja ze „zgodnymi”, daty.
+13. „Wyślij do… → Audio Converter” i konwersja do MP3.
+14. Zamknięcie programu w trakcie analizy i ponowne otwarcie: analiza idzie dalej, nic nie ginie.
+15. Zbudowany program (`dist\win-unpacked\Jaybs Workspace.exe`) uruchomiony ręcznie: Sample Library otwiera się, dodawanie folderu, odsłuch, przeciąganie do FL.
+
+### Punkt b — ręczna poprawka BPM, tonacji i typu (2026-11-17)
+- `sample/core.js`: `man` (id → `[bpm 0|20–999, key -1|0–23, kind 0|1|2]`) w `library.json` (pole `man`), niezależne od wyników analizy — poprawka zostaje
+  po ponownej analizie (zmieniony plik, nowa wersja analizy). Zapis przez `setTags` (czwarty element wiersza: `[bpm, key, kind]` albo `null` = brak poprawki).
+- `sl-ana.js` `A.apply`: wartości z analizy w `autoBpm/autoKey/autoKind`; poprawka wygrywa (źródło 4 = ręcznie, tonacja ręczna nigdy „?”).
+- `sl-tags.js` + `index.html`: okno „Tagi…” → **„Edytuj…”** (T): sekcja TAGI (jak w etapie f) i **BPM, TONACJA, TYP** dla zaznaczonych sampli:
+  pole BPM (Enter / „Ustaw”, przecinek albo kropka, 20–999), **×2**, **÷2** (każdemu z osobna, np. DnB 87 → 174), „Wykryte”; tonacja (z kodem Camelot)
+  i typ: „– bez zmian –” / „Wykryte” / wartość. Podpowiedź: wartości teraz i wykryte (jeden sampel) albo „różne” i liczba poprawionych ręcznie.
+  Cofanie / ponawianie (Ctrl+Z / Ctrl+Y) jak przy tagach. **Dwuklik w komórkę BPM, tonacji albo typu** = okno z fokusem w tym polu; dwuklik w inne
+  komórki (nazwa, folder…) nadal odtwarza od początku (konflikt wykryty przez `t_odsluch` — test dwuklikał w środek wiersza, czyli w kolumnę „Typ”).
+- Test `t_poprawki.js` (23): DnB 87 → ×2 → 174 (wykryte nadal 87), lista, Ctrl+Z / Ctrl+Y, dwuklik w BPM / tonację / typ (fokus), wpisanie „141,5”,
+  odrzucenie 5000, „Wykryte”, tonacja i typ ręcznie i z powrotem, 2 kicki naraz (×2 bez BPM = komunikat, BPM 100 + C), filtr na poprawionych wartościach,
+  ponowne uruchomienie, zmieniony plik (ponowna analiza 87, ręczne 174 zostaje), PL. `t_filtry` dostosowany (nazwa okna).
+
+### Sprawdzenia punktu b (2026-11-17, sesja Claude)
+- `node tests/sample/run.js pelny`: **254 OK, 0 BŁĄD** (t_poprawki 23).
+- NIE sprawdzono: zbudowany program (punkt d — u użytkownika), poprawki na prawdziwej bibliotece.

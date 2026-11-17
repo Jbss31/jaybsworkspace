@@ -27,7 +27,13 @@ function createLibrary(o = {}) {
   const queue = []; let running = null, autoDone = false;
 
   // ---------- zapis / odczyt (try/catch + sprawdzenie każdej wartości) ----------
-  function empty() { return { app: "jaybs-sample-library", version: VERSION, nextId: 1, nextFolder: 1, folders: [], samples: [], meta: new Map(), tags: new Map(), fav: new Set() }; }
+  function empty() { return { app: "jaybs-sample-library", version: VERSION, nextId: 1, nextFolder: 1, folders: [], samples: [], meta: new Map(), tags: new Map(), fav: new Set(), man: new Map() }; }
+  // ręczne poprawki użytkownika: [bpm (0 = nie poprawiony), key (-1 = nie), kind (0 = nie)] - niezależne od analizy (zostają po ponownej analizie)
+  function cleanMan(a) {
+    if (!Array.isArray(a)) return null;
+    const b = Number.isFinite(+a[0]) && +a[0] >= 20 && +a[0] <= 999 ? Math.round(+a[0] * 100) / 100 : 0, k = Number.isInteger(a[1]) && a[1] >= 0 && a[1] <= 23 ? a[1] : -1, t = a[2] === 1 || a[2] === 2 ? a[2] : 0;
+    return b || k >= 0 || t ? [b, k, t] : null;
+  }
   // tag: małe litery, bez znaków sterujących, pojedyncze spacje, do 32 znaków; do 30 tagów na sampel
   function cleanTags(a) {
     const out = [];
@@ -61,6 +67,7 @@ function createLibrary(o = {}) {
     }
     if (Array.isArray(d.tags)) for (const r of d.tags) { if (!Array.isArray(r) || !ids.has(r[0])) continue; const t = cleanTags(r[1]); if (t.length) out.tags.set(r[0], t); }
     if (Array.isArray(d.fav)) for (const id of d.fav) if (ids.has(id)) out.fav.add(id);
+    if (Array.isArray(d.man)) for (const r of d.man) { if (!Array.isArray(r) || !ids.has(r[0])) continue; const m = cleanMan(r.slice(1)); if (m) out.man.set(r[0], m); }
     if (Array.isArray(d.meta)) for (const r of d.meta) { if (!Array.isArray(r) || !ids.has(r[0])) continue; const m = cleanMeta(r.slice(1)); if (m) out.meta.set(r[0], m); }
     out.nextId = Math.max(num(d.nextId, 1), ...[...ids].map(x => x + 1), 1);
     out.nextFolder = Math.max(num(d.nextFolder, 1), ...[...fid].map(x => x + 1), 1);
@@ -89,7 +96,8 @@ function createLibrary(o = {}) {
       const alive = new Set(db.samples.map(x => x[S_ID]));
       const tmp = file + ".tmp", txt = JSON.stringify({ app: db.app, version: VERSION, nextId: db.nextId, nextFolder: db.nextFolder, folders: db.folders.map(f => ({ id: f.id, path: f.path, added: f.added, scanned: f.scanned, state: f.state, ms: f.ms })), samples: db.samples,
         meta: [...db.meta].filter(([id]) => alive.has(id)).map(([id, m]) => [id, ...m]),
-        tags: [...db.tags].filter(([id]) => alive.has(id)), fav: [...db.fav].filter(id => alive.has(id)) });
+        tags: [...db.tags].filter(([id]) => alive.has(id)), fav: [...db.fav].filter(id => alive.has(id)),
+        man: [...db.man].filter(([id]) => alive.has(id)).map(([id, m]) => [id, ...m]) });
       await fsp.mkdir(dir, { recursive: true });
       await fsp.writeFile(tmp, txt);
       await fsp.rename(tmp, file);   // podmiana dopiero po udanym zapisie
@@ -223,7 +231,7 @@ function createLibrary(o = {}) {
     if (n) save(2000);
     return n;
   }
-  // tagi i ulubione z modułu: [[id, [tagi], ulubiony 0/1], ...] - zastępuje stan podanych sampli (moduł liczy dodawanie / usuwanie / cofanie)
+  // tagi, ulubione i ręczne poprawki z modułu: [[id, [tagi], ulubiony 0/1, [bpm, key, kind]?], ...] - zastępuje stan podanych sampli (moduł liczy dodawanie / usuwanie / cofanie)
   function setTags(items) {
     load();
     const ids = new Set(db.samples.map(x => x[S_ID])); let n = 0;
@@ -232,6 +240,7 @@ function createLibrary(o = {}) {
       const t = cleanTags(it[1]);
       if (t.length) db.tags.set(it[0], t); else db.tags.delete(it[0]);
       if (it[2]) db.fav.add(it[0]); else db.fav.delete(it[0]);
+      if (it.length >= 4) { const m = cleanMan(it[3]); if (m) db.man.set(it[0], m); else db.man.delete(it[0]); }   // [id, tagi, ulubiony, [bpm, key, kind]]
       n++;
     }
     if (n) save(true);
@@ -245,7 +254,7 @@ function createLibrary(o = {}) {
       folders: db.folders.map(f => ({ id: f.id, path: f.path, name: path.basename(f.path) || f.path, added: f.added, scanned: f.scanned, count: f.count, state: f.state, ms: f.ms })),
       samples: db.samples,  // kolumny jak S_*: id, folder, rel, size, mtime, btime, added
       meta: [...db.meta].map(([id, m]) => [id, ...m]),
-      tags: [...db.tags], fav: [...db.fav]
+      tags: [...db.tags], fav: [...db.fav], man: [...db.man].map(([id, m]) => [id, ...m])
     };
   }
   // ścieżka pliku z biblioteki (do odsłuchu i przeciągania w kolejnych etapach): tylko pliki z indeksu

@@ -113,6 +113,12 @@ input[type=range]{accent-color:var(--pacc);width:110px}
 .chip .x{border:0;background:none;padding:0 2px;color:inherit;cursor:pointer}
 #tagDlg .ft{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}
 #tagNone[hidden]{display:none}
+#tagDlg h4{margin:4px 0 0;font-size:inherit;letter-spacing:2px;color:var(--pacc)}
+#tagDlg .ed{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#tagDlg .ed label{display:flex;gap:6px;align-items:center}
+#edBpm{width:72px;font:inherit;color:var(--lcd);background:var(--lcdbg);border:2px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);border-radius:var(--r);padding:3px 6px}
+#edBpm::placeholder{color:var(--lcd);opacity:.5}
+#edInfo{font-size:.92em}
 /* menu „Wyślij do…” */
 .sendw{position:relative;display:inline-flex}
 #sendMenu{position:absolute;left:0;top:calc(100% + 4px);z-index:15;display:flex;flex-direction:column;min-width:260px;padding:4px;gap:3px}
@@ -129,7 +135,7 @@ input[type=range]{accent-color:var(--pacc);width:110px}
  <button id="bReveal" data-ico="eye" title="Show the selected sample in Explorer (Ctrl+E)">Show in folder</button>
  <span class="sendw"><button id="bSend" data-ico="swap" aria-haspopup="menu" aria-expanded="false" title="Send the selected samples to another module">Send to…</button>
   <span id="sendMenu" class="bevel" role="menu" hidden></span></span>
- <button id="bTags" data-ico="tag" title="Add or remove tags for the selected samples – one or many at once (T)">Tags…</button>
+ <button id="bTags" data-ico="tag" title="Tags, BPM, key and type for the selected samples – one or many at once (T)">Edit…</button>
  <button id="bFav" title="Add the selected samples to favourites / remove them (F)" aria-label="Favourite">★</button>
  <input id="q" type="search" disabled placeholder="Search samples…" aria-label="Search samples" title="Search by name, folder, format or tag (Ctrl+F). Several words: all must match; -word excludes">
  <span class="sp"></span>
@@ -154,7 +160,7 @@ input[type=range]{accent-color:var(--pacc);width:110px}
    <label title="When the sample was added to the library">Added <select id="fAdd"><option value="0">any time</option><option value="1">today</option><option value="7">last 7 days</option><option value="30">last 30 days</option><option value="365">last year</option></select></label>
    <label title="When the file appeared on this computer (copied or downloaded)">On this PC <select id="fBt"><option value="0">any time</option><option value="1">today</option><option value="7">last 7 days</option><option value="30">last 30 days</option><option value="365">last year</option></select></label>
   </div>
-  <div class="grp"><h2>TAGS</h2><div id="tagChips"></div><button id="tagMore" hidden></button><span class="none" id="noTags">No tags yet. Select samples and press “Tags…” (T). Tags work as genres, moods or anything you like.</span><datalist id="tagList"></datalist></div>
+  <div class="grp"><h2>TAGS</h2><div id="tagChips"></div><button id="tagMore" hidden></button><span class="none" id="noTags">No tags yet. Select samples and press “Edit…” (T). Tags work as genres, moods or anything you like.</span><datalist id="tagList"></datalist></div>
  </aside>
  <section id="list" class="inset" tabindex="0" aria-label="Sample list">
   <div class="hdr cols" role="row" id="hdr">
@@ -182,9 +188,19 @@ input[type=range]{accent-color:var(--pacc);width:110px}
 </div>
 <div id="tagDlg" hidden role="dialog" aria-modal="true" aria-labelledby="tagHd"><div class="box bevel">
  <h3 id="tagHd" data-noi18n></h3>
+ <h4>TAGS</h4>
  <div class="in"><input id="tagIn" list="tagList" maxlength="200" placeholder="New tags, separated by commas (e.g. dark, trap, vocal)" aria-label="New tags"><button id="tagAdd" data-ico="plus">Add</button></div>
  <div id="tagCur"></div><span class="none" id="tagNone">These samples have no tags yet.</span>
- <div class="ft"><button id="tagFold" data-ico="folder">Add folder names as tags</button><button id="tagX">Close</button></div>
+ <div class="ft"><button id="tagFold" data-ico="folder">Add folder names as tags</button></div>
+ <h4>BPM, KEY, TYPE</h4>
+ <div class="ed"><label title="Tempo for all selected samples. Enter = set">BPM <input id="edBpm" type="text" inputmode="decimal" maxlength="7" aria-label="BPM"></label>
+  <button id="edSet" title="Set this BPM for the selected samples (Enter)">Set</button>
+  <button id="edX2" title="Double the tempo of each selected sample (e.g. 87 → 174)">×2</button><button id="edH2" title="Halve the tempo of each selected sample (e.g. 180 → 90)">÷2</button>
+  <button id="edAuto" title="Go back to the detected BPM">Detected</button></div>
+ <div class="ed"><label title="Key for all selected samples">Key <select id="edKey"><option value="">– keep –</option><option value="auto">Detected</option></select></label>
+  <label title="Type for all selected samples">Type <select id="edKind"><option value="">– keep –</option><option value="auto">Detected</option><option value="2">loop</option><option value="1">one-shot</option></select></label></div>
+ <span class="none" id="edInfo" data-noi18n></span>
+ <div class="ft"><span></span><button id="tagX">Close</button></div>
 </div></div>
 
 <div class="bar bevel" role="group" aria-label="Player">

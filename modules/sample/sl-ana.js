@@ -154,7 +154,13 @@ async function run(){
 }
 function flush(){clearTimeout(flushT);if(!out.length)return;const b=out;out=[];SL.call("setMeta",[b]).catch(e=>SL.err("setMeta",e.message))}
 // pola sampla do listy i sortowania
-A.apply=s=>{const m=s.meta;s.dur=m&&m.sig===sig(s)?m.dur:0;s.bpm=m&&m.sig===sig(s)?m.bpm:0;s.key=m&&m.sig===sig(s)?m.key:-1;s.unsure=!!(m&&m.unsure);s.kind=m&&m.sig===sig(s)?m.kind:0;s.bpmSrc=m?m.bpmSrc:0;s.keySrc=m?m.keySrc:0};
+// ręczne poprawki użytkownika (s.man) wygrywają z analizą; źródło 4 = ręcznie
+A.apply=s=>{
+  const m=s.meta,ok=m&&m.sig===sig(s),u=s.man;
+  s.dur=ok?m.dur:0;s.bpm=ok?m.bpm:0;s.key=ok?m.key:-1;s.unsure=!!(ok&&m.unsure);s.kind=ok?m.kind:0;s.bpmSrc=ok?m.bpmSrc:0;s.keySrc=ok?m.keySrc:0;
+  s.autoBpm=s.bpm;s.autoKey=s.key;s.autoKind=s.kind;
+  if(u){if(u.bpm){s.bpm=u.bpm;s.bpmSrc=4}if(u.key>=0){s.key=u.key;s.keySrc=4;s.unsure=false}if(u.kind)s.kind=u.kind}
+};
 A.setOn=on=>{A.on=!!on;SL.save("ana",A.on);ui();if(A.on)A.kick();SL.event("ana-"+(A.on?"on":"off"))};
 
 // ---------- wskaźnik w pasku narzędzi ----------

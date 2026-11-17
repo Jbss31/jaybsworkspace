@@ -33,7 +33,8 @@ function build(v){
   const meta=new Map();
   for(const m of Array.isArray(v.meta)?v.meta:[])if(Array.isArray(m)&&m.length>=10)meta.set(m[0],{sig:m[1],dur:+m[2]||0,bpm:+m[3]||0,bpmSrc:m[4]|0,key:Number.isInteger(m[5])?m[5]:-1,keySrc:m[6]|0,unsure:m[7]|0,kind:m[8]|0,ver:m[9]|0});
   const tags=new Map(Array.isArray(v.tags)?v.tags.filter(x=>Array.isArray(x)&&Array.isArray(x[1])):[]),fav=new Set(Array.isArray(v.fav)?v.fav:[]);
-  for(const s of out){s.tags=tags.get(s.id)||[];s.fav=fav.has(s.id);}
+  const man=new Map();for(const m of Array.isArray(v.man)?v.man:[])if(Array.isArray(m)&&m.length>=4)man.set(m[0],{bpm:+m[1]||0,key:Number.isInteger(m[2])?m[2]:-1,kind:m[3]|0});
+  for(const s of out){s.tags=tags.get(s.id)||[];s.fav=fav.has(s.id);const m=man.get(s.id);s.man=m||null;}
   for(const s of out){s.meta=meta.get(s.id)||null;if(SL.ana)SL.ana.apply(s);else{s.dur=0;s.bpm=0;s.key=-1;s.kind=0}}
   SL.samples=out;SL.rev=v.rev;
   if(L.folder!=null&&!folderById.has(L.folder))L.folder=null;
