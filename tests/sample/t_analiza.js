@@ -24,8 +24,8 @@ const PLIKI = {   // nazwa: [wyrażenie, długość s, oczekiwane]
   "Chords Loop.wav": [chords(100, AM), 9.6, { kind: 2, bpm: 100, key: 21 }],
   "Keys Loop.wav": [chords(120, CM), 8, { kind: 2, bpm: 120, key: 0 }],
   "Melody 120 BPM Gm.wav": [chords(120, CM), 8, { kind: 2, bpm: 120, bpmSrc: 2, key: 19, keySrc: 2 }],
-  "Kick 01.wav": ["0.9*sin(2*PI*50*t)*exp(-12*t)", 0.4, { kind: 1, bpm: 0, key: -1 }],
-  "808 Long.wav": ["0.8*sin(2*PI*55*t)*exp(-1.2*t)", 3, { kind: 1, bpm: 0, key: -1 }],
+  "Kick 01.wav": ["0.9*sin(2*PI*50*t)*exp(-12*t)", 0.4, { kind: 1, bpm: 0, key: 7, keySrc: 3 }],   // punkt c: nuta one-shota (50 Hz = G1)
+  "808 Long.wav": ["0.8*sin(2*PI*55*t)*exp(-1.2*t)", 3, { kind: 1, bpm: 0, key: 9, keySrc: 3 }],   // 55 Hz = A1
   "Silence.wav": ["0", 5, { bpm: 0, key: -1, dur: 5 }]
 };
 for (const [n, [e, d]] of Object.entries(PLIKI)) ff(e, d, n);

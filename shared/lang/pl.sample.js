@@ -350,7 +350,9 @@ const D={
  "Edit the selected samples: tags, BPM, key, type":"Edytuj zaznaczone sample: tagi, BPM, tonacja, typ",
  "Double-click BPM, key or type in the list: correct it":"Dwuklik w BPM, tonację albo typ na liście: poprawka",
  "Double-click a sample (name, folder…): play it from the start":"Dwuklik w sampel (nazwa, folder…): odtwarzanie od początku",
- "No tags yet. Select samples and press “Edit…” (T). Tags work as genres, moods or anything you like.":"Nie ma jeszcze tagów. Zaznacz sample i naciśnij „Edytuj…” (T). Tagi mogą być gatunkami, nastrojami albo czymkolwiek chcesz."
+ "No tags yet. Select samples and press “Edit…” (T). Tags work as genres, moods or anything you like.":"Nie ma jeszcze tagów. Zaznacz sample i naciśnij „Edytuj…” (T). Tagi mogą być gatunkami, nastrojami albo czymkolwiek chcesz.",
+ /* punkt c: nuta one-shotów */
+ "Sort by key. Taken from the file name or detected; “?” = not sure; “♪” = the note of a one-shot (e.g. an 808)":"Sortuj po tonacji. Z nazwy pliku albo wykryta; „?” = niepewna; „♪” = nuta one-shota (np. 808)"
 };
 JI18N.add("pl",D);
 })();

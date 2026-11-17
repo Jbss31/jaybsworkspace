@@ -12,9 +12,9 @@ const RAPORTY = path.join(LOCAL, "raporty");
 const WIN = process.platform === "win32";
 
 // ---- zestawy ----
-const SZYBKI = "t_start t_diag t_i18n t_biblioteka t_odsluch t_przeciaganie t_analiza t_filtry t_wyslij t_poprawki".split(" ");
+const SZYBKI = "t_start t_diag t_i18n t_biblioteka t_odsluch t_przeciaganie t_analiza t_filtry t_wyslij t_poprawki t_nuty".split(" ");
 const PELNY = [...SZYBKI, "t_motywy", "t_pomiar"];
-const EXE_LISTA = "t_start t_diag t_biblioteka t_odsluch t_przeciaganie t_analiza t_filtry t_wyslij t_poprawki".split(" ");
+const EXE_LISTA = "t_start t_diag t_biblioteka t_odsluch t_przeciaganie t_analiza t_filtry t_wyslij t_poprawki t_nuty".split(" ");
 const args = process.argv.slice(2), env = { ...process.env };
 let lista, zestaw = args[0] || "szybki";
 if (zestaw === "szybki") lista = SZYBKI;

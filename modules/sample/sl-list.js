@@ -90,7 +90,7 @@ function paint(force){
     c[1].firstChild.textContent=s.name;c[1].lastChild.textContent=s.tags&&s.tags.length?s.tags.join(", "):"";c[2].textContent=s.dir;
     c[3].textContent=wait?"…":s.kind===2?T("loop"):s.kind===1?T("one-shot"):"";
     c[4].textContent=wait?"…":s.bpm?String(s.bpm):"";
-    c[5].textContent=wait?"…":s.key>=0?an.keyName(s.key)+(s.unsure?"?":""):"";
+    c[5].textContent=wait?"…":an.keyLabel(s);
     c[6].textContent=wait?"…":s.dur?L.len(s.dur):"";
     c[7].textContent=s.ext;c[8].textContent=L.size(s.size);c[9].textContent=L.day(s.bt);c[10].textContent=L.day(s.add);
     const on=L.sel.has(s.id);r.classList.toggle("sel",on);r.setAttribute("aria-selected",on);r.classList.toggle("cur",k===L.cur);

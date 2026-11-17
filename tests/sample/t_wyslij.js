@@ -30,6 +30,8 @@ for (const n of ["A kick.wav", "B snare.wav", "C hat.wav", "D perc.wav"]) H.wav(
   c.ok(await s.page.evaluate(() => document.body.dataset.view) === "converter", "hub przełącza na Audio Converter");
   c.ok(p.length === 2 && p[0] === path.join(DIR, "A kick.wav") && p[1] === path.join(DIR, "C hat.wav"), "Audio Converter dostał 2 zaznaczone pliki (pełne ścieżki)", p);
   c.ok(/Sent to Audio Converter: 2 samples/.test(await sl.evaluate(() => document.getElementById("status").textContent)), "pasek stanu Sample Library: wysłano 2");
+  const sum = await (await conv()).evaluate(() => document.getElementById("sum").textContent);
+  c.ok(/^From Sample Library: 2 file\(s\)\.$/.test(sum) && !/Beat Renamer/.test(sum), "Audio Converter pisze „From Sample Library: 2 file(s).” (nie „Beat Renamer”)", sum);
   await H.shot(s.page, "wyslij_konwerter.png");
 
   // 3. skrót Ctrl+Shift+C; plik usunięty z dysku jest pomijany (silnik zwraca tylko istniejące)
@@ -55,6 +57,11 @@ for (const n of ["A kick.wav", "B snare.wav", "C hat.wav", "D perc.wav"]) H.wav(
   await sl.click("#bSend");
   m = await sl.evaluate(() => ({ b: document.getElementById("bSend").textContent.trim(), tip: document.querySelector("#sendMenu small").textContent }));
   c.ok(m.b === "Wyślij do…" && /Zamień na inny format/.test(m.tip), "PL: „Wyślij do…” i opis", m);
+  await s.page.keyboard.press("Escape"); await sl.locator('#win .row[data-i="0"]').click(); await s.page.keyboard.press("Control+Shift+C");
+  await s.page.waitForTimeout(800);
+  const sumPl = await (await conv()).evaluate(() => document.getElementById("sum").textContent);
+  c.ok(/^Z Sample Library: 1 plik\(ów\)\.$/.test(sumPl), "PL: Audio Converter pisze „Z Sample Library: 1 plik(ów).”", sumPl);
+  await s.page.evaluate(() => show("sample")); await s.page.waitForTimeout(300); await sl.click("#bSend");
   await H.shot(s.page, "wyslij_pl.png");
   await s.page.keyboard.press("Escape");
   const errs = s.errors.slice();

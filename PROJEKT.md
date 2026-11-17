@@ -1044,6 +1044,9 @@ konfiguracja repozytorium) — plik, co zmieniono i po co. Ułatwia łączenie z
 | 2026-11-17 | `hub/index.html` | Sample Library, etap g: lista `SEND` + `sample:["converter"]`; w obsłudze `jaybs-send` dla nadawcy `sample` pliki podawane jako numery sampli (`{id}`) — hub ustala ścieżki przez `window.jaybs.sl("paths",[ids])` (tylko istniejące pliki z biblioteki), reszta obsługi bez zmian (zmienna `fromLib`). | „Wyślij do…” z Sample Library. |
 | 2026-11-17 | `shared/lang/pl.sample.js` | Etap g: 6 tłumaczeń na końcu. | Język PL. |
 | 2026-11-17 | `shared/lang/pl.sample.js` | Punkt b (po etapie g): 37 tłumaczeń na końcu. | Język PL. |
+| 2026-11-17 | `modules/converter/index.html` | **Za zgodą użytkownika** (czat Sample Library, 2026-11-17 20:51: „tak możesz to poprawić”): `receiveAudio` — komunikat zależny od nadawcy: `d.from==="sample"` → „Z Sample Library: N plik(ów).”, inaczej bez zmian („Z Beat Renamera: …”); komentarz nad funkcją. | Komunikat był „Z Beat Renamera” także dla plików z Sample Library. |
+| 2026-11-17 | `shared/lang/en.converter.js` | Ten sam powód: przed `JI18N.add` jedna linia `D["Z Sample Library: {0} plik(ów)."]="From Sample Library: {0} file(s).";`. | Jw. |
+| 2026-11-17 | `shared/lang/pl.sample.js` | Punkt c: 1 tłumaczenie (podpowiedź kolumny „Tonacja” z ♪). | Język PL. |
 
 Pliki wspólne programu (hub, `shared/*`, `main.js`, `preload.js`, `host.js`, `package.json`, `.github/`) — od przejęcia zmieniony
 `shared/lang/en.videoeditor.js` (etapy 23, 24, 27), `main.js` (etap 27, `pickSave` z opcją GIF), `README.txt` (etap 27) — wpisy w tabeli wyżej;
@@ -1940,9 +1943,7 @@ etapie tylko **Sample Library → Audio Converter**. Pozostałe kierunki wymagaj
   ten pod kursorem, do 500; odsłuch się zatrzymuje (hub przełącza na odbiorcę). Skrót Ctrl+Shift+C = do Audio Convertera.
 - Test `t_wyslij.js` (12): menu, brak zaznaczenia, 2 zaznaczone → Audio Converter dostaje pełne ścieżki (sprawdzane w jego liście `items`), Ctrl+Shift+C,
   plik usunięty z dysku pominięty, wysłanie do modułu spoza `SEND` ignorowane, okno skrótów, PL. Video Editor po zmianie huba: `t_boot` 2, `t_ui1` 8 OK.
-- **Do decyzji użytkownika:** Audio Converter po odebraniu plików pisze na stałe „Z Beat Renamera: N plik(ów) z nowymi nazwami” (`modules/converter/index.html`,
-  funkcja `receiveAudio`) — także dla plików z Sample Library. Poprawka = jedna linia w Audio Converterze (np. nazwa nadawcy z `d.from`); to cudzy moduł,
-  więc tylko za zgodą użytkownika.
+- Audio Converter pisał na stałe „Z Beat Renamera: …” także dla plików z Sample Library — **poprawione 2026-11-17 za zgodą użytkownika** (sekcja 10).
 
 ### Sprawdzenia etapu g (2026-11-17, sesja Claude: Chrome + Playwright + silnik w Node, bez Electrona)
 - `node tests/sample/run.js pelny`: **231 OK, 0 BŁĄD** (t_wyslij 12).
@@ -1993,3 +1994,33 @@ sprawa otwarta, nic nie zmienione.
 ### Sprawdzenia punktu b (2026-11-17, sesja Claude)
 - `node tests/sample/run.js pelny`: **254 OK, 0 BŁĄD** (t_poprawki 23).
 - NIE sprawdzono: zbudowany program (punkt d — u użytkownika), poprawki na prawdziwej bibliotece.
+
+### Testy użytkownika punktów d i b (2026-11-17)
+**Zbudowany program** (`dist\win-unpacked\Jaybs Workspace.exe`, `npm run test:sample -- exe`): **227 OK, 0 BŁĄD**. Pełny zestaw: **253 OK, 0 BŁĄD**.
+Commit `242807b`. Użytkownik: „moje też ok” (testy ręczne z listy 1–15 bez zgłoszonych numerów). Zgoda na poprawkę komunikatu Audio Convertera.
+
+### Poprawka komunikatu Audio Convertera (2026-11-17, za zgodą użytkownika)
+`modules/converter/index.html` (`receiveAudio`) i `shared/lang/en.converter.js` — patrz sekcja 10. `t_wyslij` (14): Audio Converter pisze „From Sample
+Library: 2 file(s).” (EN) i „Z Sample Library: 1 plik(ów).” (PL), bez „Beat Renamer”. Ścieżka Beat Renamer → Audio Converter bez zmian.
+
+### Punkt c — nuta one-shotów (2026-11-17)
+- `sl-dsp.js`: **własna** funkcja `notePitch(x, sr)` (wyraźnie oddzielona od kopii Beat Renamera; `t_analiza` nadal porównuje tylko skopiowane funkcje):
+  YIN, do 12 ramek po 2048 próbek równo od 30 ms po ataku do 1,5 s, 30–1000 Hz, CMNDF próg 0,15 + interpolacja; wynik = mediana z ostatnich 2/3
+  pewnych ramek (808 z „glide” = nuta końcowa); „niepewna”, gdy pewnych ramek < 60% albo rozrzut > 1 półton; cisza / szum / < 0,16 s = brak nuty.
+  ~30 ms na sampel (Node w chmurze). Worker: pole `note` w zapytaniu i wyniku.
+- `sl-ana.js`: wersja analizy **2**. Nuta z nazwy (osobne słowo z wielkiej litery: „808 C”, „Bass F#1”, „Sub Bb0”, „Kick A” — mała litera się nie liczy;
+  tylko gdy w nazwie nie ma tonacji). Kolejność tonacji: nazwa (tonacja) > dla one-shota: nuta z nazwy (`keySrc 5`) > nuta z dźwięku (`keySrc 3`) >
+  analiza tonacji. Nowa reguła typu: dźwięk < 4 s, nie pętla, z pewną nutą albo nutą w nazwie = one-shot (bas, nuta pianina). Ponownie liczone są
+  **tylko** wyniki z wersji 1 dla dźwięków, które mogą mieć nutę (nie pętla, bez tonacji, 0 < długość < 6 s) — reszta biblioteki zostaje.
+  `A.isNote`, `A.keyLabel` („♪ A”, „?” gdy niepewna).
+- Lista: kolumna „Tonacja” pokazuje nutę ze znakiem ♪. Filtr tonacji: nuta pasuje do tonacji o tym samym toniku (808 w A = Am i A; „zgodne” —
+  toniki zgodnych tonacji). Ręczna tonacja na one-shocie = tonacja (bez ♪). `sample/core.js`: `keySrc` 0–5 w `meta`.
+- Test `t_nuty.js` (17): 9 nazw (nuta / tonacja), pliki z ffmpeg: 808 55 Hz → **A**, 808 glide 70→49 Hz → **G**, bas 98 Hz z alikwotami → **G**,
+  pianino C4 → **C**, kick 50 Hz → **G**, szum → brak, „808 C” (dźwięk A) → **C z nazwy**, „Sub F#1” → **F# z nazwy**, pętla → brak; komórka „♪ A”;
+  filtr Am / C; reguła ponownego liczenia wersji 1; ręczna tonacja; PL. `t_analiza`: kick 01 → G, 808 Long → A (wcześniej bez tonacji).
+- Błąd znaleziony testem (poprawiony): nuta przypisywana tylko dźwiękom z „kick / 808 / one shot” w nazwie — bas i pianino bez takich słów miały typ
+  „nieznany” i nie dostawały nuty.
+
+### Sprawdzenia punktu c (2026-11-17, sesja Claude)
+- `node tests/sample/run.js pelny`: **273 OK, 0 BŁĄD** (t_nuty 17, t_wyslij 14).
+- NIE sprawdzono: trafność nut na prawdziwych 808 / basach użytkownika (mocno przesterowane 808, długie „glide”, akordowe one-shoty — wtedy „?” albo brak).

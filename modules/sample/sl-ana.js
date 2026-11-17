@@ -6,10 +6,14 @@
 (function(){
 "use strict";
 const SL=window.SL,$=SL.$,T=SL.T,L=SL.list;
-const VER=1,SR=22050;
+// wersja analizy: 2 = doszła nuta one-shotów (punkt c). Ponownie liczone są tylko sample z wersji 1, które mogą mieć nutę (patrz A.pending).
+const VER=2,SR=22050;
 const A=SL.ana={on:SL.load("ana",true,v=>typeof v==="boolean"),busy:false,done:0,total:0,errors:0,stats:{n:0,ms:0,last:null}};
 const NOTES=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
 A.keyName=k=>k<0||k>23?"":NOTES[k%12]+(k>=12?"m":"");
+// nuta one-shota (z dźwięku albo z nazwy) - w kolumnie „Tonacja” ze znakiem ♪
+A.isNote=s=>s.keySrc===3||s.keySrc===5;
+A.keyLabel=s=>s.key<0?"":(A.isNote(s)?"♪ ":"")+A.keyName(s.key)+(s.unsure?"?":"");
 
 // ---------- nazwa pliku: BPM, tonacja, wskazówki typu ----------
 const NOTE_IDX={c:0,d:2,e:4,f:5,g:7,a:9,b:11};
@@ -22,7 +26,7 @@ function noteTok(t){
   return(n+12)%12;
 }
 A.parseName=function(name,dir){
-  const out={bpm:0,key:-1,loop:false,shot:false,drum:false};
+  const out={bpm:0,key:-1,note:-1,loop:false,shot:false,drum:false};
   const n=String(name||""),both=n+" "+String(dir||"");
   // BPM: „140 bpm”, „140bpm”, „bpm140”, „bpm_140”
   let m=/(?:^|[^0-9])(\d{2,3}(?:[.,]\d)?)\s*[-_ ]?\s*bpm(?![a-z])/i.exec(n)||/bpm\s*[-_ ]?\s*(\d{2,3}(?:[.,]\d)?)(?![0-9])/i.exec(n);
@@ -42,6 +46,8 @@ A.parseName=function(name,dir){
     if(nt>=0&&/[#♯b♭]/.test(t.slice(1))&&t.length<=3&&!/^[a-g]b$/.test(t)){out.key=nt;continue}   // „F#”, „Bb” (z krzyżykiem / bemolem)
     if(nt>=0&&i+1<tk.length&&/^(min|minor|maj|major)$/i.test(tk[i+1])){out.key=/^min/i.test(tk[i+1])?12+nt:nt}
   }
+  // nuta one-shota z nazwy: osobne słowo z WIELKĄ literą, ew. z krzyżykiem / bemolem i oktawą („808 C”, „Bass F#1”, „Sub Bb0”)
+  if(out.key<0)for(const t of tk){const q=/^([A-G])(#|♯|b|♭)?(-?\d)?$/.exec(t);if(q){out.note=noteTok(q[1]+(q[2]||""));break}}
   return out;
 };
 
@@ -74,7 +80,7 @@ function getWorker(){
   worker.onerror=e=>{SL.err("ana-worker",e.message||"worker");for(const p of wq.values())p({err:"worker"});wq.clear();worker=null};
   return worker;
 }
-const dsp=(x,sr,bpm,key)=>new Promise(res=>{const id=++wid;wq.set(id,res);getWorker().postMessage({id,x,sr,bpm,key},[x.buffer])});
+const dsp=(x,sr,bpm,key,note)=>new Promise(res=>{const id=++wid;wq.set(id,res);getWorker().postMessage({id,x,sr,bpm,key,note},[x.buffer])});
 
 // ---------- dekodowanie (22 050 Hz mono, środkowe 120 s) ----------
 let octx=null;
@@ -104,23 +110,27 @@ async function analyze(s){
     r.dur=Math.round(m.dur*1000)/1000;
     const silent=m.peak<1e-4;
     // typ: wskazówki z nazwy, potem długość
-    const wantBpm=!silent&&m.dur>=1.5&&!nm.shot,wantKey=!silent&&m.dur>=2.2&&!nm.drum;
-    let raw=0,key=null;
-    if((wantBpm&&m.x.length>=300*256+1024)||wantKey){
-      const t2=performance.now(),d=await dsp(m.x,m.sr,wantBpm&&m.x.length>=300*256+1024,wantKey);st.dsp=performance.now()-t2;
-      raw=d.bpm||0;key=d.key||null;
+    const wantBpm=!silent&&m.dur>=1.5&&!nm.shot,wantKey=!silent&&m.dur>=2.2&&!nm.drum,wantNote=!silent&&m.dur<6&&!nm.loop&&nm.key<0&&nm.note<0;
+    let raw=0,key=null,note=null;
+    if((wantBpm&&m.x.length>=300*256+1024)||wantKey||wantNote){
+      const t2=performance.now(),d=await dsp(m.x,m.sr,wantBpm&&m.x.length>=300*256+1024,wantKey,wantNote);st.dsp=performance.now()-t2;
+      raw=d.bpm||0;key=d.key||null;note=d.note||null;
     }
     // pojedyncze uderzenie (kick, 808…) bez „loop” w nazwie: nie dopasowujemy pętli do długości (długi ogon 808 to nie takt)
     const hit=nm.shot||(nm.drum&&!nm.loop&&m.dur<4);
     const fit=hit?null:A.loopFit(m.dur,raw);
     if(nm.loop||fit)r.kind=2;
     else if(hit||m.dur<1)r.kind=1;
+    // krótki dźwięk o jednej wysokości (bas, nuta pianina, stab) albo z nutą w nazwie = one-shot
+    else if(m.dur<4&&((note&&!note.unsure)||nm.note>=0))r.kind=1;
     // BPM: nazwa > długość pętli > analiza (dla pętli i dłuższych dźwięków)
     if(nm.bpm){r.bpm=nm.bpm;r.bpmSrc=2}
     else if(fit){r.bpm=fit.bpm;r.bpmSrc=3}
     else if(raw&&r.kind!==1&&m.dur>=4){r.bpm=Math.round(fold(raw)*10)/10;r.bpmSrc=1}
-    // tonacja: nazwa > analiza
+    // tonacja: nazwa > (one-shot: nuta z nazwy > nuta z dźwięku) > analiza tonacji
     if(nm.key>=0){r.key=nm.key;r.keySrc=2}
+    else if(r.kind===1&&nm.note>=0){r.key=nm.note;r.keySrc=5}
+    else if(r.kind===1&&note){r.key=note.note;r.keySrc=3;r.unsure=note.unsure?1:0}
     else if(key&&key.key>=0&&key.key<=23){r.key=key.key;r.keySrc=1;r.unsure=key.unsure?1:0}
   }catch(e){A.errors++;r.err=String(e&&e.message||e).slice(0,80);SL.event("ana-err",{id:s.id,msg:r.err})}
   st.all=performance.now()-t0;A.stats.last=Object.fromEntries(Object.entries(st).map(([k,v])=>[k,+v.toFixed(1)]));A.stats.n++;A.stats.ms+=st.all;
@@ -129,7 +139,8 @@ async function analyze(s){
 
 // ---------- kolejka: najpierw widoczne na liście, potem reszta ----------
 let queue=[],out=[],flushT=0,paintT=0,kick=0;
-A.pending=s=>!s.meta||s.meta.sig!==sig(s)||s.meta.ver!==VER;
+// do policzenia: brak wyniku, zmieniony plik, albo wynik z wersji 1 dla dźwięku, który może mieć nutę (nie pętla, bez tonacji, krótszy niż 6 s)
+A.pending=s=>{const m=s.meta;if(!m||m.sig!==sig(s))return true;if(m.ver>=VER)return false;return m.ver===1?(m.kind!==2&&m.key<0&&m.dur>0&&m.dur<6):true};
 function rebuild(){
   const v=L.view,n=v.length,f=Math.max(0,Math.min(n-1,L.firstVisible?L.firstVisible():0)),seen=new Set();queue=[];
   for(let i=0;i<n;i++){const s=v[(f+i)%n];if(A.pending(s)){queue.push(s);seen.add(s.id)}}

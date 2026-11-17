@@ -42,7 +42,8 @@ F.test=function(s){
     const lo=f.bpm0||0,hi=f.bpm1||1e9,inr=b=>b>=lo-.05&&b<=hi+.05;
     if(!(inr(s.bpm)||(f.half&&(inr(s.bpm*2)||inr(s.bpm/2)))))return false;
   }
-  if(keys&&!keys.has(s.key))return false;
+  // nuta one-shota pasuje do tonacji o tym samym toniku (808 w A = Am i A)
+  if(keys&&!(keys.has(s.key)||(SL.ana&&SL.ana.isNote(s)&&keys.has(s.key+12))))return false;
   if((f.len0||f.len1)&&(!s.dur||s.dur<(f.len0||0)-.005||s.dur>(f.len1||1e9)+.005))return false;
   if(since.add&&s.add<since.add)return false;
   if(since.bt&&s.bt<since.bt)return false;

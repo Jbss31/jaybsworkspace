@@ -176,13 +176,42 @@ const KK_MAJ=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88];
 const KK_MIN=[6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
 const TP_MAJ=[5.0,2.0,3.5,2.0,4.5,4.0,2.0,4.5,2.0,3.5,1.5,4.0];
 const TP_MIN=[5.0,2.0,3.5,4.5,2.0,4.0,2.0,4.5,3.5,2.0,1.5,4.0];
-const api={analyzeBPM,analyzeKey,foldBpm};
-// w Web Workerze: {id, x (Float32Array mono), sr, bpm:bool, key:bool} -> {id, bpm, key:{key,alt,margin,unsure}, err}
+// ---------- WŁASNY KOD Sample Library (nie z Beat Renamera): nuta one-shota metodą YIN ----------
+// Do 12 ramek po 2048 próbek (równo rozłożone od 30 ms po ataku do 1,5 s); szukany okres 30-1000 Hz; CMNDF z progiem 0,15 + interpolacja paraboliczna.
+// Wynik: mediana z ostatnich 2/3 pewnych ramek (808 z „glide” = nuta, na której się zatrzymuje); unsure, gdy mało pewnych ramek albo duży rozrzut.
+function notePitch(x,sr){
+  const W=2048,tMin=Math.floor(sr/1000),tMax=Math.min(W-2,Math.ceil(sr/30));
+  let pk=0;for(let i=0;i<x.length;i++){const v=x[i]<0?-x[i]:x[i];if(v>pk)pk=v}
+  if(pk<1e-3)return null;
+  const st=Math.floor(sr*.03),en=Math.min(x.length-W-tMax,Math.floor(sr*1.5)),d=new Float32Array(tMax+1),fr=[];
+  if(en<st)return null;
+  const H=Math.max(256,Math.ceil((en-st)/11));
+  let frames=0;
+  for(let p=st;p<=en;p+=H){
+    frames++;
+    let e=0;for(let i=0;i<W;i++)e+=x[p+i]*x[p+i];
+    if(e/W<pk*pk*1e-4)continue;   // cisza w ogonie
+    let run=0;d[0]=1;
+    for(let t=1;t<=tMax;t++){let s=0;for(let i=0;i<W;i++){const v=x[p+i]-x[p+i+t];s+=v*v}run+=s;d[t]=run>0?s*t/run:1}
+    let tau=-1;for(let t=tMin;t<tMax;t++){if(d[t]<.15){while(t+1<tMax&&d[t+1]<d[t])t++;tau=t;break}}
+    if(tau<0)continue;
+    const a=d[tau-1],b=d[tau],c=d[tau+1],den=a-2*b+c,tt=den?tau+(a-c)/(2*den):tau;
+    fr.push({f:sr/tt,q:1-b});
+  }
+  if(!frames||fr.length<Math.max(2,frames*.4))return null;
+  const use=fr.slice(Math.floor(fr.length/3)).map(o=>69+12*Math.log2(o.f/440)).sort((u,v)=>u-v);
+  const mid=use[Math.floor(use.length/2)],spread=use[Math.floor(use.length*.9)]-use[Math.floor(use.length*.1)];
+  const midi=Math.round(mid);
+  return{midi,note:((midi%12)+12)%12,cents:Math.round((mid-midi)*100),hz:+(440*Math.pow(2,(mid-69)/12)).toFixed(2),unsure:fr.length<frames*.6||spread>1};
+}
+const api={analyzeBPM,analyzeKey,foldBpm,notePitch};
+// w Web Workerze: {id, x (Float32Array mono), sr, bpm:bool, key:bool, note:bool} -> {id, bpm, key:{key,alt,margin,unsure}, note:{note,midi,cents,hz,unsure}}
 if(typeof self!=="undefined"&&typeof self.postMessage==="function"&&typeof document==="undefined"&&typeof window==="undefined"){
   self.onmessage=async e=>{
     const d=e.data||{},r={id:d.id};
     try{ if(d.bpm){ try{ r.bpm=await analyzeBPM(d.x,d.sr); }catch(err){ r.bpmErr=String(err&&err.message||err); } } }catch{}
     try{ if(d.key){ try{ const k=await analyzeKey(d.x,d.sr); r.key={key:k.key,alt:k.alt,margin:k.margin,unsure:k.unsure}; }catch(err){ r.keyErr=String(err&&err.message||err); } } }catch{}
+    try{ if(d.note){ const n=notePitch(d.x,d.sr); if(n)r.note=n; } }catch(err){ r.noteErr=String(err&&err.message||err); }
     self.postMessage(r);
   };
 }

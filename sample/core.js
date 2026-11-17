@@ -15,7 +15,8 @@ const num = (x, d = 0) => Number.isFinite(+x) ? +x : d;
 
 // próbka w pamięci: [id, folderId, rel ("a/b.wav", zawsze "/"), size, mtime, btime, added]
 // wynik analizy (etap e), osobno: id -> [sig ("size:mtime"), dur (s), bpm (0 = brak), bpmSrc (0 brak, 1 analiza, 2 nazwa, 3 długość pętli),
-//   key (-1 brak, 0-11 dur, 12-23 moll), keySrc (0 brak, 1 analiza, 2 nazwa), unsure (0/1), kind (0 nieznany, 1 pojedynczy dźwięk, 2 pętla), ver]
+//   key (-1 brak, 0-11 dur / nuta, 12-23 moll), keySrc (0 brak, 1 analiza, 2 nazwa, 3 nuta z dźwięku, 5 nuta z nazwy), unsure (0/1),
+//   kind (0 nieznany, 1 pojedynczy dźwięk, 2 pętla), ver]
 const S_ID = 0, S_F = 1, S_REL = 2, S_SIZE = 3, S_MT = 4, S_BT = 5, S_ADD = 6;
 
 function createLibrary(o = {}) {
@@ -48,7 +49,7 @@ function createLibrary(o = {}) {
   function cleanMeta(m) {
     if (!Array.isArray(m) || m.length < 9 || typeof m[0] !== "string" || m[0].length > 40) return null;
     const n = (x, lo, hi, d) => Number.isFinite(+x) && +x >= lo && +x <= hi ? +x : d;
-    return [m[0], n(m[1], 0, 86400, 0), n(m[2], 0, 999, 0), n(m[3], 0, 3, 0) | 0, n(m[4], -1, 23, -1) | 0, n(m[5], 0, 2, 0) | 0, m[6] ? 1 : 0, n(m[7], 0, 2, 0) | 0, n(m[8], 0, 99, 0) | 0];
+    return [m[0], n(m[1], 0, 86400, 0), n(m[2], 0, 999, 0), n(m[3], 0, 3, 0) | 0, n(m[4], -1, 23, -1) | 0, n(m[5], 0, 5, 0) | 0, m[6] ? 1 : 0, n(m[7], 0, 2, 0) | 0, n(m[8], 0, 99, 0) | 0];
   }
   function sanitize(d) {
     if (!d || typeof d !== "object" || d.app !== "jaybs-sample-library" || !Array.isArray(d.folders) || !Array.isArray(d.samples)) throw new Error("bad file");

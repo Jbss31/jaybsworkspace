@@ -79,5 +79,6 @@ for(const so of [0,1])for(const mi of [0,1]){
  const k="ffmpeg {0} · resampler: "+(so?"soxr (najwyższa jakość)":"swr (wysoka jakość)")+(mi?" · niedostępne: {1}":" · wszystkie formaty dostępne");
  D[k]="ffmpeg {0} · resampler: "+(so?"soxr (highest quality)":"swr (high quality)")+(mi?" · unavailable: {1}":" · all formats available");
 }
+D["Z Sample Library: {0} plik(ów)."]="From Sample Library: {0} file(s).";
 JI18N.add("en",D,"pl");
 })();
